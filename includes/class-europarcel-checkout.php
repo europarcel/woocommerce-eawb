@@ -127,12 +127,11 @@ class EuroParcelComWC_Checkout {
                     $order_lockers[] = $locker['carrier_id'];
                 }
             }
-        } else {
-            // Guests keep their pick only in the session; restore it after a reload
-            $session_locker = WC()->session ? WC()->session->get('locker_info') : null;
-            if (!empty($session_locker['instance_id'])) {
-                $user_lockers = [$session_locker['instance_id'] => $session_locker];
-            }
+        }
+        // Session pick (guest, or chosen before logging in) where nothing is saved for its instance, as calculate_shipping() does
+        $session_locker = WC()->session ? WC()->session->get('locker_info') : null;
+        if (!empty($session_locker['instance_id']) && empty($user_lockers[$session_locker['instance_id']])) {
+            $user_lockers = [$session_locker['instance_id'] => $session_locker] + (is_array($user_lockers) ? $user_lockers : []);
         }
 
         // Get all shipping method instances from shipping zones
@@ -279,8 +278,7 @@ class EuroParcelComWC_Checkout {
             }
             wp_send_json_success(['user_locker' => $user_lockers, 'order_lockers' => $order_lockers]);
         } else {
-            // Silently handle missing data
-            wp_send_json_success(['user_locker' => [], 'order_lockers' => []]);
+            wp_send_json_error(['message' => __('This locker is not available for the selected shipping method. Please choose another locker.', 'europarcel-com')]);
         }
         wp_die();
     }

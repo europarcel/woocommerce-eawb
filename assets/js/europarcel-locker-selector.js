@@ -60,8 +60,10 @@
 	 * Helper function to get selected shipping instance ID
 	 */
 	window.getSelectedShippingInstanceId = function() {
+		// Classic checkout renders a single rate as a hidden input, not a radio
 		let selectedMethod = document.querySelector('input[name^="shipping_method"]:checked') ||
-			document.querySelector('.wc-block-components-radio-control__input:checked');
+			document.querySelector('.wc-block-components-radio-control__input:checked') ||
+			document.querySelector('input[type="hidden"][name^="shipping_method"]');
 
 		if (selectedMethod) {
 			const methodValue = selectedMethod.value || selectedMethod.id;
@@ -163,7 +165,9 @@
 					shippingRow.after(box);
 				}
 				box.dataset.key = key;
-				box.replaceChildren(buildLockerBox(locker));
+				// Not replaceChildren(): missing in Safari < 14
+				box.textContent = '';
+				box.appendChild(buildLockerBox(locker));
 			};
 			showCartLocker();
 			if (window.wp && wp.data) {
@@ -179,24 +183,33 @@
 		}
 
 		/**
-		 * Display locker information - handles both new selections and saved lockers
+		 * Saved locker of the selected instance, only if the instance still offers its network
 		 */
-		function displayLockerInfo(lockerData, isNewSelection = false) {
-			if (!lockerData) {
-				return;
-			}
+		function currentLocker() {
+			const instanceId = window.getSelectedShippingInstanceId();
+			const locker = user_lockers ? user_lockers[instanceId] : null;
+			return locker && offersCarrier(instanceId, locker.carrier_id) ? locker : null;
+		}
 
+		/**
+		 * Show the locker box and "Modify Locker", or clear both when there is no locker
+		 */
+		function displayLockerInfo(lockerData) {
 			const button = checkoutType === 'blocks'
 				? document.getElementById('europarcel-blocks-locker-btn')
 				: document.querySelector('button[onclick="openLockerSelector()"]');
 			if (button) {
-				button.textContent = europarcelcom_wc_ajax.i18n.modify_locker;
+				updateButtonText(button, !!lockerData);
 			}
 
 			const details = document.getElementById(checkoutType === 'blocks' ? 'europarcel-blocks-location-details' : 'europarcel-location-details');
 			if (details) {
-				details.replaceChildren(buildLockerBox(lockerData));
-				details.style.display = 'block';
+				// Not replaceChildren(): missing in Safari < 14
+				details.textContent = '';
+				if (lockerData) {
+					details.appendChild(buildLockerBox(lockerData));
+				}
+				details.style.display = lockerData ? 'block' : 'none';
 			}
 		}
 
@@ -235,29 +248,7 @@
 		 * Check and display saved locker for current shipping method
 		 */
 		function checkAndDisplaySavedLocker() {
-			if (!user_lockers || Object.keys(user_lockers).length === 0) {
-				return;
-			}
-
-			const instanceId = window.getSelectedShippingInstanceId();
-			const availableCarriers = instances_lockers && instances_lockers[instanceId] 
-				? instances_lockers[instanceId] 
-				: [];
-
-			// Find a saved locker that matches available carriers for current shipping method
-			/*
-                        for (const carrierKey in user_lockers) {
-				if (availableCarriers.includes(parseInt(carrierKey))) {
-					displayLockerInfo(user_lockers[carrierKey]);
-					return;
-				}
-			}
-                     * 
-                         */
-                        if (instanceId in user_lockers && offersCarrier(instanceId, user_lockers[instanceId].carrier_id)) {
-                            displayLockerInfo(user_lockers[instanceId]);
-                            return;
-                        }
+			displayLockerInfo(currentLocker());
 		}
 
         const addLockerButtonToReviewSection = () => {
@@ -362,12 +353,6 @@
                     button.textContent = europarcelcom_wc_ajax.i18n.loading;
                     button.style.opacity = '0.7';
                 }
-            } else {
-                document.querySelectorAll('.select-locker-btn').forEach(btn => {
-                    btn.disabled = true;
-                    btn.textContent = europarcelcom_wc_ajax.i18n.loading;
-                    btn.style.opacity = '0.7';
-                });
             }
         }
 
@@ -377,17 +362,8 @@
                 if (button) {
                     button.disabled = false;
                     button.style.opacity = '1';
-                    const hasSelectedLocker = user_lockers && Object.keys(user_lockers).length > 0;
-                    updateButtonText(button, hasSelectedLocker);
+                    updateButtonText(button, !!currentLocker());
                 }
-            } else {
-                document.querySelectorAll('.select-locker-btn').forEach(btn => {
-                    btn.disabled = false;
-                    btn.style.opacity = '1';
-                    const instanceId = window.getSelectedShippingInstanceId();
-                    const hasSelectedLocker = user_lockers && Object.keys(user_lockers).length > 0;
-                    updateButtonText(btn, hasSelectedLocker);
-                });
             }
         }
 
@@ -410,7 +386,7 @@
                     }
                 });
 
-                displayLockerInfo(locker, true);
+                // Shown only after the server accepts it
                 updateWooCommerceFields(locker);
             }
         });
@@ -433,10 +409,15 @@
                 },
                 dataType: 'json',
                 success: function (response) {
-                    if (response.success) {
-                        user_lockers = response.data['user_locker'];
-                        order_lockers = response.data['order_lockers'];
+                    if (!response.success) {
+                        if (response.data && response.data.message) {
+                            alert(response.data.message);
+                        }
+                        return;
                     }
+                    user_lockers = response.data['user_locker'];
+                    order_lockers = response.data['order_lockers'];
+                    checkAndDisplaySavedLocker();
                     $("body").trigger("update_checkout");
                 }
             });
@@ -446,7 +427,8 @@
             const selectedMethods = [
                 document.querySelector('input[name^="shipping_method"]:checked'),
                 document.querySelector('.wc-block-components-radio-control__input:checked'),
-                document.querySelector('input[type="radio"]:checked[name*="shipping"]')
+                document.querySelector('input[type="radio"]:checked[name*="shipping"]'),
+                document.querySelector('input[type="hidden"][name^="shipping_method"]')
             ].filter(Boolean);
 
             let selectedMethod = selectedMethods[0];

@@ -2,7 +2,7 @@
 Contributors: europarcelcom
 Tags: woocommerce, shipping, europarcel, courier, romania
 Requires at least: 6.5
-Tested up to: 7.2
+Tested up to: 7.1.5
 Requires PHP: 7.4
 Stable tag: 1.5.0
 License: GPL-2.0+

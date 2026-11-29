@@ -14,64 +14,68 @@ msgstr ""
 "X-Poedit-SourceCharset: UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: europarcel-com.php:170
+#: europarcel-com.php:174
 msgid "Documentation"
 msgstr ""
 
-#: europarcel-com.php:171
+#: europarcel-com.php:175
 msgid "Video tutorial"
 msgstr ""
 
 #. translators: %s: locker unique identifier
-#: includes/class-europarcel-admin-order.php:110
+#: includes/class-europarcel-admin-order.php:114
 #, php-format
 msgid "ID %s"
 msgstr ""
 
-#: includes/class-europarcel-admin-order.php:119
+#: includes/class-europarcel-admin-order.php:123
 msgid "See on map"
 msgstr ""
 
-#: includes/class-europarcel-admin-order.php:159
+#: includes/class-europarcel-admin-order.php:163
 msgid "Close"
 msgstr ""
 
-#: includes/class-europarcel-admin-order.php:160
+#: includes/class-europarcel-admin-order.php:164
 msgid "Locker location"
 msgstr ""
 
-#: includes/class-europarcel-order-locker.php:56
+#: includes/class-europarcel-order-locker.php:54
 msgid "Locker:"
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:175
-#: includes/class-europarcel-checkout.php:419
+#: includes/class-europarcel-checkout.php:184
+#: includes/class-europarcel-checkout.php:454
 msgid "Select Locker"
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:176
+#: includes/class-europarcel-checkout.php:185
 msgid "Modify Locker"
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:177
+#: includes/class-europarcel-checkout.php:186
 msgid "Loading..."
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:178
+#: includes/class-europarcel-checkout.php:187
 msgid "No couriers configured for locker delivery."
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:180
+#: includes/class-europarcel-checkout.php:188
 msgid "Delivery locker selection"
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:199
-#: includes/class-europarcel-checkout.php:228
+#: includes/class-europarcel-checkout.php:207
+#: includes/class-europarcel-checkout.php:236
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:325
+#: includes/class-europarcel-checkout.php:340
 msgid "Please select a delivery locker before placing your order."
+msgstr ""
+
+#: includes/class-europarcel-checkout.php:281
+msgid "This locker is not available for the selected shipping method. Please choose another locker."
 msgstr ""
 
 #: includes/class-europarcel-constants.php:48
@@ -170,63 +174,60 @@ msgstr ""
 msgid "API Key"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:110
+#: includes/class-europarcel-shipping.php:111
 msgid ""
 "Your API key for accessing the shipping services.<br><a href=\"https://"
 "www.eawb.ro/dashboard/integrations\" target=\"_blank\" class=\"button button-"
 "secondary\" style=\"margin-top: 5px;\">Get Your API Key Here →</a>"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:114
+#: includes/class-europarcel-shipping.php:115
 msgid "Tax Status"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:116
+#: includes/class-europarcel-shipping.php:117
 msgid "Whether or not shipping taxes are applied to the shipping cost"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:120
+#: includes/class-europarcel-shipping.php:121
 msgid "Taxable"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:121
+#: includes/class-europarcel-shipping.php:122
 msgid "Not taxable"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:144
-#: includes/class-europarcel-shipping.php:156
+#: includes/class-europarcel-shipping.php:139
 msgid "Connection Error"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:147
-#: includes/class-europarcel-shipping.php:158
+#: includes/class-europarcel-shipping.php:141
 msgid "Unable to connect to eAWB."
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:148
-#: includes/class-europarcel-shipping.php:158
+#: includes/class-europarcel-shipping.php:141
 msgid "Please verify your API key is correct and try again."
 msgstr ""
 
 #. translators: %s: Customer name from API
-#: includes/class-europarcel-shipping.php:181
+#: includes/class-europarcel-shipping.php:165
 #, php-format
 msgid "✅ Connected: %s"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:185
+#: includes/class-europarcel-shipping.php:169
 msgid "Service Configuration"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:187
+#: includes/class-europarcel-shipping.php:171
 msgid "Configure your shipping addresses and available services"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:191
+#: includes/class-europarcel-shipping.php:175
 msgid "Primary Sender Address"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:193
+#: includes/class-europarcel-shipping.php:177
 msgid ""
 "Default sender address for eAWB order imports<br><a href=\"https://"
 "www.eawb.ro/dashboard/addresses?tab=sender\" target=\"_blank\" "
@@ -234,11 +235,11 @@ msgid ""
 "Addresses →</a>"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:199
+#: includes/class-europarcel-shipping.php:183
 msgid "Primary Billing Address"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:201
+#: includes/class-europarcel-shipping.php:185
 msgid ""
 "Default billing address for eAWB order imports<br><a href=\"https://"
 "www.eawb.ro/dashboard/addresses?tab=billing\" target=\"_blank\" "
@@ -246,111 +247,111 @@ msgid ""
 "Addresses →</a>"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:207
+#: includes/class-europarcel-shipping.php:191
 msgid "Available Shipping Services"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:209
+#: includes/class-europarcel-shipping.php:193
 msgid ""
 "Select the shipping services that will be available to your customers during "
 "checkout"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:217
+#: includes/class-europarcel-shipping.php:201
 msgid "Home Delivery Settings"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:219
+#: includes/class-europarcel-shipping.php:203
 msgid "Configure address delivery options and pricing"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:223
+#: includes/class-europarcel-shipping.php:207
 msgid "Home Delivery Display Name"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:226
+#: includes/class-europarcel-shipping.php:210
 msgid ""
 "The shipping method name shown to customers at checkout for home delivery"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:230
+#: includes/class-europarcel-shipping.php:214
 msgid "Home Delivery Fixed Price"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:233
+#: includes/class-europarcel-shipping.php:217
 msgid "Set the fixed shipping cost for address deliveries"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:238
+#: includes/class-europarcel-shipping.php:222
 msgid "Free Home Delivery Minimum Order Amount"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:241
+#: includes/class-europarcel-shipping.php:225
 msgid ""
 "Minimum order amount required to qualify for free home delivery (leave empty "
 "for no free shipping)"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:246
+#: includes/class-europarcel-shipping.php:230
 msgid "Free Home Delivery Shipping Classes"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:251
+#: includes/class-europarcel-shipping.php:235
 msgid ""
 "Select shipping classes that will always have free home delivery regardless "
 "of order amount"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:256
+#: includes/class-europarcel-shipping.php:240
 msgid "Locker Delivery Settings"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:258
+#: includes/class-europarcel-shipping.php:242
 msgid "Configure locker delivery options and pricing"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:262
+#: includes/class-europarcel-shipping.php:246
 msgid "Locker Delivery Display Name"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:265
+#: includes/class-europarcel-shipping.php:249
 msgid ""
 "The shipping method name shown to customers at checkout for locker delivery"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:269
+#: includes/class-europarcel-shipping.php:253
 msgid "Locker Delivery Fixed Price"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:272
+#: includes/class-europarcel-shipping.php:256
 msgid "Set the fixed shipping cost for locker deliveries"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:277
+#: includes/class-europarcel-shipping.php:261
 msgid "Free Locker Delivery Minimum Order Amount"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:280
+#: includes/class-europarcel-shipping.php:264
 msgid ""
 "Minimum order amount required to qualify for free locker delivery (leave "
 "empty for no free shipping)"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:285
+#: includes/class-europarcel-shipping.php:269
 msgid "Free Locker Delivery Shipping Classes"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:290
+#: includes/class-europarcel-shipping.php:274
 msgid ""
 "Select shipping classes that will always have free locker delivery "
 "regardless of order amount"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:295
+#: includes/class-europarcel-shipping.php:279
 msgid "Excluded Shipping Classes for Lockers"
 msgstr ""
 
-#: includes/class-europarcel-shipping.php:300
+#: includes/class-europarcel-shipping.php:284
 msgid ""
 "Select shipping classes that should not have locker delivery options "
 "available (e.g., large products or items unsuitable for lockers)"

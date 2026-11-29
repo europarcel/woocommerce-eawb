@@ -133,24 +133,6 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
         $customer = new \EuroparcelComWCShipping\EuroParcelComWC_Customer($this->instance_id);
         $customer_info = $customer->getCustomerInfo();
 
-        if ($customer_info) {
-            $this->update_option('europarcel_customer', $customer_info);
-        } else {
-            return;
-        }
-
-        if (!$customer_info) {
-            $this->form_fields = array_merge($this->form_fields, array(
-                'europarcel_customer' => array(
-                    'title' => __('Connection Error', 'europarcel-com'),
-                    'type' => 'title',
-                    'description' => '<div class="notice notice-error inline"><p><strong>' .
-                    __('Unable to connect to eAWB.', 'europarcel-com') . '</strong> ' .
-                    __('Please verify your API key is correct and try again.', 'europarcel-com') .
-                    '</p></div>',
-            )));
-            return;
-        }
         if (!$customer_info) {
             $this->form_fields = array_merge($this->form_fields, array(
                 'europarcel_customer' => array(
@@ -160,6 +142,7 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
             )));
             return;
         }
+        $this->update_option('europarcel_customer', $customer_info);
         if (!isset($this->settings['europarcel_customer']) || !$this->settings['europarcel_customer']) {
             $this->settings['europarcel_customer'] = $customer_info;
             $settings_key = $this->plugin_id . $this->id . '_' . $this->instance_id . '_settings';

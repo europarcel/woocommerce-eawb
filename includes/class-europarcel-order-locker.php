@@ -34,6 +34,7 @@ class EuroParcelComWC_Order_Locker {
      * @return   array
      */
     public function add_order_item_totals_row($total_rows, $order, $tax_display) {
+        $rows = [];
         foreach ($order->get_items('shipping') as $item) {
             if (strpos($item->get_method_id(), 'europarcelcom_wc_shipping') !== 0 || (int) $item->get_meta('service_id') !== 2) {
                 continue;
@@ -47,16 +48,25 @@ class EuroParcelComWC_Order_Locker {
                 $item->get_meta('_europarcel_locker_locality'),
                 $item->get_meta('_europarcel_locker_county'),
             ], 'strlen'));
-            $row = ['europarcel_locker' => [
-                'label' => __('Locker:', 'europarcel-com'),
-                // Emails get PNG: Outlook desktop does not show WebP
-                'value' => self::render($item->get_meta('carrier_id'), $locker_name, $address, doing_action('woocommerce_email_order_details') ? 'png' : 'webp'),
-            ]];
-            $position = array_search('shipping', array_keys($total_rows), true);
-            $position = $position === false ? count($total_rows) : $position + 1;
-            return array_slice($total_rows, 0, $position, true) + $row + array_slice($total_rows, $position, null, true);
+            // Emails get PNG: Outlook desktop does not show WebP
+            $value = self::render($item->get_meta('carrier_id'), $locker_name, $address, doing_action('woocommerce_email_order_details') ? 'png' : 'webp');
+            if (!in_array($value, array_column($rows, 'value'), true)) {
+                $rows['europarcel_locker' . ($rows ? '_' . count($rows) : '')] = ['label' => __('Locker:', 'europarcel-com'), 'value' => $value];
+            }
         }
-        return $total_rows;
+        if (!$rows) {
+            return $total_rows;
+        }
+        // After shipping; without a shipping row, before the total
+        $keys = array_keys($total_rows);
+        $position = array_search('shipping', $keys, true);
+        if ($position !== false) {
+            $position++;
+        } else {
+            $position = array_search('order_total', $keys, true);
+            $position = $position === false ? count($total_rows) : $position;
+        }
+        return array_slice($total_rows, 0, $position, true) + $rows + array_slice($total_rows, $position, null, true);
     }
 
     /**
@@ -73,7 +83,8 @@ class EuroParcelComWC_Order_Locker {
         $logo = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_locker_logo($carrier_id, $ext);
         $html = '<div class="europarcel-locker">';
         if ($logo) {
-            $html .= '<img src="' . esc_url($logo['url']) . '" alt="' . esc_attr($logo['name']) . '" width="48" height="24" class="europarcel-locker-logo" style="display:block;width:48px;height:24px;margin-bottom:4px;" />';
+            // Own div, not display:block: wp_kses_post() strips display from style
+            $html .= '<div><img src="' . esc_url($logo['url']) . '" alt="' . esc_attr($logo['name']) . '" width="48" height="24" class="europarcel-locker-logo" style="width:48px;height:24px;margin-bottom:4px;" /></div>';
         }
         $html .= '<strong class="europarcel-locker-name">' . esc_html($name) . '</strong>';
         if ($address !== '') {

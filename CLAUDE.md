@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-EuroParcel Integration for WooCommerce — a WordPress/WooCommerce shipping plugin that integrates multiple Romanian couriers (FAN Courier, DPD, Cargus, GLS, SameDay, Dragon Star, FedEx, Bookurier) through the EuroParcel API (`https://api.europarcel.com/api/`). Supports both standard delivery and locker-based delivery with interactive map selection.
+eAWB for WooCommerce — a WordPress/WooCommerce shipping plugin that integrates multiple Romanian couriers (FAN Courier, DPD, Cargus, GLS, SameDay, Dragon Star, FedEx, Bookurier) through the EuroParcel API (`https://api.europarcel.com/api/`). Supports both standard delivery and locker-based delivery with interactive map selection.
 
 ## Requirements
 
-- PHP 7.4+, WordPress 5.0+, WooCommerce 5.0+
+- PHP 7.4+, WordPress 6.5+, WooCommerce 5.0+
 - Text domain: `europarcel-com`
 - No composer or npm dependencies — vanilla WordPress plugin
 
@@ -38,6 +38,7 @@ All classes use the `EuroParcelComWC_` prefix. Core classes in `includes/`:
 - **`class-europarcel-http-request.php`** — HTTP wrapper: GET/POST to API with `X-API-Key` authentication
 - **`class-europarcel-request-data.php`** — Builds request payloads for API shipping calculations
 - **`class-europarcel-constants.php`** — Carrier configs, service IDs, available services mapping (namespace: `EuroparcelComWCShipping`)
+- **`class-europarcel-order-locker.php`** — Chosen locker (network logo, name, address) on the classic cart, order totals and emails
 
 ### Data Flow
 
@@ -49,7 +50,7 @@ All classes use the `EuroParcelComWC_` prefix. Core classes in `includes/`:
 - **`js/europarcel-locker-selector.js`** — Main frontend: locker selection UI, AJAX calls, checkout integration
 - **`js/europarcel-modal.js`** — Modal window for locker picker map
 - **`js/europarcel-admin.js`** — Admin settings page enhancements
-- Scripts depend on jQuery; enqueued conditionally on checkout/admin pages
+- Scripts depend on jQuery; enqueued conditionally on checkout, the Blocks cart (read-only locker box) and admin pages
 
 ### Key WordPress Hooks
 
