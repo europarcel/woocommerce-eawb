@@ -128,12 +128,6 @@ class EuroParcelComWC_Checkout {
                 }
             }
         }
-        // Session pick (guest, or chosen before logging in) where nothing is saved for its instance, as calculate_shipping() does
-        $session_locker = WC()->session ? WC()->session->get('locker_info') : null;
-        if (!empty($session_locker['instance_id']) && empty($user_lockers[$session_locker['instance_id']])) {
-            $user_lockers = [$session_locker['instance_id'] => $session_locker] + (is_array($user_lockers) ? $user_lockers : []);
-        }
-
         // Get all shipping method instances from shipping zones
         $shipping_zones = WC_Shipping_Zones::get_zones();
         $shipping_zones[] = new WC_Shipping_Zone(0); // Add default/worldwide zone
@@ -170,6 +164,16 @@ class EuroParcelComWC_Checkout {
             }
         }
 
+        // Session pick (guest, or chosen before logging in) where the instance has no usable saved locker, as calculate_shipping() does
+        $session_locker = WC()->session ? WC()->session->get('locker_info') : null;
+        if (!empty($session_locker['instance_id'])) {
+            $instance_id = $session_locker['instance_id'];
+            $saved_carrier = is_array($user_lockers) ? (int) ($user_lockers[$instance_id]['carrier_id'] ?? 0) : 0;
+            if (!in_array($saved_carrier, array_map('intval', $instances_lockers[$instance_id] ?? []), true)) {
+                $user_lockers = [$instance_id => $session_locker] + (is_array($user_lockers) ? $user_lockers : []);
+            }
+        }
+
         // Localize script with AJAX parameters
         $script_data = [
             'ajax_url' => admin_url('admin-ajax.php'),
@@ -185,6 +189,7 @@ class EuroParcelComWC_Checkout {
                 'modify_locker' => __('Modify Locker', 'europarcel-com'),
                 'loading' => __('Loading...', 'europarcel-com'),
                 'no_carriers_configured' => __('No couriers configured for locker delivery.', 'europarcel-com'),
+                'locker_not_saved' => __('The locker could not be saved. Please choose it again.', 'europarcel-com'),
                 'locker_selection_title' => __('Delivery locker selection', 'europarcel-com')
             ]
         ];

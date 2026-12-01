@@ -162,7 +162,7 @@
 				if (!box) {
 					box = document.createElement('div');
 					box.id = 'europarcel-cart-locker';
-					shippingRow.after(box);
+					shippingRow.parentNode.insertBefore(box, shippingRow.nextSibling);
 				}
 				box.dataset.key = key;
 				// Not replaceChildren(): missing in Safari < 14
@@ -240,7 +240,8 @@
 			const address = document.createElement('div');
 			address.textContent = locker.locker_address || locker.address || '';
 
-			box.append(name, address);
+			box.appendChild(name);
+			box.appendChild(address);
 			return box;
 		}
 
@@ -419,6 +420,10 @@
                     order_lockers = response.data['order_lockers'];
                     checkAndDisplaySavedLocker();
                     $("body").trigger("update_checkout");
+                },
+                error: function (xhr) {
+                    const data = xhr.responseJSON && xhr.responseJSON.data;
+                    alert((data && data.message) || europarcelcom_wc_ajax.i18n.locker_not_saved);
                 }
             });
         }
@@ -503,8 +508,16 @@
             initBlocks();
             
             // Watch for DOM changes in case blocks content loads later
+            // A rate can also appear or change without a radio event (address typed, other instance)
+            const selectedRate = () => {
+                const radio = document.querySelector('.wc-block-components-shipping-rates-control input[type="radio"]:checked');
+                return radio ? radio.value : '';
+            };
+            let lastRate = selectedRate();
             const observer = new MutationObserver(() => {
-                if (!document.getElementById('europarcel-blocks-locker-btn')) {
+                const rate = selectedRate();
+                if (!document.getElementById('europarcel-blocks-locker-btn') || (rate && rate !== lastRate)) {
+                    lastRate = rate || lastRate;
                     initBlocks();
                 }
             });

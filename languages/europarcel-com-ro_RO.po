@@ -49,39 +49,39 @@ msgid "Locker:"
 msgstr "Locker de ridicare:"
 
 # Customer-facing strings (Frontend)
-#: includes/class-europarcel-checkout.php:184
-#: includes/class-europarcel-checkout.php:454
+#: includes/class-europarcel-checkout.php:188
+#: includes/class-europarcel-checkout.php:459
 msgid "Select Locker"
 msgstr "Selectare locker"
 
-#: includes/class-europarcel-checkout.php:185
+#: includes/class-europarcel-checkout.php:189
 msgid "Modify Locker"
 msgstr "Modifică locker"
 
-#: includes/class-europarcel-checkout.php:186
+#: includes/class-europarcel-checkout.php:190
 msgid "Loading..."
 msgstr "Se încarcă..."
 
-#: includes/class-europarcel-checkout.php:187
+#: includes/class-europarcel-checkout.php:191
 msgid "No couriers configured for locker delivery."
 msgstr "Nu există curieri configurați pentru livrare în locker."
 
-#: includes/class-europarcel-checkout.php:188
+#: includes/class-europarcel-checkout.php:193
 msgid "Delivery locker selection"
 msgstr "Selectarea lockerului de livrare"
 
-#: includes/class-europarcel-checkout.php:207
-#: includes/class-europarcel-checkout.php:236
+#: includes/class-europarcel-checkout.php:212
+#: includes/class-europarcel-checkout.php:241
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 "Verificarea de securitate a eșuat. Te rugăm să reîmprospătezi pagina și să "
 "încerci din nou."
 
-#: includes/class-europarcel-checkout.php:340
+#: includes/class-europarcel-checkout.php:345
 msgid "Please select a delivery locker before placing your order."
 msgstr "Vă rugăm să selectați un locker de livrare înainte de a plasa comanda."
 
-#: includes/class-europarcel-checkout.php:281
+#: includes/class-europarcel-checkout.php:286
 msgid "This locker is not available for the selected shipping method. Please choose another locker."
 msgstr ""
 "Acest locker nu este disponibil pentru metoda de livrare selectată. Te "
@@ -154,6 +154,7 @@ msgstr "Eroare API: HTTP"
 msgid "Invalid JSON response: "
 msgstr "Răspuns JSON nevalid: "
 
+#: europarcel-com.php
 #: includes/class-europarcel-shipping.php:55
 #: includes/class-europarcel-shipping.php:104
 msgid "eAWB"
@@ -432,3 +433,7 @@ msgstr ""
 
 #~ msgid "Locker address"
 #~ msgstr "Adresă locker"
+
+#: includes/class-europarcel-checkout.php:192
+msgid "The locker could not be saved. Please choose it again."
+msgstr "Lockerul nu a putut fi salvat. Te rugăm să îl alegi din nou."

@@ -307,7 +307,12 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
         if (!is_array($this->settings)) {
             $this->settings = [];
         }
+        // The form shown without a connection has no service fields: keep their saved values
+        $has_service_fields = isset($post_data[$this->get_field_key('title_for_h2h')]);
         foreach ($form_fields as $key => $field) {
+            if (!$has_service_fields && isset($this->settings[$key]) && !isset($post_data[$this->get_field_key($key)])) {
+                continue;
+            }
             try {
                 $data = $this->get_field_value($key, $field, $post_data);
                 $this->settings[$key] = !empty($data) ? $data : (isset($field['default']) ? $field['default'] : '');
