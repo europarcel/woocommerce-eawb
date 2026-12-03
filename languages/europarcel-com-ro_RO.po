@@ -3,7 +3,7 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: EuroParcel Integration for WooCommerce 1.1.1\n"
+"Project-Id-Version: eAWB for WooCommerce 1.5.0\n"
 "Report-Msgid-Bugs-To: cs@europarcel.com\n"
 "POT-Creation-Date: 2026-04-22 12:00+0200\n"
 "PO-Revision-Date: 2026-04-22T12:00:00+00:00\n"
@@ -18,68 +18,74 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
 "20)) ? 1 : 2);\n"
 
-#: europarcel-com.php:170
+#: europarcel-com.php:174
 msgid "Documentation"
 msgstr "Documentație"
 
-#: europarcel-com.php:171
+#: europarcel-com.php:175
 msgid "Video tutorial"
 msgstr "Tutorial video"
 
 #. translators: %s: locker unique identifier
-#: includes/class-europarcel-admin-order.php:110
+#: includes/class-europarcel-admin-order.php:114
 #, php-format
 msgid "ID %s"
 msgstr "ID %s"
 
-#: includes/class-europarcel-admin-order.php:119
+#: includes/class-europarcel-admin-order.php:123
 msgid "See on map"
 msgstr "Vezi pe hartă"
 
-#: includes/class-europarcel-admin-order.php:159
+#: includes/class-europarcel-admin-order.php:163
 msgid "Close"
 msgstr "Închide"
 
-#: includes/class-europarcel-admin-order.php:160
+#: includes/class-europarcel-admin-order.php:164
 msgid "Locker location"
 msgstr "Locație locker"
 
+#: includes/class-europarcel-order-locker.php:54
+msgid "Locker:"
+msgstr "Locker de ridicare:"
+
 # Customer-facing strings (Frontend)
-#: includes/class-europarcel-checkout.php:175
-#: includes/class-europarcel-checkout.php:419
+#: includes/class-europarcel-checkout.php:188
+#: includes/class-europarcel-checkout.php:459
 msgid "Select Locker"
 msgstr "Selectare locker"
 
-#: includes/class-europarcel-checkout.php:176
+#: includes/class-europarcel-checkout.php:189
 msgid "Modify Locker"
 msgstr "Modifică locker"
 
-#: includes/class-europarcel-checkout.php:177
+#: includes/class-europarcel-checkout.php:190
 msgid "Loading..."
 msgstr "Se încarcă..."
 
-#: includes/class-europarcel-checkout.php:178
+#: includes/class-europarcel-checkout.php:191
 msgid "No couriers configured for locker delivery."
 msgstr "Nu există curieri configurați pentru livrare în locker."
 
-#: includes/class-europarcel-checkout.php:179
-msgid "✓ Locker selected -"
-msgstr "✓ Locker selectat -"
-
-#: includes/class-europarcel-checkout.php:180
+#: includes/class-europarcel-checkout.php:193
 msgid "Delivery locker selection"
 msgstr "Selectarea lockerului de livrare"
 
-#: includes/class-europarcel-checkout.php:199
-#: includes/class-europarcel-checkout.php:228
+#: includes/class-europarcel-checkout.php:212
+#: includes/class-europarcel-checkout.php:241
 msgid "Security check failed. Please refresh the page and try again."
 msgstr ""
 "Verificarea de securitate a eșuat. Te rugăm să reîmprospătezi pagina și să "
 "încerci din nou."
 
-#: includes/class-europarcel-checkout.php:325
+#: includes/class-europarcel-checkout.php:345
 msgid "Please select a delivery locker before placing your order."
 msgstr "Vă rugăm să selectați un locker de livrare înainte de a plasa comanda."
+
+#: includes/class-europarcel-checkout.php:286
+msgid "This locker is not available for the selected shipping method. Please choose another locker."
+msgstr ""
+"Acest locker nu este disponibil pentru metoda de livrare selectată. Te "
+"rugăm să alegi alt locker."
 
 # Courier Service Names (Constants)
 #: includes/class-europarcel-constants.php:48
@@ -148,10 +154,11 @@ msgstr "Eroare API: HTTP"
 msgid "Invalid JSON response: "
 msgstr "Răspuns JSON nevalid: "
 
+#: europarcel-com.php
 #: includes/class-europarcel-shipping.php:55
 #: includes/class-europarcel-shipping.php:104
-msgid "Europarcel Shipping"
-msgstr "Transport EuroParcel"
+msgid "eAWB"
+msgstr "eAWB"
 
 #: includes/class-europarcel-shipping.php:56
 msgid ""
@@ -184,7 +191,7 @@ msgstr ""
 msgid "API Key"
 msgstr "Cheie API"
 
-#: includes/class-europarcel-shipping.php:110
+#: includes/class-europarcel-shipping.php:111
 msgid ""
 "Your API key for accessing the shipping services.<br><a href=\"https://"
 "www.eawb.ro/dashboard/integrations\" target=\"_blank\" class=\"button button-"
@@ -194,56 +201,53 @@ msgstr ""
 "www.eawb.ro/dashboard/integrations\" target=\"_blank\" class=\"button button-"
 "secondary\" style=\"margin-top: 5px;\">Obține cheia API aici →</a>"
 
-#: includes/class-europarcel-shipping.php:114
+#: includes/class-europarcel-shipping.php:115
 msgid "Tax Status"
 msgstr "Status taxare"
 
-#: includes/class-europarcel-shipping.php:116
+#: includes/class-europarcel-shipping.php:117
 msgid "Whether or not shipping taxes are applied to the shipping cost"
 msgstr "Dacă taxele de transport se aplică sau nu asupra costului de transport"
 
-#: includes/class-europarcel-shipping.php:120
+#: includes/class-europarcel-shipping.php:121
 msgid "Taxable"
 msgstr "Taxabil"
 
-#: includes/class-europarcel-shipping.php:121
+#: includes/class-europarcel-shipping.php:122
 msgid "Not taxable"
 msgstr "Netaxabil"
 
-#: includes/class-europarcel-shipping.php:144
-#: includes/class-europarcel-shipping.php:156
+#: includes/class-europarcel-shipping.php:139
 msgid "Connection Error"
 msgstr "Eroare de conexiune"
 
-#: includes/class-europarcel-shipping.php:147
-#: includes/class-europarcel-shipping.php:158
+#: includes/class-europarcel-shipping.php:141
 msgid "Unable to connect to eAWB."
 msgstr "Nu se poate conecta la eAWB."
 
-#: includes/class-europarcel-shipping.php:148
-#: includes/class-europarcel-shipping.php:158
+#: includes/class-europarcel-shipping.php:141
 msgid "Please verify your API key is correct and try again."
 msgstr "Te rugăm să verifici că cheia API este corectă și încearcă din nou."
 
 #. translators: %s: Customer name from API
-#: includes/class-europarcel-shipping.php:181
+#: includes/class-europarcel-shipping.php:165
 #, php-format
 msgid "✅ Connected: %s"
 msgstr "✅ Conectat: %s"
 
-#: includes/class-europarcel-shipping.php:185
+#: includes/class-europarcel-shipping.php:169
 msgid "Service Configuration"
 msgstr "Configurarea serviciilor"
 
-#: includes/class-europarcel-shipping.php:187
+#: includes/class-europarcel-shipping.php:171
 msgid "Configure your shipping addresses and available services"
 msgstr "Configurează adresele de expediere și serviciile disponibile"
 
-#: includes/class-europarcel-shipping.php:191
+#: includes/class-europarcel-shipping.php:175
 msgid "Primary Sender Address"
 msgstr "Adresa principală de expediere"
 
-#: includes/class-europarcel-shipping.php:193
+#: includes/class-europarcel-shipping.php:177
 msgid ""
 "Default sender address for eAWB order imports<br><a href=\"https://"
 "www.eawb.ro/dashboard/addresses?tab=sender\" target=\"_blank\" "
@@ -255,11 +259,11 @@ msgstr ""
 "target=\"_blank\" class=\"button button-secondary\" style=\"margin-top: 5px;"
 "\">Gestionează adresele de expediere →</a>"
 
-#: includes/class-europarcel-shipping.php:199
+#: includes/class-europarcel-shipping.php:183
 msgid "Primary Billing Address"
 msgstr "Adresa principală de facturare"
 
-#: includes/class-europarcel-shipping.php:201
+#: includes/class-europarcel-shipping.php:185
 msgid ""
 "Default billing address for eAWB order imports<br><a href=\"https://"
 "www.eawb.ro/dashboard/addresses?tab=billing\" target=\"_blank\" "
@@ -271,11 +275,11 @@ msgstr ""
 "target=\"_blank\" class=\"button button-secondary\" style=\"margin-top: 5px;"
 "\">Gestionează adresele de facturare →</a>"
 
-#: includes/class-europarcel-shipping.php:207
+#: includes/class-europarcel-shipping.php:191
 msgid "Available Shipping Services"
 msgstr "Servicii de transport disponibile"
 
-#: includes/class-europarcel-shipping.php:209
+#: includes/class-europarcel-shipping.php:193
 msgid ""
 "Select the shipping services that will be available to your customers during "
 "checkout"
@@ -283,38 +287,38 @@ msgstr ""
 "Selectează serviciile de transport care vor fi disponibile clienților la "
 "finalizarea comenzii"
 
-#: includes/class-europarcel-shipping.php:217
+#: includes/class-europarcel-shipping.php:201
 msgid "Home Delivery Settings"
 msgstr "Setări livrare la adresă"
 
-#: includes/class-europarcel-shipping.php:219
+#: includes/class-europarcel-shipping.php:203
 msgid "Configure address delivery options and pricing"
 msgstr "Configurează opțiunile și prețurile pentru livrarea la adresă"
 
-#: includes/class-europarcel-shipping.php:223
+#: includes/class-europarcel-shipping.php:207
 msgid "Home Delivery Display Name"
 msgstr "Numele afișat pentru livrarea la adresă"
 
-#: includes/class-europarcel-shipping.php:226
+#: includes/class-europarcel-shipping.php:210
 msgid ""
 "The shipping method name shown to customers at checkout for home delivery"
 msgstr ""
 "Numele metodei de transport afișat clienților la checkout pentru livrarea la "
 "adresă"
 
-#: includes/class-europarcel-shipping.php:230
+#: includes/class-europarcel-shipping.php:214
 msgid "Home Delivery Fixed Price"
 msgstr "Preț fix livrare la adresă"
 
-#: includes/class-europarcel-shipping.php:233
+#: includes/class-europarcel-shipping.php:217
 msgid "Set the fixed shipping cost for address deliveries"
 msgstr "Setează costul fix de transport pentru livrările la adresă"
 
-#: includes/class-europarcel-shipping.php:238
+#: includes/class-europarcel-shipping.php:222
 msgid "Free Home Delivery Minimum Order Amount"
 msgstr "Suma minimă pentru livrare gratuită la adresă"
 
-#: includes/class-europarcel-shipping.php:241
+#: includes/class-europarcel-shipping.php:225
 msgid ""
 "Minimum order amount required to qualify for free home delivery (leave empty "
 "for no free shipping)"
@@ -322,11 +326,11 @@ msgstr ""
 "Suma minimă de comandă pentru livrare gratuită la adresă (lasă gol pentru a "
 "dezactiva livrarea gratuită)"
 
-#: includes/class-europarcel-shipping.php:246
+#: includes/class-europarcel-shipping.php:230
 msgid "Free Home Delivery Shipping Classes"
 msgstr "Clase de expediere cu livrare gratuită la adresă"
 
-#: includes/class-europarcel-shipping.php:251
+#: includes/class-europarcel-shipping.php:235
 msgid ""
 "Select shipping classes that will always have free home delivery regardless "
 "of order amount"
@@ -334,38 +338,38 @@ msgstr ""
 "Selectează clasele de expediere care vor avea întotdeauna livrare gratuită "
 "la adresă, indiferent de suma comenzii"
 
-#: includes/class-europarcel-shipping.php:256
+#: includes/class-europarcel-shipping.php:240
 msgid "Locker Delivery Settings"
 msgstr "Setări livrare în locker"
 
-#: includes/class-europarcel-shipping.php:258
+#: includes/class-europarcel-shipping.php:242
 msgid "Configure locker delivery options and pricing"
 msgstr "Configurează opțiunile și prețurile pentru livrarea în locker"
 
-#: includes/class-europarcel-shipping.php:262
+#: includes/class-europarcel-shipping.php:246
 msgid "Locker Delivery Display Name"
 msgstr "Numele afișat pentru livrarea în locker"
 
-#: includes/class-europarcel-shipping.php:265
+#: includes/class-europarcel-shipping.php:249
 msgid ""
 "The shipping method name shown to customers at checkout for locker delivery"
 msgstr ""
 "Numele metodei de transport afișat clienților la checkout pentru livrarea în "
 "locker"
 
-#: includes/class-europarcel-shipping.php:269
+#: includes/class-europarcel-shipping.php:253
 msgid "Locker Delivery Fixed Price"
 msgstr "Preț fix livrare în locker"
 
-#: includes/class-europarcel-shipping.php:272
+#: includes/class-europarcel-shipping.php:256
 msgid "Set the fixed shipping cost for locker deliveries"
 msgstr "Setează costul fix de transport pentru livrările în locker"
 
-#: includes/class-europarcel-shipping.php:277
+#: includes/class-europarcel-shipping.php:261
 msgid "Free Locker Delivery Minimum Order Amount"
 msgstr "Suma minimă pentru livrare gratuită în locker"
 
-#: includes/class-europarcel-shipping.php:280
+#: includes/class-europarcel-shipping.php:264
 msgid ""
 "Minimum order amount required to qualify for free locker delivery (leave "
 "empty for no free shipping)"
@@ -373,11 +377,11 @@ msgstr ""
 "Suma minimă de comandă pentru livrare gratuită în locker (lasă gol pentru a "
 "dezactiva livrarea gratuită)"
 
-#: includes/class-europarcel-shipping.php:285
+#: includes/class-europarcel-shipping.php:269
 msgid "Free Locker Delivery Shipping Classes"
 msgstr "Clase de expediere cu livrare gratuită în locker"
 
-#: includes/class-europarcel-shipping.php:290
+#: includes/class-europarcel-shipping.php:274
 msgid ""
 "Select shipping classes that will always have free locker delivery "
 "regardless of order amount"
@@ -385,11 +389,11 @@ msgstr ""
 "Selectează clasele de expediere care vor avea întotdeauna livrare gratuită "
 "în locker, indiferent de suma comenzii"
 
-#: includes/class-europarcel-shipping.php:295
+#: includes/class-europarcel-shipping.php:279
 msgid "Excluded Shipping Classes for Lockers"
 msgstr "Clase de expediere excluse pentru lockere"
 
-#: includes/class-europarcel-shipping.php:300
+#: includes/class-europarcel-shipping.php:284
 msgid ""
 "Select shipping classes that should not have locker delivery options "
 "available (e.g., large products or items unsuitable for lockers)"
@@ -429,3 +433,7 @@ msgstr ""
 
 #~ msgid "Locker address"
 #~ msgstr "Adresă locker"
+
+#: includes/class-europarcel-checkout.php:192
+msgid "The locker could not be saved. Please choose it again."
+msgstr "Lockerul nu a putut fi salvat. Te rugăm să îl alegi din nou."

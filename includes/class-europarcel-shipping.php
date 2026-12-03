@@ -52,7 +52,7 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
           $this->id .= '_' . $this->instance_id;
           }
          */
-        $this->method_title = __('Europarcel Shipping', 'europarcel-com');
+        $this->method_title = __('eAWB', 'europarcel-com');
         $this->method_description = __('Premium courier shipping integration with support for home delivery and locker services', 'europarcel-com');
         $this->supports = array('shipping-zones', 'instance-settings');
         $this->init();
@@ -75,7 +75,7 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
         $this->settings = get_option('woocommerce_europarcelcom_wc_shipping_' . $this->instance_id . '_settings');
         $this->title = $this->get_option('title');
         $this->tax_status = $this->get_option('tax_status', 'taxable');
-        if (is_admin() && isset($_GET['page']) && $_GET['page'] === 'wc-settings') {
+        if (is_admin() && isset($_GET['page']) && sanitize_key(wp_unslash($_GET['page'])) === 'wc-settings') {
             $this->init_form_fields();
         }
     }
@@ -101,12 +101,13 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
                 'title' => __('Method Title', 'europarcel-com'),
                 'type' => 'text',
                 'description' => __('The shipping method title displayed in the admin shipping zones configuration', 'europarcel-com'),
-                'default' => __('Europarcel Shipping', 'europarcel-com'),
+                'default' => __('eAWB', 'europarcel-com'),
                 'desc_tip' => false,
             ),
             'api_key' => array(
                 'title' => __('API Key', 'europarcel-com'),
-                'type' => 'text',
+                'type' => 'password',
+                'custom_attributes' => array('autocomplete' => 'new-password'),
                 'description' => __('Your API key for accessing the shipping services.<br><a href="https://www.eawb.ro/dashboard/integrations" target="_blank" class="button button-secondary" style="margin-top: 5px;">Get Your API Key Here →</a>', 'europarcel-com'),
                 'desc_tip' => false,
             ),
@@ -132,24 +133,6 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
         $customer = new \EuroparcelComWCShipping\EuroParcelComWC_Customer($this->instance_id);
         $customer_info = $customer->getCustomerInfo();
 
-        if ($customer_info) {
-            $this->update_option('europarcel_customer', $customer_info);
-        } else {
-            return;
-        }
-
-        if (!$customer_info) {
-            $this->form_fields = array_merge($this->form_fields, array(
-                'europarcel_customer' => array(
-                    'title' => __('Connection Error', 'europarcel-com'),
-                    'type' => 'title',
-                    'description' => '<div class="notice notice-error inline"><p><strong>' .
-                    __('Unable to connect to eAWB.', 'europarcel-com') . '</strong> ' .
-                    __('Please verify your API key is correct and try again.', 'europarcel-com') .
-                    '</p></div>',
-            )));
-            return;
-        }
         if (!$customer_info) {
             $this->form_fields = array_merge($this->form_fields, array(
                 'europarcel_customer' => array(
@@ -159,6 +142,7 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
             )));
             return;
         }
+        $this->update_option('europarcel_customer', $customer_info);
         if (!isset($this->settings['europarcel_customer']) || !$this->settings['europarcel_customer']) {
             $this->settings['europarcel_customer'] = $customer_info;
             $settings_key = $this->plugin_id . $this->id . '_' . $this->instance_id . '_settings';
@@ -323,7 +307,12 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
         if (!is_array($this->settings)) {
             $this->settings = [];
         }
+        // The form shown without a connection has no service fields: keep their saved values
+        $has_service_fields = isset($post_data[$this->get_field_key('title_for_h2h')]);
         foreach ($form_fields as $key => $field) {
+            if (!$has_service_fields && isset($this->settings[$key]) && !isset($post_data[$this->get_field_key($key)])) {
+                continue;
+            }
             try {
                 $data = $this->get_field_value($key, $field, $post_data);
                 $this->settings[$key] = !empty($data) ? $data : (isset($field['default']) ? $field['default'] : '');
@@ -467,6 +456,10 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
         $customer_locker_carriers = $customer->get_locker_carriers();
         if ($allow_locker_shipping && !empty($customer_locker_carriers)) {
             $locker_info = WC()->session->get('locker_info');
+            // A session pick from another zone's instance or a network no longer offered is not this rate's locker
+            if (!is_array($locker_info) || ($locker_info['instance_id'] ?? null) != $this->instance_id || !in_array($locker_info['carrier_id'] ?? null, $customer_locker_carriers)) {
+                $locker_info = null;
+            }
             $user_id = get_current_user_id();
 
             // Check for saved user locker preferences
