@@ -26,6 +26,7 @@
 		const [ busy, setBusy ] = useState( false );
 		const [ refused, setRefused ] = useState( '' );
 		const missing = ! view.locker ? __( 'Please select a delivery locker before placing your order.', 'europarcel-com' ) : view.question;
+		const box = useRef( null );
 		const { setValidationErrors, clearValidationError } = useDispatch( 'wc/store/validation' );
 		const error = useSelect( ( select ) => select( 'wc/store/validation' ).getValidationError( ERROR ), [] );
 
@@ -35,7 +36,23 @@
 				return undefined;
 			}
 			setValidationErrors( { [ ERROR ]: { message: missing, hidden: true } } );
-			return () => clearValidationError( ERROR );
+			// The checkout scrolls to the first wrong field, but a locker is not a field; other wrong fields go first
+			const placed = ( event ) => {
+				if ( event.target.closest( '.wc-block-components-checkout-place-order-button' ) ) {
+					setTimeout( () => {
+						const button = box.current && box.current.querySelector( 'button' );
+						if ( button && ! document.querySelector( '.wc-block-checkout .has-error input, .wc-block-checkout .has-error select' ) ) {
+							box.current.scrollIntoView( { block: 'center' } );
+							button.focus( { preventScroll: true } );
+						}
+					}, 300 );
+				}
+			};
+			document.addEventListener( 'click', placed, true );
+			return () => {
+				document.removeEventListener( 'click', placed, true );
+				clearValidationError( ERROR );
+			};
 		}, [ missing ] );
 
 		const keep = () => {
@@ -51,7 +68,7 @@
 		const shown = refused || ( error && ! error.hidden && ! view.question ? error.message : '' );
 		return h(
 			'div',
-			{ className: 'europarcel-locker-box' + ( shown ? ' has-error' : '' ) },
+			{ className: 'europarcel-locker-box' + ( shown ? ' has-error' : '' ), ref: box },
 			view.locker && h( Chosen, { locker: view.locker } ),
 			view.question && h( 'p', { className: 'europarcel-question', role: 'alert' }, view.question ),
 			shown && h( 'p', { className: 'europarcel-question', role: 'alert' }, shown ),
@@ -62,18 +79,16 @@
 	}
 
 	/** With the eAWB price at checkout, payment at delivery has another price. */
-	function Payment() {
+	function Payment( { priced } ) {
 		const method = useSelect( ( select ) => select( 'wc/store/payment' ).getActivePaymentMethod(), [] );
-		const before = useRef( null );
+		const sent = useRef( '' );
 		useEffect( () => {
-			const isCod = codGateways.includes( method );
-			if ( method && before.current !== null && before.current !== isCod ) {
-				update( { action: 'payment', method } );
+			// Sent once for each choice, so a shop that refuses it is not asked forever
+			if ( method && codGateways.includes( method ) !== priced && sent.current !== method ) {
+				sent.current = method;
+				update( { action: 'payment', method } ).catch( () => {} );
 			}
-			if ( method ) {
-				before.current = isCod;
-			}
-		}, [ method ] );
+		}, [ method, priced ] );
 		return null;
 	}
 
@@ -83,7 +98,7 @@
 			return null;
 		}
 		const view = extensions && extensions[ SPACE ];
-		return h( Fragment, null, codGateways.length > 0 && h( Payment ), view && view.instance > 0 && h( Locker, { view } ) );
+		return h( Fragment, null, view && codGateways.length > 0 && h( Payment, { priced: view.cod } ), view && view.instance > 0 && h( Locker, { view } ) );
 	}
 
 	/** Under the total of the cart: the locker chosen before, only to be seen. */

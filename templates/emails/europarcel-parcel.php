@@ -14,6 +14,7 @@
  * @var bool     $sent_to_admin
  * @var bool     $plain_text
  * @var WC_Email $email
+ * @var array|null $shipment         AWB the e-mail is about: awb, carrier_name, cod_amount; null in the preview
  */
 
 defined('ABSPATH') || exit;
@@ -24,7 +25,7 @@ do_action('woocommerce_email_header', $email_heading, $email);
 <p>
     <?php
     /* translators: %s: first name of the customer */
-    echo esc_html(sprintf(__('Hi %s,', 'europarcel-com'), $order->get_billing_first_name()));
+    echo esc_html($order->get_billing_first_name() !== '' ? sprintf(__('Hi %s,', 'europarcel-com'), $order->get_billing_first_name()) : __('Hi,', 'europarcel-com'));
     ?>
 </p>
 <p>
@@ -35,9 +36,9 @@ do_action('woocommerce_email_header', $email_heading, $email);
 </p>
 <?php
 EuroParcelComWC_Customer_Tracking::render_email_box($order, false);
-if (EuroParcelComWC_Draft::is_cod($order)) {
+if ($shipment && $shipment['cod_amount'] > 0) {
     /* translators: %s: amount to pay */
-    echo '<p>' . wp_kses_post(sprintf(__('To pay when you receive it: %s.', 'europarcel-com'), $order->get_formatted_order_total())) . '</p>';
+    echo '<p>' . esc_html(sprintf(__('To pay when you receive it: %s.', 'europarcel-com'), EuroParcelComWC_Awb::ron($shipment['cod_amount']))) . '</p>';
 }
 if ($additional_content) {
     echo wp_kses_post(wpautop(wptexturize($additional_content)));

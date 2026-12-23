@@ -113,6 +113,10 @@ class EuroParcelComWC_Settings {
      */
     public static function update($changes) {
         $changes = self::sanitize((array) $changes);
+        // Who may spend the money of the wallet is not decided by those who get the right
+        if (!current_user_can('manage_options')) {
+            unset($changes['ship_roles']);
+        }
         $settings = array_merge(self::all(), $changes);
         update_option(self::OPTION, $settings);
         if (isset($changes['mode']) && $changes['mode'] === self::MODE_FULL) {

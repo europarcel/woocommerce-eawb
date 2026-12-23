@@ -141,6 +141,7 @@ class EuroParcelComWC_Main {
 		}
 		add_action('init', array('EuroParcelComWC_Shipments', 'maybe_create_table'));
 		add_action('europarcelcomwc_shipment_created', array('EuroParcelComWC_Tracking', 'schedule'), 10, 0);
+		add_action('admin_init', array('EuroParcelComWC_Tracking', 'resume_hourly'));
 		add_action(EuroParcelComWC_Tracking::SYNC_HOOK, array('EuroParcelComWC_Tracking', 'sync'));
 		add_action(EuroParcelComWC_Awb::CHECK_HOOK, array('EuroParcelComWC_Awb', 'run_check'));
 		add_action(EuroParcelComWC_Queue::RUN_HOOK, array('EuroParcelComWC_Queue', 'run'));

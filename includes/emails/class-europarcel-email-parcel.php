@@ -33,6 +33,13 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
     private $type;
 
     /**
+     * AWB the e-mail is about, null in the preview of WooCommerce
+     *
+     * @var array|null
+     */
+    private $shipment = null;
+
+    /**
      * Describe the e-mail
      *
      * @since    2.0.0
@@ -73,12 +80,25 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
     }
 
     /**
+     * Whether the owner sends the tracking by hand before the courier has the parcel
+     *
+     * @since    2.0.0
+     * @return   bool
+     */
+    private function is_early() {
+        return $this->shipment && $this->shipment['step'] === EuroParcelComWC_Status::CREATED;
+    }
+
+    /**
      * Subject until the owner writes another one
      *
      * @since    2.0.0
      * @return   string
      */
     public function get_default_subject() {
+        if ($this->is_early()) {
+            return __('The AWB of your order {order_number} from {site_title}', 'europarcel-com');
+        }
         $subjects = array(
             'shipped' => __('Your order {order_number} from {site_title} is on its way', 'europarcel-com'),
             'delivery' => __('Your order {order_number} from {site_title} arrives today', 'europarcel-com'),
@@ -94,6 +114,9 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
      * @return   string
      */
     public function get_default_heading() {
+        if ($this->is_early()) {
+            return __('We are preparing your parcel', 'europarcel-com');
+        }
         $headings = array(
             'shipped' => __('Your parcel is on its way', 'europarcel-com'),
             'delivery' => __('The courier is on the way to you', 'europarcel-com'),
@@ -124,6 +147,7 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
     public function trigger($order, $shipment, $by_hand = false) {
         $this->setup_locale();
         $this->object = $order;
+        $this->shipment = $shipment;
         $this->recipient = $order->get_billing_email();
         $this->placeholders['{order_number}'] = $order->get_order_number();
         $this->placeholders['{order_date}'] = wc_format_datetime($order->get_date_created());
@@ -166,6 +190,7 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
         return array(
             'order' => $this->object,
             'type' => $this->type,
+            'shipment' => $this->shipment,
             'email_heading' => $this->get_heading(),
             'additional_content' => $this->get_additional_content(),
             'sent_to_admin' => false,

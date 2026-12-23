@@ -34,6 +34,12 @@ class EuroParcelComWC_Queue {
     /** How long the open page has before the scheduled action takes over */
     const GRACE_SECONDS = 120;
 
+    /** Answers after which the order has an AWB, or may have one */
+    const NOT_FAILED = array('europarcelcomwc_has_awb', 'europarcelcomwc_adopted', 'europarcelcomwc_checking', 'europarcelcomwc_busy');
+
+    /** eAWB takes a limited number of requests in a minute */
+    const TOO_MANY = 'europarcelcomwc_http_429';
+
     /**
      * Put an order in line
      *
@@ -58,18 +64,30 @@ class EuroParcelComWC_Queue {
      * @return   array|WP_Error|null    The shipment; null when the order is not in line any more
      */
     public static function run($order_id) {
+        $order_id = (int) $order_id;
         $order = wc_get_order($order_id);
         $queued = $order ? self::state($order) : null;
         if (!$queued || $queued['state'] !== 'waiting') {
             return null;
+        }
+        if ($order->has_status(array('cancelled', 'refunded', 'failed', 'trash'))) {
+            $result = new WP_Error('europarcelcomwc_order_closed', __('The order was cancelled meanwhile, so its AWB was not made.', 'europarcel-com'), array('status' => 409));
+            self::fail($order, $result->get_error_message());
+            return $result;
         }
         $result = EuroParcelComWC_Awb::create($order, array('offer' => $queued['offer'], 'expected_price' => $queued['price'], 'user_id' => $queued['user_id']));
         // Somebody else is making this AWB right now: they write the result
         if (is_wp_error($result) && $result->get_error_code() === 'europarcelcomwc_busy') {
             return $result;
         }
+        // Many orders at once: this one keeps its place and is tried again
+        if (is_wp_error($result) && $result->get_error_code() === self::TOO_MANY) {
+            as_unschedule_action(self::RUN_HOOK, array($order_id), 'europarcel-com');
+            as_schedule_single_action(time() + self::GRACE_SECONDS, self::RUN_HOOK, array($order_id), 'europarcel-com');
+            return $result;
+        }
         $order = wc_get_order($order_id);
-        if (is_wp_error($result) && !in_array($result->get_error_code(), array('europarcelcomwc_has_awb', 'europarcelcomwc_checking'), true)) {
+        if (is_wp_error($result) && !in_array($result->get_error_code(), self::NOT_FAILED, true)) {
             self::fail($order, $result->get_error_message());
         } else {
             self::clear($order);
@@ -96,7 +114,7 @@ class EuroParcelComWC_Queue {
      * @param    WC_Order    $order      Order
      * @param    string      $message    Reason
      */
-    private static function fail($order, $message) {
+    public static function fail($order, $message) {
         $order->update_meta_data(self::META, array('state' => 'failed', 'offer' => '', 'price' => null, 'message' => $message, 'user_id' => 0));
         $order->save_meta_data();
         as_unschedule_action(self::RUN_HOOK, array($order->get_id()), 'europarcel-com');
@@ -147,7 +165,11 @@ class EuroParcelComWC_Queue {
             return;
         }
         $result = self::auto_result($order);
-        if (is_wp_error($result) && $result->get_error_code() !== 'europarcelcomwc_checking') {
+        if (is_wp_error($result) && $result->get_error_code() === self::TOO_MANY) {
+            as_schedule_single_action(time() + self::GRACE_SECONDS, self::AUTO_HOOK, array((int) $order_id), 'europarcel-com');
+            return;
+        }
+        if (is_wp_error($result) && !in_array($result->get_error_code(), self::NOT_FAILED, true)) {
             self::fail($order, $result->get_error_message());
             /* translators: %s: reason */
             $order->add_order_note(sprintf(__('eAWB: the AWB was not made by itself. %s', 'europarcel-com'), $result->get_error_message()));

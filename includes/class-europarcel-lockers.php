@@ -75,6 +75,31 @@ class EuroParcelComWC_Lockers {
     }
 
     /**
+     * Whether customers see eAWB at checkout, for the owner who only connected the account
+     *
+     * @since    2.0.0
+     * @return   array    state (ok, no_zone or empty), zones (names of the zones with nothing to choose, when all are like that)
+     */
+    public static function checkout_state() {
+        $empty = array();
+        $zones = WC_Shipping_Zones::get_zones();
+        $rest = new WC_Shipping_Zone(0);
+        $zones[] = array('zone_name' => $rest->get_zone_name(), 'shipping_methods' => $rest->get_shipping_methods());
+        foreach ($zones as $zone) {
+            foreach ($zone['shipping_methods'] as $method) {
+                if ($method->id !== self::METHOD || $method->enabled !== 'yes') {
+                    continue;
+                }
+                if (self::home_carriers($method->instance_id) || self::networks($method->instance_id)) {
+                    return array('state' => 'ok', 'zones' => array());
+                }
+                $empty[] = $zone['zone_name'];
+            }
+        }
+        return array('state' => $empty ? 'empty' : 'no_zone', 'zones' => $empty);
+    }
+
+    /**
      * Whether any zone shows the eAWB price at checkout
      *
      * @since    2.0.0
@@ -105,6 +130,30 @@ class EuroParcelComWC_Lockers {
      */
     public static function instance_of($rate_id) {
         return preg_match('/^' . self::METHOD . ':(\d+)_\w*locker$/', (string) $rate_id, $match) ? (int) $match[1] : 0;
+    }
+
+    /**
+     * Keep the way of delivery the customer chose when its rate changes between paid and free
+     *
+     * The two have different ids, so WooCommerce would go back to the first rate: a coupon would
+     * send home a parcel that the customer wants in a locker.
+     *
+     * @since    2.0.0
+     * @param    string    $default    Rate WooCommerce is about to choose
+     * @param    array     $rates      Rate id => rate
+     * @param    string    $chosen     Rate chosen before
+     * @return   string
+     */
+    public static function keep_way($default, $rates, $chosen) {
+        if (!preg_match('/^(' . self::METHOD . ':\d+)_(?:fixed|free)_(h2h|locker)$/', (string) $chosen, $way)) {
+            return $default;
+        }
+        foreach (array('_free_', '_fixed_') as $price) {
+            if (isset($rates[$way[1] . $price . $way[2]])) {
+                return $way[1] . $price . $way[2];
+            }
+        }
+        return $default;
     }
 
     /**
@@ -255,19 +304,21 @@ class EuroParcelComWC_Lockers {
      * Everything the checkout shows for the chosen locker rate
      *
      * @since    2.0.0
-     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, locker, question
+     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, locker, question, cod
      */
     public static function view() {
         $instance_id = self::chosen_instance();
-        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'locker' => null, 'question' => '');
+        // cod tells the script which payment method the prices were made for
+        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'locker' => null, 'question' => '', 'cod' => EuroParcelComWC_Live_Price::is_cod());
         if (!$instance_id) {
             return $view;
         }
         $address = self::address();
         $carriers = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers();
+        $prices = EuroParcelComWC_Live_Price::of_networks($instance_id, self::networks($instance_id));
         foreach (self::networks($instance_id) as $carrier_id) {
             $logo = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_locker_logo($carrier_id);
-            $view['networks'][] = array('id' => $carrier_id, 'name' => $carriers[$carrier_id]['locker'], 'logo' => $logo ? $logo['url'] : $carriers[$carrier_id]['logo']);
+            $view['networks'][] = array('id' => $carrier_id, 'name' => $carriers[$carrier_id]['locker'], 'logo' => $logo ? $logo['url'] : $carriers[$carrier_id]['logo'], 'price' => isset($prices[$carrier_id]) ? $prices[$carrier_id] : '');
         }
         $view['county'] = $address['country'] === 'RO' ? $address['state'] : '';
         $view['town'] = $address['city'];
@@ -323,8 +374,14 @@ class EuroParcelComWC_Lockers {
         if (is_array($list)) {
             return $list;
         }
-        $response = EuroParcelComWC_Api::get('locations/fixedlocations/RO', array('carrier_id' => $carrier_id, 'county_name' => remove_accents(html_entity_decode($states[$county], ENT_QUOTES, 'UTF-8'))), 30);
+        // Customers do not wait one after another for an eAWB that does not answer
+        $unreachable = 'europarcelcomwc_lck_failed_' . $carrier_id;
+        if (get_transient($unreachable)) {
+            return new WP_Error(EuroParcelComWC_Api::NO_ANSWER, __('The list of lockers did not load.', 'europarcel-com'), array('status' => 503));
+        }
+        $response = EuroParcelComWC_Api::get('locations/fixedlocations/RO', array('carrier_id' => $carrier_id, 'county_name' => remove_accents(html_entity_decode($states[$county], ENT_QUOTES, 'UTF-8'))), 15);
         if (is_wp_error($response)) {
+            set_transient($unreachable, 1, 30);
             return $response;
         }
         $list = array();

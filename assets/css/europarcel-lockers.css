@@ -58,6 +58,7 @@
 }
 
 .europarcel-lockers button.europarcel-lockers__close,
+.europarcel-lockers button.europarcel-lockers__more,
 .europarcel-lockers button.europarcel-lockers__tab {
 	min-height: 44px;
 	margin: 0;
@@ -215,6 +216,12 @@
 .europarcel-lockers__pick span span {
 	color: #595959;
 	font-size: 14px;
+}
+
+.europarcel-lockers__pick .europarcel-lockers__price {
+	margin-left: auto;
+	font-weight: 600;
+	white-space: nowrap;
 }
 
 .europarcel-lockers button.europarcel-lockers__more {

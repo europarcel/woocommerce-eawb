@@ -37,6 +37,8 @@ class EuroParcelComWC_Deactivator {
 		if ( function_exists( 'as_unschedule_all_actions' ) ) {
 			as_unschedule_all_actions( '', array(), 'europarcel-com' );
 		}
+		// Turned on again, the plugin looks at once for parcels to follow
+		delete_transient( 'europarcelcomwc_resumed' );
 	}
 
 }

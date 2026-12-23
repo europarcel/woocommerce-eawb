@@ -33,7 +33,7 @@ class EuroParcelComWC_Live_Price {
      * @since    2.0.0
      * @param    WC_Shipping_Method    $method     Method of the zone
      * @param    array                 $package    Package
-     * @param    array                 $meta       Rate meta: service_id, carrier_id
+     * @param    array                 $meta       Rate meta: service_id, carrier_id (the locker network, 0 for the cheapest one)
      * @return   float|null    Null when the fixed price must be used
      */
     public static function get($method, $package, $meta) {
@@ -67,6 +67,34 @@ class EuroParcelComWC_Live_Price {
     }
 
     /**
+     * Price of each locker network, as the customer sees it next to the lockers
+     *
+     * @since    2.0.0
+     * @param    int      $instance_id    Shipping zone method
+     * @param    int[]    $networks       Couriers whose lockers are offered
+     * @return   array    carrier_id => price as text; empty when all the lockers have the same price
+     */
+    public static function of_networks($instance_id, $networks) {
+        $method = count($networks) > 1 && EuroParcelComWC_Lockers::has_live_price() ? WC_Shipping_Zones::get_shipping_method($instance_id) : null;
+        if (!$method || $method->get_option('price_mode') !== 'live' || strpos(implode(',', (array) WC()->session->get('chosen_shipping_methods')), $method->id . ':' . $instance_id . '_fixed_locker') === false) {
+            return array();
+        }
+        $packages = WC()->cart ? WC()->cart->get_shipping_packages() : array();
+        $prices = array();
+        foreach ($packages ? $networks : array() as $carrier_id) {
+            $price = self::get($method, reset($packages), array('service_id' => 2, 'carrier_id' => $carrier_id));
+            if ($price === null) {
+                return array();
+            }
+            if (WC()->cart->display_prices_including_tax() && $method->is_taxable()) {
+                $price += array_sum(WC_Tax::calc_shipping_tax($price, WC_Tax::get_shipping_tax_rates()));
+            }
+            $prices[$carrier_id] = html_entity_decode(wp_strip_all_tags(wc_price($price)), ENT_QUOTES, 'UTF-8');
+        }
+        return count(array_unique($prices)) > 1 ? $prices : array();
+    }
+
+    /**
      * What the shop would pay eAWB, in lei with tax
      *
      * @since    2.0.0
@@ -91,7 +119,11 @@ class EuroParcelComWC_Live_Price {
             }
             return null;
         }
-        $wanted = (int) $meta['service_id'] === 2 ? EuroParcelComWC_Lockers::networks($instance_id) : EuroParcelComWC_Lockers::home_carriers($instance_id);
+        if ((int) $meta['service_id'] === 2) {
+            $wanted = !empty($meta['carrier_id']) ? array((int) $meta['carrier_id']) : EuroParcelComWC_Lockers::networks($instance_id);
+        } else {
+            $wanted = EuroParcelComWC_Lockers::home_carriers($instance_id);
+        }
         $offers = array_values(array_filter($quotes['offers'], function ($offer) use ($wanted) {
             return in_array($offer['carrier_id'], $wanted, true);
         }));
@@ -145,8 +177,8 @@ class EuroParcelComWC_Live_Price {
      */
     private static function draft($order, $package, $meta) {
         $draft = EuroParcelComWC_Draft::for_order($order);
-        $to_locker = (int) $meta['service_id'] === 2;
-        $draft['delivery'] = array('type' => $to_locker ? 'locker' : 'door', 'locker' => $to_locker && !empty($meta['fixed_location_id']) ? array('id' => absint($meta['fixed_location_id']), 'carrier_id' => absint($meta['carrier_id'])) : null);
+        // Asked without the locker: a network has one price for all its lockers, and one answer is enough for all the networks
+        $draft['delivery'] = array('type' => (int) $meta['service_id'] === 2 ? 'locker' : 'door', 'locker' => null);
         if ($draft['address']['county_code'] === 'B' && $draft['address']['country_code'] === 'RO' && $draft['address']['locality_name'] === '') {
             // All the sectors cost the same
             $draft['address']['locality_name'] = 'Sector 1';
@@ -168,7 +200,7 @@ class EuroParcelComWC_Live_Price {
      * @since    2.0.0
      * @return   bool
      */
-    private static function is_cod() {
+    public static function is_cod() {
         return WC()->session && in_array(WC()->session->get('chosen_payment_method'), (array) EuroParcelComWC_Settings::get('cod_gateways'), true);
     }
 

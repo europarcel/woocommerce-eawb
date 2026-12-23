@@ -63,6 +63,7 @@ class EuroParcelComWC_Shipments {
             carrier_id int(10) unsigned NOT NULL DEFAULT 0,
             carrier_name varchar(60) NOT NULL DEFAULT '',
             service_id int(10) unsigned NOT NULL DEFAULT 0,
+            locker varchar(255) NOT NULL DEFAULT '',
             price decimal(12,2) DEFAULT NULL,
             cod_amount decimal(12,2) DEFAULT NULL,
             step varchar(20) NOT NULL DEFAULT 'created',
@@ -89,7 +90,10 @@ class EuroParcelComWC_Shipments {
             KEY open_rows (is_final,synced_at),
             KEY step (step)
         ) {$wpdb->get_charset_collate()};");
-        update_option(self::DB_OPTION, self::DB_VERSION);
+        // Tried again at the next request when the database refused it
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table) {
+            update_option(self::DB_OPTION, self::DB_VERSION);
+        }
     }
 
     /**
@@ -282,7 +286,7 @@ class EuroParcelComWC_Shipments {
      * A page of shipments for the shipments screen
      *
      * @since    2.0.0
-     * @param    array    $args    steps, search (AWB or order number), page, per_page
+     * @param    array    $args    steps, search (part of an AWB), order_ids (orders that fit the search too), page, per_page
      * @return   array    items, total
      */
     public static function query($args) {
@@ -295,9 +299,10 @@ class EuroParcelComWC_Shipments {
         }
         $search = isset($args['search']) ? trim((string) $args['search']) : '';
         if ($search !== '') {
-            $where[] = '(awb LIKE %s OR order_id = %d)';
+            $order_ids = array_map('absint', empty($args['order_ids']) ? array(0) : $args['order_ids']);
+            $where[] = '(awb LIKE %s OR order_id IN (' . implode(',', array_fill(0, count($order_ids), '%d')) . '))';
             $values[] = '%' . $wpdb->esc_like($search) . '%';
-            $values[] = absint(ltrim($search, '#'));
+            $values = array_merge($values, $order_ids);
         }
         $where = implode(' AND ', $where);
         $per_page = min(100, max(1, (int) $args['per_page']));
@@ -344,8 +349,10 @@ class EuroParcelComWC_Shipments {
         if (isset($data['history'])) {
             $data['history'] = wp_json_encode($data['history']);
         }
-        if (isset($data['status_text'])) {
-            $data['status_text'] = mb_substr($data['status_text'], 0, 255);
+        foreach (array('status_text', 'locker') as $text) {
+            if (isset($data[$text])) {
+                $data[$text] = mb_substr($data[$text], 0, 255);
+            }
         }
         unset($data['to_locker']);
         if (isset($data['step'])) {

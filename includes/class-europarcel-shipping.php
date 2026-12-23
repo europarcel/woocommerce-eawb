@@ -53,6 +53,9 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
      * @since    2.0.0
      */
     public function admin_options() {
+        if (!EuroParcelComWC_Lockers::home_carriers($this->instance_id) && !EuroParcelComWC_Lockers::networks($this->instance_id)) {
+            echo '<div class="notice notice-warning inline"><p>' . esc_html__('Customers of this zone do not see eAWB at checkout yet. Check the couriers and the prices below, then save.', 'europarcel-com') . '</p></div>';
+        }
         wp_enqueue_script('europarcel-zone', plugins_url('assets/js/europarcel-zone.js', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(), EUROPARCELCOM_WC_VERSION, true);
         parent::admin_options();
     }
@@ -97,7 +100,8 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
                 'type' => 'multiselect',
                 'description' => __('With at least one courier for addresses, the customer sees home delivery. With at least one locker network, the customer sees locker delivery and the map with these lockers.', 'europarcel-com'),
                 'class' => 'wc-enhanced-select',
-                'default' => array(),
+                // Everything is ticked in a new zone; customers see it after the first save
+                'default' => array_keys(\EuroparcelComWCShipping\EuroParcelComWC_Constants::getAvailableServices()),
                 'options' => \EuroparcelComWCShipping\EuroParcelComWC_Constants::getAvailableServices(),
             ),
             'tax_status' => array(

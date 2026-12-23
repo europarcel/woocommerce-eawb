@@ -40,6 +40,7 @@ class EuroParcelComWC_Account {
         }
         $profile = EuroParcelComWC_Api::profile_of(EuroParcelComWC_Settings::api_key());
         if (is_wp_error($profile)) {
+            delete_transient(self::CACHE);
             return $profile;
         }
         $notifications = isset($profile['notification_settings']) ? (array) $profile['notification_settings'] : array();
@@ -104,24 +105,29 @@ class EuroParcelComWC_Account {
     }
 
     /**
-     * The address used for new AWBs: the chosen one, else the account's default, else the first one
+     * The address used for new AWBs: the chosen one, else the account's default, else the first one;
+     * a chosen address that was deleted on eawb.ro does not count
      *
      * @since    2.0.0
      * @param    string    $type    shipping or billing
      * @return   int       Address id, 0 when the account has none
      */
     public static function address_id($type) {
-        $chosen = (int) EuroParcelComWC_Settings::get($type === 'billing' ? 'billing_address_id' : 'sender_address_id');
-        if ($chosen) {
-            return $chosen;
-        }
         $zone = EuroParcelComWC_Settings::first_zone_settings();
-        $from_zone = absint(isset($zone[$type === 'billing' ? 'default_billing' : 'default_shipping']) ? $zone[$type === 'billing' ? 'default_billing' : 'default_shipping'] : 0);
-        if ($from_zone) {
-            return $from_zone;
-        }
+        $in_zone = $type === 'billing' ? 'default_billing' : 'default_shipping';
+        $chosen = array_values(array_filter(array(
+            (int) EuroParcelComWC_Settings::get($type === 'billing' ? 'billing_address_id' : 'sender_address_id'),
+            absint(isset($zone[$in_zone]) ? $zone[$in_zone] : 0),
+        )));
         $addresses = self::addresses($type);
-        if (is_wp_error($addresses) || !$addresses) {
+        if (is_wp_error($addresses)) {
+            return $chosen ? $chosen[0] : 0;
+        }
+        $known = array_intersect($chosen, wp_list_pluck($addresses, 'id'));
+        if ($known) {
+            return reset($known);
+        }
+        if (!$addresses) {
             return 0;
         }
         foreach ($addresses as $address) {

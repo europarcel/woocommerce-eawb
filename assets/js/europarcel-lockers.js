@@ -129,7 +129,7 @@
 
 		function row( locker ) {
 			const logo = network( locker.carrier_id );
-			const button = el( 'button', { type: 'button', class: 'europarcel-lockers__pick', onclick: () => choose( locker, button ) }, el( 'img', { src: logo.logo, alt: logo.name, width: 48, height: 24, loading: 'lazy' } ), el( 'span', {}, el( 'strong', {}, locker.name ), el( 'span', {}, locker.address + ', ' + locker.locality ) ) );
+			const button = el( 'button', { type: 'button', class: 'europarcel-lockers__pick', onclick: () => choose( locker, button ) }, el( 'img', { src: logo.logo, alt: logo.name, width: 48, height: 24, loading: 'lazy' } ), el( 'span', {}, el( 'strong', {}, locker.name ), el( 'span', {}, locker.address + ', ' + locker.locality ) ), logo.price && el( 'span', { class: 'europarcel-lockers__price' }, logo.price ) );
 			return el( 'li', {}, button );
 		}
 
@@ -155,12 +155,12 @@
 					found = found.filter( inTown ).concat( found.filter( ( locker ) => ! inTown( locker ) ) );
 					/* translators: %d: number of lockers */
 					status.textContent = found.length ? sprintf( _n( '%d locker', '%d lockers', found.length, 'europarcel-com' ), found.length ) : __( 'No locker found. Try another word or another county.', 'europarcel-com' );
-					fill( items, found.slice( 0, shown ).map( row ), found.length > shown && el( 'li', {}, el( 'button', { type: 'button', class: 'button europarcel-lockers__more', onclick: () => { shown += PAGE; draw(); } }, __( 'Show more', 'europarcel-com' ) ) ) );
+					fill( items, found.slice( 0, shown ).map( row ), found.length > shown && el( 'li', {}, el( 'button', { type: 'button', class: 'europarcel-lockers__more', onclick: () => { shown += PAGE; draw(); } }, __( 'Show more', 'europarcel-com' ) ) ) );
 				},
 				() => {
 					if ( asked === county ) {
 						status.textContent = __( 'The list of lockers did not load.', 'europarcel-com' );
-						fill( items, el( 'li', {}, el( 'button', { type: 'button', class: 'button', onclick: draw }, __( 'Try again', 'europarcel-com' ) ) ) );
+						fill( items, el( 'li', {}, el( 'button', { type: 'button', class: 'europarcel-lockers__more', onclick: draw }, __( 'Try again', 'europarcel-com' ) ) ) );
 					}
 				}
 			);
@@ -178,7 +178,7 @@
 			query.set( 'lang', document.documentElement.lang.slice( 0, 2 ) === 'ro' ? 'ro' : 'en' );
 			fill( map, el( 'iframe', { src: data.mapUrl + '?' + query, title: __( 'Map of the lockers', 'europarcel-com' ) } ) );
 			// The map says when it is ready; without a word from it the list is still there
-			mapTimer = setTimeout( () => fill( map, el( 'div', { class: 'europarcel-lockers__nomap' }, el( 'p', {}, __( 'The map did not open. You can choose from the list.', 'europarcel-com' ) ), el( 'button', { type: 'button', class: 'button', onclick: drawMap }, __( 'Try again', 'europarcel-com' ) ) ) ), 15000 );
+			mapTimer = setTimeout( () => fill( map, el( 'div', { class: 'europarcel-lockers__nomap' }, el( 'p', {}, __( 'The map did not open. You can choose from the list.', 'europarcel-com' ) ), el( 'button', { type: 'button', class: 'europarcel-lockers__more', onclick: drawMap }, __( 'Try again', 'europarcel-com' ) ) ) ), 15000 );
 		}
 
 		function fromMap( event ) {

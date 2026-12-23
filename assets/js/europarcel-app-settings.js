@@ -7,7 +7,7 @@
 	'use strict';
 
 	const ui = window.europarcelUi;
-	const { app, h, Fragment, useState, useEffect, request, money, toNumber } = ui;
+	const { app, h, Fragment, useState, useEffect, request, money, toNumber, useReturn } = ui;
 	const { Logo, Message, Loading, NewTab, Choice, LockerField, Text, NumberField, Confirm } = ui;
 	const { __, sprintf } = wp.i18n;
 	const { Button, CheckboxControl, SelectControl, ToggleControl } = wp.components;
@@ -18,13 +18,13 @@
 	}
 
 	/** Several choices that can be on together. */
-	function Checks( { label, help, options, value, onChange, locked } ) {
+	function Checks( { label, help, options, value, onChange, locked, disabled } ) {
 		return h(
 			'fieldset',
 			{ className: 'europarcel-checks' + ( options.length > 6 ? ' europarcel-checks--many' : '' ) },
 			h( 'legend', null, label ),
 			help && h( 'p', { className: 'europarcel-muted' }, help ),
-			options.map( ( option ) => h( CheckboxControl, { key: option.value, label: option.label, checked: value.includes( option.value ), disabled: option.value === locked, onChange: ( on ) => onChange( on ? value.concat( [ option.value ] ) : value.filter( ( item ) => item !== option.value ) ), __nextHasNoMarginBottom: true } ) )
+			options.map( ( option ) => h( CheckboxControl, { key: option.value, label: option.label, checked: value.includes( option.value ), disabled: disabled || option.value === locked, onChange: ( on ) => onChange( on ? value.concat( [ option.value ] ) : value.filter( ( item ) => item !== option.value ) ), __nextHasNoMarginBottom: true } ) )
 		);
 	}
 
@@ -33,7 +33,7 @@
 	}
 
 	/** The key that ties the shop to an eAWB account. */
-	function Account( { data, setData } ) {
+	function Account( { data, setData, reload } ) {
 		const { account } = data;
 		const [ open, setOpen ] = useState( false );
 		const [ key, setKey ] = useState( '' );
@@ -86,7 +86,9 @@
 							: ! data.key_locked && h( 'div', { className: 'europarcel-links' }, h( 'span', { className: 'europarcel-muted' }, /* translators: %s: last characters of the key */ sprintf( __( 'Key ending in %s', 'europarcel-com' ), data.key_hint ) ), h( Button, { variant: 'link', onClick: () => setOpen( true ) }, __( 'Use another account', 'europarcel-com' ) ), h( Button, { variant: 'link', isDestructive: true, onClick: () => setAsking( true ) }, __( 'Disconnect', 'europarcel-com' ) ) ),
 						data.key_locked && h( 'p', { className: 'europarcel-muted' }, __( 'The key is written in wp-config.php.', 'europarcel-com' ) )
 				  )
-				: h( Fragment, null, account.error && h( Message, { type: 'error' }, account.error.message ), form, h( 'p', { className: 'europarcel-muted' }, __( 'No account yet?', 'europarcel-com' ), ' ', h( NewTab, { href: 'https://www.eawb.ro' }, __( 'Make one for free on eawb.ro', 'europarcel-com' ) ) ) ),
+				: data.key_hint && ! open
+				? h( Fragment, null, h( Message, { type: 'error', actions: h( Button, { variant: 'secondary', isBusy: busy, onClick: () => { setBusy( true ); reload().then( () => setBusy( false ) ); } }, __( 'Try again', 'europarcel-com' ) ) }, account.error ? account.error.message : '' ), ! data.key_locked && h( 'div', { className: 'europarcel-links' }, /* translators: %s: last characters of the key */ h( 'span', { className: 'europarcel-muted' }, sprintf( __( 'Key ending in %s', 'europarcel-com' ), data.key_hint ) ), h( Button, { variant: 'link', onClick: () => setOpen( true ) }, __( 'Use another key', 'europarcel-com' ) ) ) )
+				: h( Fragment, null, form, h( 'p', { className: 'europarcel-muted' }, __( 'No account yet?', 'europarcel-com' ), ' ', h( NewTab, { href: 'https://www.eawb.ro' }, __( 'Make one for free on eawb.ro', 'europarcel-com' ) ) ) ),
 			asking && h( Confirm, { title: __( 'Disconnect the eAWB account?', 'europarcel-com' ), yes: __( 'Disconnect', 'europarcel-com' ), danger: true, busy, onYes: () => send( 'disconnect' ), onNo: () => setAsking( false ) }, h( 'p', null, __( 'AWBs can no longer be made or followed from the shop. The ones already made stay valid on eawb.ro.', 'europarcel-com' ) ) )
 		);
 	}
@@ -106,7 +108,7 @@
 				value: full ? 'full' : 'simple',
 				onChange: choose,
 				options: [
-					{ value: 'simple', label: __( 'On eawb.ro (as until now)', 'europarcel-com' ), help: __( 'The orders come into your eAWB account and you make the AWBs there.', 'europarcel-com' ) },
+					{ value: 'simple', label: __( 'Only on eawb.ro', 'europarcel-com' ), help: __( 'The orders come into your eAWB account and you make the AWBs there.', 'europarcel-com' ) },
 					{ value: 'full', label: __( 'Also in WooCommerce', 'europarcel-com' ), help: __( 'Each order gets a button for the AWB, with the price on it. You print, follow and cancel from the order, and the customer sees where the parcel is.', 'europarcel-com' ), disabled: ! data.account.connected },
 				],
 			} ),
@@ -186,7 +188,7 @@
 		const addressOptions = ( type ) => addresses[ type ].map( ( address ) => ( { value: String( address.id ), label: [ address.title, address.text ].filter( Boolean ).join( ', ' ) } ) );
 		const addressField = ( type, name, label ) =>
 			addresses[ type ].length
-				? h( Pick, { label, value: String( now[ name ] || used[ type ] || '' ), options: addressOptions( type ), onChange: ( value ) => set( { [ name ]: Number( value ) } ) } )
+				? h( Pick, { label, value: String( addresses[ type ].some( ( address ) => address.id === now[ name ] ) ? now[ name ] : used[ type ] || '' ), options: addressOptions( type ), onChange: ( value ) => set( { [ name ]: Number( value ) } ) } )
 				: h( Message, { type: 'warning', actions: h( NewTab, { href: app.accountUrl }, __( 'Open eawb.ro', 'europarcel-com' ) ) }, type === 'shipping' ? __( 'The account has no sender address. Add it on eawb.ro, then open this page again.', 'europarcel-com' ) : __( 'The account has no billing address. Add it on eawb.ro, then open this page again.', 'europarcel-com' ) );
 		const box = ( name, label, unit ) => h( NumberField, { label, unit, value: now[ name ], onChange: ( value ) => set( { [ name ]: value } ) } );
 		const currencies = app.currencies;
@@ -208,6 +210,7 @@
 						{ value: 'locker', label: __( 'I take them to a locker', 'europarcel-com' ) },
 					],
 				} ),
+				now.handover === 'locker' && ! Object.keys( now.dropoff_lockers || {} ).length && h( Message, { type: 'warning' }, __( 'Choose at least one locker below. Until then, the AWBs are made with the courier coming to you.', 'europarcel-com' ) ),
 				h( Dropoffs, { data, value: now.dropoff_lockers || {}, onChange: ( dropoff_lockers ) => set( { dropoff_lockers } ) } )
 			),
 			h(
@@ -287,7 +290,7 @@
 			h(
 				Section,
 				{ id: 'team', title: __( 'Who can make AWBs', 'europarcel-com' ), help: __( 'Making an AWB spends money. Everybody who sees the orders can print labels and follow parcels.', 'europarcel-com' ) },
-				h( Checks, { label: __( 'Roles that can make and cancel AWBs', 'europarcel-com' ), options: data.roles, value: now.ship_roles, locked: 'administrator', onChange: ( ship_roles ) => set( { ship_roles } ) } )
+				h( Checks, { label: __( 'Roles that can make and cancel AWBs', 'europarcel-com' ), options: data.roles, value: now.ship_roles, locked: 'administrator', disabled: ! data.can_set_roles, help: data.can_set_roles ? '' : __( 'Only an administrator can change this.', 'europarcel-com' ), onChange: ( ship_roles ) => set( { ship_roles } ) } )
 			),
 			h(
 				Section,
@@ -306,6 +309,17 @@
 				h( 'div', { className: 'europarcel-fields' }, h( Text, { label: __( 'EORI number', 'europarcel-com' ), value: now.eori, onChange: ( eori ) => set( { eori } ) } ), h( Text, { label: __( 'VAT number', 'europarcel-com' ), value: now.vat_number, onChange: ( vat_number ) => set( { vat_number } ) } ), h( Text, { label: __( 'Usual customs code (HS)', 'europarcel-com' ), value: now.default_hs_code, inputMode: 'numeric', onChange: ( default_hs_code ) => set( { default_hs_code } ) } ), h( Pick, { label: __( 'Products usually made in', 'europarcel-com' ), value: now.default_origin, options: app.countries, onChange: ( default_origin ) => set( { default_origin } ) } ) )
 			)
 		);
+	}
+
+	/** Whether customers see eAWB at checkout, and what is missing when they do not. */
+	function Checkout( { checkout } ) {
+		if ( checkout.state === 'no_zone' ) {
+			return h( Message, { type: 'warning', title: __( 'Your customers do not see eAWB at checkout yet', 'europarcel-com' ) }, h( 'ol', { className: 'europarcel-steps' }, h( 'li', null, __( 'Open the shipping zones and edit the zone for Romania.', 'europarcel-com' ) ), h( 'li', null, __( 'Press "Add shipping method" and choose eAWB.', 'europarcel-com' ) ), h( 'li', null, __( 'Check the prices and save.', 'europarcel-com' ) ) ) );
+		}
+		if ( checkout.state === 'empty' ) {
+			return h( Message, { type: 'warning', title: __( 'Your customers do not see eAWB at checkout yet', 'europarcel-com' ) }, /* translators: %s: names of shipping zones */ sprintf( __( 'eAWB is added to %s, but no courier is saved there. Open the zone, edit eAWB, check the prices and save.', 'europarcel-com' ), checkout.zones.join( ', ' ) ) );
+		}
+		return h( 'p', null, __( 'They are set for each shipping zone: open the zone and edit the eAWB method.', 'europarcel-com' ) );
 	}
 
 	/** Rate of a currency, with four decimals. */
@@ -341,6 +355,11 @@
 			}
 			return () => window.removeEventListener( 'beforeunload', stay );
 		}, [ dirty ] );
+		useEffect( () => {
+			const timer = saved ? setTimeout( () => setSaved( false ), 4000 ) : 0;
+			return () => clearTimeout( timer );
+		}, [ saved ] );
+		useReturn( load );
 
 		if ( ! data ) {
 			return error ? h( Message, { type: 'error', actions: h( Button, { variant: 'secondary', onClick: load }, __( 'Try again', 'europarcel-com' ) ) }, error.message ) : h( Loading );
@@ -351,7 +370,18 @@
 		}
 		const set = ( added ) => {
 			setSaved( false );
-			setChanges( { ...changes, ...added } );
+			setChanges( ( before ) => ( { ...before, ...added } ) );
+		};
+		// What was changed while the answer was on its way stays unsaved
+		const saveAll = () => {
+			const sent = changes;
+			save( sent ).then(
+				() => {
+					setChanges( ( before ) => Object.fromEntries( Object.entries( before ).filter( ( [ name, value ] ) => sent[ name ] !== value ) ) );
+					setSaved( true );
+				},
+				() => {}
+			);
 		};
 		const save = ( settings ) => {
 			setBusy( true );
@@ -378,21 +408,20 @@
 					{ type: 'warning', title: __( 'Copy of the shop. AWBs are stopped here.', 'europarcel-com' ), actions: h( Button, { variant: 'secondary', isBusy: busy, onClick: () => request( 'POST', 'confirm-site' ).then( setData, setError ) }, __( 'Turn AWBs on here', 'europarcel-com' ) ) },
 					__( 'The shop has another address than the one where you turned AWBs on. If this is a test copy, leave it like this. If the shop moved to a new address, turn them on.', 'europarcel-com' )
 				),
-			h( Account, { data, setData } ),
+			h( Account, { data, setData, reload: load } ),
 			h( Place, { data, save, busy } ),
 			full && data.account.connected && h( Making, { data, now, set } ),
-			! full && h( Section, { id: 'zones', title: __( 'Delivery at checkout', 'europarcel-com' ), help: __( 'Prices, couriers and lockers for your customers.', 'europarcel-com' ) }, h( 'p', null, __( 'They are set for each shipping zone: open the zone and edit the eAWB method.', 'europarcel-com' ) ), h( 'a', { href: data.zones_url }, __( 'Open the shipping zones', 'europarcel-com' ) ) ),
+			h( Section, { id: 'zones', title: __( 'Delivery at checkout', 'europarcel-com' ), help: __( 'Prices, couriers and lockers for your customers.', 'europarcel-com' ) }, h( Checkout, { checkout: data.checkout } ), h( 'a', { href: data.zones_url }, __( 'Open the shipping zones', 'europarcel-com' ) ) ),
 			h(
 				Section,
 				{ id: 'removal', title: __( 'If you delete the plugin', 'europarcel-com' ), help: __( 'The API key is always deleted.', 'europarcel-com' ) },
 				h( ToggleControl, { label: __( 'Delete all its data too', 'europarcel-com' ), help: __( 'Prices and names of the delivery methods, the list of AWBs and these settings. The AWBs stay in your eAWB account.', 'europarcel-com' ), checked: now.delete_data, onChange: ( delete_data ) => set( { delete_data } ), __nextHasNoMarginBottom: true } )
 			),
-			error && h( Message, { type: 'error' }, error.message ),
-			( dirty || saved || busy ) && h(
+			( dirty || saved || busy || error ) && h(
 				'div',
 				{ className: 'europarcel-bar europarcel-bar--save' },
-				h( 'div', { className: 'europarcel-bar__text', role: 'status' }, dirty ? __( 'You have changes that are not saved.', 'europarcel-com' ) : h( 'strong', null, __( 'Saved.', 'europarcel-com' ) ) ),
-				h( Button, { variant: 'primary', isBusy: busy, disabled: busy || ! dirty, __next40pxDefaultSize: true, onClick: () => save( changes ).then( () => { setChanges( {} ); setSaved( true ); }, () => {} ) }, __( 'Save changes', 'europarcel-com' ) )
+				h( 'div', { className: 'europarcel-bar__text', role: 'status' }, error ? h( 'span', { className: 'europarcel-bar__error' }, error.message ) : dirty ? __( 'You have changes that are not saved.', 'europarcel-com' ) : h( 'strong', null, __( 'Saved.', 'europarcel-com' ) ) ),
+				h( Button, { variant: 'primary', isBusy: busy, disabled: busy || ! dirty, __next40pxDefaultSize: true, onClick: saveAll }, __( 'Save changes', 'europarcel-com' ) )
 			)
 		);
 	}

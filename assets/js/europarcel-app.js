@@ -15,7 +15,9 @@
 	const locale = document.documentElement.lang || undefined;
 
 	/**
-	 * Send a request to the shop; a refusal is thrown as { code, message, issues, fields, price }
+	 * Send a request to the shop; a refusal is thrown as { code, message, issues, fields, price, lost }
+	 *
+	 * lost: there was no proper answer, so the shop may have done what it was asked.
 	 *
 	 * @param {string} method HTTP method.
 	 * @param {string} path   Path after europarcel-com/v1/.
@@ -27,9 +29,12 @@
 		const options = method === 'GET' ? { path: wp.url.addQueryArgs( url, data || {} ) } : { path: url, method, data: data || {} };
 		return wp.apiFetch( options ).catch( ( error ) => {
 			const extra = ( error && error.data ) || {};
+			const code = String( ( error && error.code ) || 'unknown' );
+			const lost = ! /^(europarcelcomwc|rest)_/.test( code );
 			throw {
-				code: String( ( error && error.code ) || 'unknown' ).replace( 'europarcelcomwc_', '' ),
-				message: ( error && error.message ) || __( 'The shop did not answer. Check your internet connection.', 'europarcel-com' ),
+				code: code.replace( 'europarcelcomwc_', '' ),
+				lost,
+				message: ( ! lost && error.message ) || __( 'The shop did not answer. Check your internet connection.', 'europarcel-com' ),
 				issues: extra.issues || [],
 				fields: extra.fields || {},
 				price: extra.price,
@@ -62,11 +67,22 @@
 	/**
 	 * Number from a field where a comma or a dot can be typed
 	 *
-	 * @param {string} text Text.
+	 * @param {string}  text    Text.
+	 * @param {boolean} isMoney 1.250 is a thousand and more, not a little over one.
 	 * @return {number} Number, 0 when it is not one.
 	 */
-	function toNumber( text ) {
-		return parseFloat( String( text ).replace( /\s/g, '' ).replace( ',', '.' ) ) || 0;
+	function toNumber( text, isMoney ) {
+		const typed = String( text ).replace( /[^\d.,]/g, '' );
+		const comma = typed.lastIndexOf( ',' );
+		const dot = typed.lastIndexOf( '.' );
+		if ( comma >= 0 && dot >= 0 ) {
+			// 1.234,56 and 1,234.56: the last sign is the decimal one
+			return parseFloat( comma > dot ? typed.replace( /\./g, '' ).replace( ',', '.' ) : typed.replace( /,/g, '' ) ) || 0;
+		}
+		if ( isMoney && /^\d{1,3}(\.\d{3})+$/.test( typed ) ) {
+			return parseFloat( typed.replace( /\./g, '' ) );
+		}
+		return parseFloat( typed.replace( ',', '.' ) ) || 0;
 	}
 
 	/**
@@ -119,9 +135,32 @@
 		return h( 'div', { className: 'europarcel-loading', role: 'status' }, h( Spinner ), children || __( 'Loading...', 'europarcel-com' ) );
 	}
 
+	/** Set when the user went to eawb.ro from here. */
+	let away = false;
+
+	/**
+	 * Do something when the user comes back from eawb.ro: money or an address may have been added there
+	 *
+	 * @param {Function} callback What to do.
+	 */
+	function useReturn( callback ) {
+		const latest = useRef( callback );
+		latest.current = callback;
+		useEffect( () => {
+			const back = () => {
+				if ( away ) {
+					away = false;
+					latest.current();
+				}
+			};
+			window.addEventListener( 'focus', back );
+			return () => window.removeEventListener( 'focus', back );
+		}, [] );
+	}
+
 	/** Link that opens in a new tab and says so to screen readers. */
 	function NewTab( { href, children, className } ) {
-		return h( 'a', { href, target: '_blank', rel: 'noopener noreferrer', className }, children, h( 'span', { className: 'screen-reader-text' }, ' ' + __( '(opens in a new tab)', 'europarcel-com' ) ) );
+		return h( 'a', { href, target: '_blank', rel: 'noopener noreferrer', className, onClick: () => { away = true; } }, children, h( 'span', { className: 'screen-reader-text' }, ' ' + __( '(opens in a new tab)', 'europarcel-com' ) ) );
 	}
 
 	/** Button that copies a text and says that it did. */
@@ -148,12 +187,24 @@
 		return h( Button, { variant: 'link', onClick: copy }, copied ? __( 'Copied', 'europarcel-com' ) : __( 'Copy', 'europarcel-com' ) );
 	}
 
-	/** Choice between a few things, each with an explanation. */
-	function Choice( { label, hideLabel, options, value, onChange, disabled } ) {
+	/**
+	 * Choice between a few things, each with an explanation
+	 *
+	 * onDone is called after a click or Enter, not while the arrows move through the options.
+	 */
+	function Choice( { label, hideLabel, options, value, onChange, onDone, disabled } ) {
 		const name = useMemo( () => 'europarcel-' + Math.random().toString( 36 ).slice( 2 ), [] );
+		const keyed = ( event ) => {
+			if ( event.key === 'Enter' ) {
+				event.preventDefault();
+				onDone();
+			}
+		};
+		// The browser marks the option after this event, so the list can only close later
+		const clicked = ( event ) => event.detail > 0 && setTimeout( onDone, 0 );
 		return h(
 			'fieldset',
-			{ className: 'europarcel-choice', disabled },
+			{ className: 'europarcel-choice', disabled, onKeyDown: onDone && keyed, onClick: onDone && clicked },
 			h( 'legend', { className: hideLabel ? 'screen-reader-text' : undefined }, label ),
 			options.map( ( option ) =>
 				h(
@@ -328,7 +379,7 @@
 				help,
 				onChange: ( typed ) => {
 					setText( typed );
-					onChange( toNumber( typed ) );
+					onChange( toNumber( typed, unit !== 'kg' && unit !== 'cm' ) );
 				},
 				onBlur: () => setText( null ),
 			} )
@@ -378,7 +429,7 @@
 	}
 
 	window.europarcelUi = {
-		app, h, Fragment, useState, useEffect, useRef, useCallback, useMemo, request, money, plain, toNumber, day, carrierById, mount,
+		app, h, Fragment, useState, useEffect, useRef, useCallback, useMemo, request, money, plain, toNumber, day, carrierById, mount, useReturn,
 		Logo, Message, Loading, NewTab, Copy, Choice, TownField, CountyField, LockerField, Text, NumberField, Confirm, State,
 	};
 } )( window.wp );

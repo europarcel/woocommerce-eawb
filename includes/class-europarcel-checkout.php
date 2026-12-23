@@ -41,6 +41,7 @@ class EuroParcelComWC_Checkout {
         add_action('wp_enqueue_scripts', array($this, 'enqueue_classic'));
         add_action('woocommerce_review_order_after_shipping', array($this, 'classic_row'));
         add_action('woocommerce_after_shipping_rate', array($this, 'cart_rate_locker'), 10, 2);
+        add_filter('woocommerce_shipping_chosen_method', array('EuroParcelComWC_Lockers', 'keep_way'), 10, 3);
         add_filter('woocommerce_cart_shipping_packages', array('EuroParcelComWC_Live_Price', 'mark_packages'));
 
         foreach (array('europarcelcomwc_update_locker_shipping' => 'ajax_choose', 'europarcelcomwc_keep_locker' => 'ajax_keep', 'europarcelcomwc_lockers' => 'ajax_lockers') as $action => $method) {
@@ -151,6 +152,7 @@ class EuroParcelComWC_Checkout {
             'town' => $field('Town of the address.', 'string'),
             'locker' => $field('Chosen locker.', array('object', 'null')),
             'question' => $field('Question about a locker that is far from the address.', 'string'),
+            'cod' => $field('Whether the prices are for payment at delivery.', 'boolean'),
         );
     }
 
@@ -222,7 +224,9 @@ class EuroParcelComWC_Checkout {
         if (!$this->choose(wp_unslash($_POST))) {
             wp_send_json_error(array('message' => self::refused_message()), 400);
         }
-        wp_send_json_success();
+        // A page opened before the update to 2.0 still runs the old script, which reads the choice from here
+        $locker = WC()->session->get(EuroParcelComWC_Lockers::SESSION);
+        wp_send_json_success(array('user_locker' => array((int) $locker['instance_id'] => $locker), 'order_lockers' => array((int) $locker['carrier_id'])));
     }
 
     /**

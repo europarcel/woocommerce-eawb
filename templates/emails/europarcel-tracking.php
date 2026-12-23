@@ -28,6 +28,9 @@ $europarcelcomwc_on_color = wc_light_or_dark($europarcelcomwc_color, '#202020', 
                     echo esc_html(sprintf(__('%1$s, AWB %2$s', 'europarcel-com'), $europarcelcomwc_parcel['carrier'], $europarcelcomwc_parcel['awb']));
                     ?>
                 </p>
+                <?php if ($europarcelcomwc_parcel['locker'] !== '') : ?>
+                    <p style="margin:0 0 12px;"><?php echo esc_html__('Locker:', 'europarcel-com') . ' ' . esc_html($europarcelcomwc_parcel['locker']); ?></p>
+                <?php endif; ?>
                 <?php if ($europarcelcomwc_parcel['help'] !== '') : ?>
                     <p style="margin:0 0 12px;"><?php echo esc_html($europarcelcomwc_parcel['help']); ?></p>
                 <?php endif; ?>

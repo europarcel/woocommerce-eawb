@@ -7,8 +7,8 @@
 	'use strict';
 
 	const ui = window.europarcelUi;
-	const { app, h, Fragment, useState, useEffect, useRef, useMemo, request, money } = ui;
-	const { Logo, Message, Loading, NewTab, Copy, State, OrderBox, Shipment, Fix, addressLine, weightLine, problems, offerName, noOffer } = ui;
+	const { app, h, Fragment, useState, useEffect, useRef, useMemo, request, money, useReturn } = ui;
+	const { Logo, Message, Loading, NewTab, Copy, State, OrderBox, Shipment, Fix, addressLine, weightLine, problems, offerName, lockerName, customsMissing, noOffer } = ui;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Button, DropdownMenu, Modal, TextControl } = wp.components;
 
@@ -27,6 +27,9 @@
 		if ( row.checking ) {
 			return 'checking';
 		}
+		if ( row.queue && row.queue.state === 'waiting' ) {
+			return 'waiting';
+		}
 		if ( problems( row.draft, row.quotes_error ).length ) {
 			return 'fix';
 		}
@@ -37,7 +40,36 @@
 		if ( ! offer ) {
 			return 'offer';
 		}
-		return offer.needs_customs && row.draft.articles.some( ( article ) => ! article.hs_code || ! article.origin ) ? 'customs' : '';
+		return offer.needs_customs && customsMissing( row.draft ) ? 'customs' : '';
+	}
+
+	/** Whether a refusal means that eAWB itself does not answer, so the other orders would get the same one. */
+	function isDown( refused ) {
+		return refused.lost || [ 'no_answer', 'unreachable', 'not_connected' ].includes( refused.code );
+	}
+
+	/**
+	 * Ask again a little later while eAWB says that there were too many requests in a minute
+	 *
+	 * @param {Function} ask   Makes the request.
+	 * @param {number}   tries How many times more.
+	 * @return {Promise<Object>} Answer.
+	 */
+	function patiently( ask, tries = 6 ) {
+		return ask().catch( ( refused ) => {
+			if ( refused.code !== 'http_429' || ! tries ) {
+				throw refused;
+			}
+			return new Promise( ( done ) => setTimeout( done, 15000 ) ).then( () => patiently( ask, tries - 1 ) );
+		} );
+	}
+
+	/** What a run did with an order, from how the order looks after it. */
+	function outcome( view ) {
+		if ( view.shipments.some( ( shipment ) => shipment.step !== 'cancelled' ) ) {
+			return 'made';
+		}
+		return view.checking || ( view.queue && view.queue.state === 'waiting' ) ? 'checking' : 'failed';
 	}
 
 	/** Checkbox of a list row, or of all of them. */
@@ -72,23 +104,41 @@
 		const [ saving, setSaving ] = useState( 0 );
 		const [ run, setRun ] = useState( null );
 		const [ results, setResults ] = useState( null );
+		const [ trouble, setTrouble ] = useState( null );
+		const [ down, setDown ] = useState( null );
 		const here = useRef( true );
 
 		const change = ( id, added ) => setRows( ( before ) => before && before.map( ( row ) => ( row.order.id === id ? { ...row, ...added } : row ) ) );
 
 		const price = ( list ) => {
+			setDown( null );
 			const waiting = list.filter( ( row ) => ! row.checking && ! row.quotes && ! problems( row.draft, null ).length ).map( ( row ) => row.order.id );
 			const next = () => {
 				const id = waiting.shift();
 				if ( ! id || ! here.current ) {
 					return Promise.resolve();
 				}
-				return request( 'POST', 'orders/' + id )
+				const ask = () =>
+					request( 'POST', 'orders/' + id ).then( ( view ) => {
+						if ( view.quotes_error && view.quotes_error.code === 'http_429' ) {
+							throw view.quotes_error;
+						}
+						return view;
+					} );
+				return patiently( ask )
 					.then(
-						( view ) => change( id, view ),
-						( refused ) => change( id, { quotes_error: refused } )
+						( view ) => {
+							const refused = view.quotes_error && isDown( view.quotes_error ) ? view.quotes_error : null;
+							change( id, refused ? { ...view, quotes_error: null } : view );
+							return refused ? Promise.reject( refused ) : null;
+						},
+						( refused ) => ( isDown( refused ) ? Promise.reject( refused ) : change( id, { quotes_error: refused } ) )
 					)
-					.then( next );
+					.then( next )
+					.catch( ( refused ) => {
+						waiting.length = 0;
+						setDown( refused );
+					} );
 			};
 			for ( let i = 0; i < PRICES_AT_ONCE; i++ ) {
 				next();
@@ -110,6 +160,7 @@
 			}, setError );
 		};
 		useEffect( () => {
+			here.current = true;
 			load();
 			return () => {
 				here.current = false;
@@ -129,9 +180,40 @@
 		const busy = !! run;
 
 		const start = ( list ) => {
+			const settle = ( row, view, error ) => {
+				const group = outcome( view );
+				done.push( { row, view, error: group === 'made' ? null : error || ( view.queue && view.queue.message ? { message: view.queue.message } : null ), group } );
+				if ( group === 'made' ) {
+					setRows( ( before ) => before.filter( ( item ) => item.order.id !== row.order.id ) );
+				} else {
+					change( row.order.id, { ...view, working: false, quotes: view.quotes || row.quotes } );
+				}
+			};
+			const refuse = async ( row, refused ) => {
+				const { id } = row.order;
+				if ( [ 'adopted', 'has_awb' ].includes( refused.code ) ) {
+					done.push( { row, error: refused, group: 'had' } );
+					setRows( ( before ) => before.filter( ( item ) => item.order.id !== id ) );
+					return;
+				}
+				if ( refused.lost ) {
+					// The AWB may have been made: the order itself tells
+					try {
+						settle( row, await request( 'POST', 'orders/' + id, { quotes: false } ), refused );
+					} catch ( again ) {
+						done.push( { row, error: again, group: 'checking' } );
+						change( id, { working: false, checking: true } );
+					}
+					return;
+				}
+				const checking = [ 'checking', 'busy' ].includes( refused.code );
+				done.push( { row, error: refused, group: checking ? 'checking' : 'failed' } );
+				change( id, { working: false, checking, queue: null, failed: checking ? '' : refused.message } );
+			};
 			const orders = list.map( ( row ) => ( { id: row.order.id, offer: offerOf( row ).key, price: offerOf( row ).price } ) );
 			const done = [];
 			setResults( null );
+			setTrouble( null );
 			setRun( { total: orders.length, done: 0 } );
 			request( 'POST', 'queue', { orders } ).then(
 				async () => {
@@ -139,15 +221,13 @@
 						change( id, { working: true } );
 						const row = list.find( ( item ) => item.order.id === id );
 						try {
-							const view = await request( 'POST', 'orders/' + id + '/run' );
+							const view = await patiently( () => request( 'POST', 'orders/' + id + '/run' ) );
 							if ( view.account ) {
 								setAccount( view.account );
 							}
-							done.push( { row, view, group: view.shipments.length ? 'made' : 'checking' } );
-							setRows( ( before ) => before.filter( ( item ) => item.order.id !== id ) );
+							settle( row, view );
 						} catch ( refused ) {
-							done.push( { row, error: refused, group: refused.code === 'checking' ? 'checking' : 'failed' } );
-							change( id, { working: false, checking: refused.code === 'checking', failed: refused.message } );
+							await refuse( row, refused );
 						}
 						setRun( { total: orders.length, done: done.length } );
 					}
@@ -155,17 +235,18 @@
 					setRun( null );
 					setResults( done );
 					// A price or an address may be what stopped them
-					done.filter( ( item ) => item.group === 'failed' ).forEach( ( item ) => request( 'POST', 'orders/' + item.row.order.id ).then( ( view ) => change( item.row.order.id, { ...view, failed: item.error.message } ), () => {} ) );
+					done.filter( ( item ) => item.group === 'failed' ).forEach( ( item ) => request( 'POST', 'orders/' + item.row.order.id ).then( ( view ) => change( item.row.order.id, { ...view, failed: item.error ? item.error.message : '' } ), () => {} ) );
 				},
 				( refused ) => {
 					setRun( null );
-					setError( refused );
+					setTrouble( refused );
 				}
 			);
 		};
 
 		const save = ( id, changes ) => {
 			setSaving( id );
+			change( id, { save_error: null } );
 			request( 'POST', 'orders/' + id + '/save', { changes } ).then(
 				( view ) => {
 					setSaving( 0 );
@@ -176,11 +257,11 @@
 				},
 				( refused ) => {
 					setSaving( 0 );
-					change( id, { quotes_error: refused } );
+					change( id, { save_error: refused } );
 				}
 			);
 		};
-		const skip = ( id ) => request( 'POST', 'orders/' + id + '/skip', { skip: true } ).then( () => setRows( rows.filter( ( row ) => row.order.id !== id ) ), setError );
+		const skip = ( id ) => request( 'POST', 'orders/' + id + '/skip', { skip: true } ).then( () => setRows( ( before ) => before.filter( ( row ) => row.order.id !== id ) ), setTrouble );
 		const opened = rows.find( ( row ) => row.order.id === open );
 		const allPicked = ready.length > 0 && selected.length === ready.length;
 
@@ -191,7 +272,9 @@
 			/* translators: %d: number of orders */
 			only && info.have_awb > 0 && h( Message, { type: 'info' }, sprintf( _n( '%d order already has an AWB and was left out.', '%d orders already have an AWB and were left out.', info.have_awb, 'europarcel-com' ), info.have_awb ) ),
 			results && h( Results, { results, openShipments, onClose: () => setResults( null ) } ),
-			info.more && h( Message, { type: 'info' }, __( 'You see the newest 100 orders. The others appear after these are sent.', 'europarcel-com' ) ),
+			trouble && h( Message, { type: 'error' }, trouble.message ),
+			down && h( Message, { type: 'error', title: __( 'The prices cannot be read now', 'europarcel-com' ), actions: h( Button, { variant: 'secondary', onClick: () => price( rows ) }, __( 'Try again', 'europarcel-com' ) ) }, down.message ),
+			info.more && h( Message, { type: 'info' }, only ? __( 'You chose more than 100 orders. Only the first 100 are here; choose the others after these are done.', 'europarcel-com' ) : __( 'You see the newest 100 orders. The others appear after these are sent.', 'europarcel-com' ) ),
 			! rows.length
 				? h( 'div', { className: 'europarcel-empty' }, h( 'h2', null, __( 'Nothing to ship now', 'europarcel-com' ) ), h( 'p', null, __( 'New paid orders appear here by themselves.', 'europarcel-com' ) ), h( Button, { variant: 'secondary', onClick: openShipments }, __( 'See the shipments', 'europarcel-com' ) ) )
 				: h(
@@ -214,7 +297,7 @@
 						h(
 							'tbody',
 							null,
-							rows.map( ( row ) => h( ReadyRow, { key: row.order.id, row, busy, saving: saving === row.order.id, picked: !! picked[ row.order.id ], fixing: fixing === row.order.id, onPick: ( on ) => setPicked( { ...picked, [ row.order.id ]: on } ), onFix: () => setFixing( fixing === row.order.id ? 0 : row.order.id ), onSave: save, onChoose: ( chosen ) => change( row.order.id, { chosen } ), onOpen: () => setOpen( row.order.id ), onSkip: () => skip( row.order.id ) } ) )
+							rows.map( ( row ) => h( ReadyRow, { key: row.order.id, row, busy, down: !! down, saving: saving === row.order.id, picked: !! picked[ row.order.id ], fixing: fixing === row.order.id, onPick: ( on ) => setPicked( { ...picked, [ row.order.id ]: on } ), onFix: () => setFixing( fixing === row.order.id ? 0 : row.order.id ), onSave: save, onChoose: ( chosen ) => change( row.order.id, { chosen } ), onOpen: () => setOpen( row.order.id ), onSkip: () => skip( row.order.id ) } ) )
 						)
 				  ),
 			( selected.length > 0 || run ) && h( RunBar, { selected, account, run, onStart: start } ),
@@ -233,13 +316,14 @@
 	}
 
 	/** One order to ship. */
-	function ReadyRow( { row, busy, saving, picked, fixing, onPick, onFix, onSave, onChoose, onOpen, onSkip } ) {
+	function ReadyRow( { row, busy, down, saving, picked, fixing, onPick, onFix, onSave, onChoose, onOpen, onSkip } ) {
 		const { order, draft } = row;
 		const stop = stopOf( row );
 		const made = row.shipments.find( ( shipment ) => shipment.step !== 'cancelled' );
 		const offer = row.quotes && offerOf( row );
 		const locker = draft.delivery.type === 'locker' ? draft.delivery.locker : null;
 		const guess = draft.issues.find( ( issue ) => issue.code === 'weight' );
+		const failed = row.failed || ( row.queue && row.queue.state === 'failed' ? row.queue.message : '' );
 		let courier;
 		if ( made ) {
 			courier = h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: made.carrier_id } ), h( 'div', null, h( 'strong', null, made.awb ), h( 'div', null, h( State, { step: made.step, label: made.label } ) ) ) );
@@ -247,8 +331,10 @@
 			courier = h( Loading, null, __( 'Making the AWB...', 'europarcel-com' ) );
 		} else if ( stop === 'checking' ) {
 			courier = h( Fragment, null, h( State, { step: 'pending', label: __( 'We are checking if the AWB was made', 'europarcel-com' ) } ), h( 'div', null, h( Button, { variant: 'link', onClick: onOpen }, __( 'Details', 'europarcel-com' ) ) ) );
+		} else if ( stop === 'waiting' ) {
+			courier = h( State, { step: 'pending', label: __( 'In line, the AWB is made by itself', 'europarcel-com' ) } );
 		} else if ( stop === 'price' ) {
-			courier = h( Loading, null, __( 'Reading the price...', 'europarcel-com' ) );
+			courier = down ? h( 'span', { className: 'europarcel-muted' }, __( 'no price yet', 'europarcel-com' ) ) : h( Loading, null, __( 'Reading the price...', 'europarcel-com' ) );
 		} else if ( stop === 'fix' ) {
 			courier = h( Fragment, null, h( State, { step: 'problem', label: problems( draft, row.quotes_error ).map( ( item ) => item.message ).join( ' ' ) } ), app.canShip && h( 'div', null, h( Button, { variant: 'secondary', size: 'compact', onClick: onFix, 'aria-expanded': fixing }, fixing ? __( 'Close', 'europarcel-com' ) : __( 'Correct', 'europarcel-com' ) ) ) );
 		} else if ( stop ) {
@@ -283,9 +369,9 @@
 				{ className: 'europarcel-ready' + ( picked ? ' is-picked' : '' ) },
 				app.canShip && h( 'th', { scope: 'row', className: 'check-column' }, ! stop && ! made && h( Tick, { /* translators: %s: order number */ label: sprintf( __( 'Choose the order %s', 'europarcel-com' ), order.number ), checked: picked, disabled: busy, onChange: onPick } ) ),
 				h( 'td', { 'data-label': __( 'Order', 'europarcel-com' ) }, h( 'a', { href: order.url, className: 'row-title' }, '#' + order.number, ' ', draft.address.contact ), h( 'div', { className: 'europarcel-muted' }, order.date, ', ', order.total ) ),
-				h( 'td', { 'data-label': __( 'Goes to', 'europarcel-com' ) }, locker ? h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: locker.carrier_id } ), h( 'div', null, locker.name, h( 'div', { className: 'europarcel-muted' }, locker.address ) ) ) : addressLine( draft.address ) ),
+				h( 'td', { 'data-label': __( 'Goes to', 'europarcel-com' ) }, locker ? h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: locker.carrier_id } ), h( 'div', null, lockerName( locker ), h( 'div', { className: 'europarcel-muted' }, locker.address ) ) ) : addressLine( draft.address ) ),
 				h( 'td', { 'data-label': __( 'Parcel', 'europarcel-com' ) }, weightLine( draft ), guess && h( 'div', { className: 'europarcel-muted' }, __( 'weight from the settings', 'europarcel-com' ) ), draft.cod_amount > 0 && h( 'div', null, /* translators: %s: amount */ sprintf( __( 'Cash on delivery %s', 'europarcel-com' ), money( draft.cod_amount ) ) ) ),
-				h( 'td', { 'data-label': __( 'Courier and price', 'europarcel-com' ) }, row.failed && h( 'div', { className: 'europarcel-warning' }, row.failed ), courier ),
+				h( 'td', { 'data-label': __( 'Courier and price', 'europarcel-com' ) }, failed && h( 'div', { className: 'europarcel-warning' }, failed ), courier ),
 				h(
 					'td',
 					{ className: 'europarcel-table__more' },
@@ -297,12 +383,12 @@
 					} )
 				)
 			),
-			fixing && stop === 'fix' && h( 'tr', { className: 'europarcel-ready__fix' }, h( 'td', { colSpan: 6 }, h( Fix, { order, draft, items: problems( draft, row.quotes_error ), busy: saving, onSave: ( changes ) => onSave( order.id, changes ) } ) ) )
+			fixing && stop === 'fix' && h( 'tr', { className: 'europarcel-ready__fix' }, h( 'td', { colSpan: 6 }, h( Fix, { order, draft, items: problems( draft, row.quotes_error ), busy: saving, error: row.save_error, onSave: ( changes ) => onSave( order.id, changes ) } ) ) )
 		);
 	}
 
 	function stopIsPaid( row ) {
-		return row.checking || row.working;
+		return row.checking || row.working || ( row.queue && row.queue.state === 'waiting' );
 	}
 
 	/** What the chosen orders cost, whether the wallet is enough, and the button that pays. */
@@ -329,8 +415,8 @@
 			h(
 				'div',
 				{ className: 'europarcel-bar__text' },
-				h( 'strong', null, /* translators: 1: number of orders, 2: total price */ sprintf( __( 'Chosen: %1$d. Total %2$s with VAT.', 'europarcel-com' ), selected.length, money( total ) ) ),
-				h( 'span', null, /* translators: %s: balance */ sprintf( __( 'You have %s in the wallet.', 'europarcel-com' ), money( balance ) ), poor && ' ' + /* translators: %d: number of AWBs */ sprintf( __( 'Enough for %d.', 'europarcel-com' ), enough.length ) )
+				h( 'strong', null, /* translators: 1: number of orders, 2: total price */ sprintf( __( 'Selected: %1$d. Total %2$s with VAT.', 'europarcel-com' ), selected.length, money( total ) ) ),
+				h( 'span', null, /* translators: %s: balance */ sprintf( __( 'You have %s in the wallet.', 'europarcel-com' ), money( balance ) ), poor && ' ' + ( enough.length ? /* translators: %d: number of AWBs */ sprintf( _n( 'Enough for %d AWB.', 'Enough for %d AWBs.', enough.length, 'europarcel-com' ), enough.length ) : __( 'Not enough for the first one.', 'europarcel-com' ) ) )
 			),
 			poor && h( NewTab, { href: app.walletUrl, className: 'components-button is-secondary is-next-40px-default-size' }, __( 'Add money', 'europarcel-com' ) ),
 			( ! poor || enough.length > 0 ) &&
@@ -349,9 +435,12 @@
 		const [ link, setLink ] = useState( '' );
 		const [ error, setError ] = useState( null );
 		const group = ( name ) => results.filter( ( item ) => item.group === name );
-		const made = group( 'made' );
+		const all = group( 'made' );
+		const made = all.filter( ( item ) => item.view.shipments[ 0 ].awb );
+		const pending = all.filter( ( item ) => ! item.view.shipments[ 0 ].awb );
 		const failed = group( 'failed' );
 		const checking = group( 'checking' );
+		const had = group( 'had' );
 		const ids = made.map( ( item ) => item.view.shipments[ 0 ] ).filter( ( shipment ) => shipment.can_print ).map( ( shipment ) => shipment.id );
 		useEffect( () => {
 			if ( ids.length ) {
@@ -374,8 +463,10 @@
 					},
 					error && error.message
 				),
-			failed.length > 0 && h( Message, { type: 'error', title: /* translators: %d: number of orders */ sprintf( __( 'To correct: %d. Nothing was paid for them.', 'europarcel-com' ), failed.length ) }, h( 'ul', null, names( failed ) ) ),
-			checking.length > 0 && h( Message, { type: 'warning', title: /* translators: %d: number of orders */ sprintf( __( 'We are checking: %d. Do not make other AWBs for them.', 'europarcel-com' ), checking.length ) }, h( 'ul', null, names( checking ) ) ),
+			pending.length > 0 && h( Message, { type: 'warning', title: /* translators: %d: number of orders */ sprintf( _n( '%d order is paid, but the courier did not give its AWB number yet', '%d orders are paid, but the courier did not give their AWB numbers yet', pending.length, 'europarcel-com' ), pending.length ) }, h( 'ul', null, names( pending ) ), __( 'The number appears by itself. Do not make another AWB.', 'europarcel-com' ) ),
+			failed.length > 0 && h( Message, { type: 'error', title: /* translators: %d: number of orders */ sprintf( _n( '%d order has no AWB. Nothing was paid for it.', '%d orders have no AWB. Nothing was paid for them.', failed.length, 'europarcel-com' ), failed.length ) }, h( 'ul', null, names( failed ) ) ),
+			checking.length > 0 && h( Message, { type: 'warning', title: /* translators: %d: number of orders */ sprintf( _n( 'We are checking %d order. Do not make another AWB for it.', 'We are checking %d orders. Do not make other AWBs for them.', checking.length, 'europarcel-com' ), checking.length ) }, h( 'ul', null, names( checking ) ) ),
+			had.length > 0 && h( Message, { type: 'info', title: /* translators: %d: number of orders */ sprintf( _n( '%d order already had an AWB. Nothing was paid again.', '%d orders already had an AWB. Nothing was paid again.', had.length, 'europarcel-com' ), had.length ) }, h( 'ul', null, names( had ) ) ),
 			h( Button, { variant: 'link', onClick: onClose }, __( 'Hide', 'europarcel-com' ) )
 		);
 	}
@@ -392,6 +483,7 @@
 		const [ open, setOpen ] = useState( null );
 		const [ turn, setTurn ] = useState( 0 );
 		const toPrint = useMemo( () => address.get( 'print' ) || '', [] );
+		const without = useMemo( () => Number( address.get( 'without' ) ) || 0, [] );
 		const [ printing, setPrinting ] = useState( null );
 
 		useEffect( () => {
@@ -402,7 +494,7 @@
 				here = false;
 			};
 		}, [ group, search, page, turn ] );
-		const print = ( ids ) => request( 'POST', 'shipments/labels', { ids } ).then( setPrinting, setError );
+		const print = ( ids ) => request( 'POST', 'shipments/labels', { ids } ).then( ( answer ) => setPrinting( { ...answer, asked: ids.length } ), setError );
 		useEffect( () => {
 			if ( toPrint && toPrint !== 'none' ) {
 				print( toPrint.split( ',' ) );
@@ -430,7 +522,11 @@
 			Fragment,
 			null,
 			toPrint === 'none' && h( Message, { type: 'warning' }, __( 'None of the chosen orders has an AWB, so there is no label to print. Printing never makes AWBs.', 'europarcel-com' ) ),
-			printing && h( Message, { type: 'success', title: /* translators: %d: number of labels */ sprintf( _n( '%d label is ready', '%d labels are ready', printing.count, 'europarcel-com' ), printing.count ), actions: h( Button, { variant: 'primary', href: printing.url, target: '_blank', onClick: () => setTimeout( () => setPrinting( null ), 500 ) }, __( 'Open the PDF', 'europarcel-com' ) ) }, __( 'All of them are in one file.', 'europarcel-com' ) ),
+			printing && h( Message, { type: 'success', title: /* translators: %d: number of labels */ sprintf( _n( '%d label is ready', '%d labels are ready', printing.count, 'europarcel-com' ), printing.count ), actions: h( Button, { variant: 'primary', href: printing.url, target: '_blank', onClick: () => setTimeout( () => setPrinting( null ), 500 ) }, __( 'Open the PDF', 'europarcel-com' ) ) },
+				printing.asked > 100 ? __( 'A file holds at most 100 labels. Print the others from the list below.', 'europarcel-com' ) : printing.count > 1 && __( 'All of them are in one file.', 'europarcel-com' ),
+				/* translators: %d: number of orders */
+				without > 0 && h( 'p', null, sprintf( _n( '%d chosen order has no label to print.', '%d chosen orders have no label to print.', without, 'europarcel-com' ), without ) )
+			),
 			h(
 				'div',
 				{ className: 'europarcel-filters' },
@@ -438,11 +534,11 @@
 					const count = data ? ( name ? data.counts[ name ] : Object.values( data.counts ).reduce( ( sum, value ) => sum + value, 0 ) ) : 0;
 					return h( 'li', { key: name }, h( 'button', { type: 'button', className: 'button-link' + ( group === name ? ' current' : '' ), 'aria-current': group === name ? 'page' : undefined, onClick: () => go( () => setGroup( name ) ) }, label, count > 0 && h( 'span', { className: 'count' }, ' (' + count + ')' ) ), i < groups.length - 1 && ' | ' );
 				} ) ),
-				h( 'form', { className: 'europarcel-search', onSubmit: ( event ) => { event.preventDefault(); go( () => setSearch( typed.trim() ) ); } }, h( TextControl, { label: __( 'Search by AWB or order number', 'europarcel-com' ), hideLabelFromVision: true, type: 'search', placeholder: __( 'AWB or order number', 'europarcel-com' ), value: typed, onChange: ( value ) => { setTyped( value ); if ( ! value ) { go( () => setSearch( '' ) ); } }, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ), h( Button, { type: 'submit', variant: 'secondary', __next40pxDefaultSize: true }, __( 'Search', 'europarcel-com' ) ) )
+				h( 'form', { className: 'europarcel-search', onSubmit: ( event ) => { event.preventDefault(); go( () => setSearch( typed.trim() ) ); } }, h( TextControl, { label: __( 'Search by AWB, order number or customer', 'europarcel-com' ), hideLabelFromVision: true, type: 'search', placeholder: __( 'AWB, order or customer', 'europarcel-com' ), value: typed, onChange: ( value ) => { setTyped( value ); if ( ! value ) { go( () => setSearch( '' ) ); } }, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ), h( Button, { type: 'submit', variant: 'secondary', __next40pxDefaultSize: true }, __( 'Search', 'europarcel-com' ) ) )
 			),
 			error && h( Message, { type: 'error', actions: h( Button, { variant: 'secondary', onClick: () => setTurn( turn + 1 ) }, __( 'Try again', 'europarcel-com' ) ) }, error.message ),
 			! data && ! error && h( Loading ),
-			data && ! items.length && h( 'div', { className: 'europarcel-empty' }, h( 'h2', null, search ? __( 'Nothing found', 'europarcel-com' ) : __( 'No shipments here', 'europarcel-com' ) ), h( 'p', null, search ? __( 'Search by the whole AWB number or by the order number.', 'europarcel-com' ) : __( 'The AWBs you make appear here with their label and state.', 'europarcel-com' ) ) ),
+			data && ! items.length && h( 'div', { className: 'europarcel-empty' }, h( 'h2', null, search ? __( 'Nothing found', 'europarcel-com' ) : __( 'No shipments here', 'europarcel-com' ) ), h( 'p', null, search ? __( 'Search by the AWB number, the order number or the name of the customer.', 'europarcel-com' ) : __( 'The AWBs you make appear here with their label and state.', 'europarcel-com' ) ) ),
 			items.length > 0 &&
 				h(
 					'table',
@@ -486,7 +582,7 @@
 					h( 'span', null, /* translators: 1: page, 2: number of pages */ sprintf( __( 'Page %1$d of %2$d', 'europarcel-com' ), page, data.pages ) ),
 					h( Button, { variant: 'secondary', disabled: page >= data.pages, onClick: () => { setPicked( {} ); setPage( page + 1 ); } }, __( 'Older', 'europarcel-com' ) )
 				),
-			chosen.length > 0 && h( 'div', { className: 'europarcel-bar' }, h( 'div', { className: 'europarcel-bar__text' }, h( 'strong', null, /* translators: %d: number of labels */ sprintf( __( 'Chosen: %d', 'europarcel-com' ), chosen.length ) ), h( 'span', { className: 'europarcel-muted' }, __( 'Printing costs nothing and can be repeated.', 'europarcel-com' ) ) ), h( Button, { variant: 'primary', onClick: () => print( chosen.map( ( item ) => item.id ) ).then( () => window.scrollTo( { top: 0, behavior: 'smooth' } ) ), __next40pxDefaultSize: true }, /* translators: %d: number of labels */ sprintf( _n( 'Print %d label', 'Print %d labels', chosen.length, 'europarcel-com' ), chosen.length ) ) ),
+			chosen.length > 0 && h( 'div', { className: 'europarcel-bar' }, h( 'div', { className: 'europarcel-bar__text' }, h( 'strong', null, /* translators: %d: number of labels */ sprintf( __( 'Selected: %d', 'europarcel-com' ), chosen.length ) ), h( 'span', { className: 'europarcel-muted' }, __( 'Printing costs nothing and can be repeated.', 'europarcel-com' ) ) ), h( Button, { variant: 'primary', onClick: () => print( chosen.map( ( item ) => item.id ) ).then( () => window.scrollTo( { top: 0 } ) ), __next40pxDefaultSize: true }, /* translators: %d: number of labels */ sprintf( _n( 'Print %d label', 'Print %d labels', chosen.length, 'europarcel-com' ), chosen.length ) ) ),
 			open &&
 				h(
 					Modal,
@@ -505,11 +601,12 @@
 				request( 'GET', 'account' ).then( setAccount, () => {} );
 			}
 		}, [ tab, account ] );
+		useReturn( () => request( 'GET', 'account', { fresh: 1 } ).then( setAccount, () => {} ) );
 		const go = ( name ) => {
 			setTab( name );
 			// The address can be kept and shared, without the choices of the first visit
 			const url = new URL( window.location.href );
-			[ 'orders', 'print', 'group' ].forEach( ( key ) => {
+			[ 'orders', 'print', 'without', 'group' ].forEach( ( key ) => {
 				url.searchParams.delete( key );
 				address.delete( key );
 			} );

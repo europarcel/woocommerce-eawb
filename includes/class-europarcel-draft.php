@@ -58,6 +58,30 @@ class EuroParcelComWC_Draft {
     }
 
     /**
+     * Changes for the next parcel of an order: the customer pays once, so it starts without cash on delivery
+     * when another parcel on its way already carries it
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order      Order
+     * @param    array       $changes    Changes that are not saved
+     * @return   array
+     */
+    public static function next_parcel($order, $changes) {
+        $saved = self::saved_changes($order);
+        if (isset($changes['cod_amount']) || isset($saved['cod_amount'])) {
+            return $changes;
+        }
+        $gone = array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED);
+        foreach (EuroParcelComWC_Shipments::for_order($order->get_id()) as $shipment) {
+            if ($shipment['cod_amount'] > 0 && !in_array($shipment['step'], $gone, true)) {
+                $changes['cod_amount'] = 0;
+                break;
+            }
+        }
+        return $changes;
+    }
+
+    /**
      * Keep the changes of the shop owner until the AWB is made, over those kept before
      *
      * @since    2.0.0
@@ -541,7 +565,7 @@ class EuroParcelComWC_Draft {
             $add('contact', 'contact', 'error', __('The recipient needs a full name (at least 5 letters).', 'europarcel-com'));
         }
         if (strlen(preg_replace('/\D/', '', $address['phone'])) < 7) {
-            $add('phone', 'phone', 'error', __('The recipient phone is missing.', 'europarcel-com'));
+            $add('phone', 'phone', 'error', $address['phone'] === '' ? __('The recipient phone is missing.', 'europarcel-com') : __('The recipient phone is not complete.', 'europarcel-com'));
         } elseif ($domestic && $draft['delivery']['type'] === 'locker' && !preg_match('/^07\d{8}$/', $address['phone'])) {
             $add('phone_mobile', 'phone', 'error', __('The locker code comes by SMS, so the phone must be a mobile number (07...).', 'europarcel-com'));
         }

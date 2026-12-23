@@ -111,7 +111,8 @@ class EuroParcelComWC_Currency {
         if (!empty($saved['checked']) && $saved['checked'] > time() - $wait) {
             return $saved;
         }
-        $timeout = EuroParcelComWC_Api::seconds(8);
+        // A customer does not wait for the bank: the last known rates are good for one more page
+        $timeout = EuroParcelComWC_Api::seconds(is_admin() || wp_doing_cron() || current_user_can('edit_shop_orders') ? 8 : 2);
         if ($timeout < 0.2) {
             return $saved;
         }

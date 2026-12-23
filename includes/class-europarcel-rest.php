@@ -145,7 +145,7 @@ class EuroParcelComWC_Rest {
      * Make the AWB of an order
      *
      * @since    2.0.0
-     * @param    WP_REST_Request    $request    id, changes, offer, price, another
+     * @param    WP_REST_Request    $request    id, changes, offer, price, another, known
      * @return   array|WP_Error
      */
     public static function create($request) {
@@ -160,6 +160,7 @@ class EuroParcelComWC_Rest {
             'offer' => sanitize_text_field((string) $request->get_param('offer')),
             'expected_price' => is_numeric($price) ? (float) $price : null,
             'another' => $another,
+            'known' => array_map('absint', (array) $request->get_param('known')),
         ));
         return is_wp_error($result) ? $result : self::after($order->get_id());
     }
@@ -368,9 +369,11 @@ class EuroParcelComWC_Rest {
     public static function shipments($request) {
         $groups = self::groups();
         $group = (string) $request->get_param('group');
+        $search = sanitize_text_field((string) $request->get_param('search'));
         $found = EuroParcelComWC_Shipments::query(array(
             'steps' => isset($groups[$group]) ? $groups[$group] : array(),
-            'search' => sanitize_text_field((string) $request->get_param('search')),
+            'search' => $search,
+            'order_ids' => $search !== '' ? self::orders_like($search) : array(),
             'page' => max(1, absint($request->get_param('page'))),
             'per_page' => 25,
         ));
@@ -388,6 +391,23 @@ class EuroParcelComWC_Rest {
     }
 
     /**
+     * Orders that fit what was typed in the search: a number, or the name of the customer
+     *
+     * @since    2.0.0
+     * @param    string    $search    Text
+     * @return   array     Order ids
+     */
+    private static function orders_like($search) {
+        // Plugins with their own order numbers answer this filter of WooCommerce
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of WooCommerce.
+        $ids = array(absint(apply_filters('woocommerce_shortcode_order_tracking_order_id', ltrim($search, '#'))));
+        if (preg_match('/^[\p{L}\s\'.-]{3,}$/u', $search)) {
+            $ids = array_merge($ids, array_slice(wc_order_search($search), 0, 500));
+        }
+        return array_values(array_unique(array_filter(array_map('absint', $ids))));
+    }
+
+    /**
      * How the shipments screen groups the steps
      *
      * @since    2.0.0
@@ -395,9 +415,9 @@ class EuroParcelComWC_Rest {
      */
     private static function groups() {
         return array(
-            'ready' => array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED),
+            'ready' => array(EuroParcelComWC_Status::CREATED),
             'moving' => array(EuroParcelComWC_Status::PICKED, EuroParcelComWC_Status::TRANSIT, EuroParcelComWC_Status::DELIVERY, EuroParcelComWC_Status::LOCKER),
-            'attention' => array(EuroParcelComWC_Status::PROBLEM, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED, EuroParcelComWC_Status::CANCEL_ASKED),
+            'attention' => array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::PROBLEM, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED, EuroParcelComWC_Status::CANCEL_ASKED),
             'delivered' => array(EuroParcelComWC_Status::DELIVERED),
             'cancelled' => array(EuroParcelComWC_Status::CANCELLED),
         );
@@ -437,7 +457,7 @@ class EuroParcelComWC_Rest {
             $args['date_created'] = '>' . (time() - self::READY_DAYS * DAY_IN_SECONDS);
             $orders = $args['status'] ? wc_get_orders($args) : array();
         }
-        $more = count($orders) > self::READY_LIMIT;
+        $more = count($chosen ? $chosen : $orders) > self::READY_LIMIT;
         $order_ids = array_map(function ($order) {
             return $order->get_id();
         }, $orders);
@@ -574,10 +594,11 @@ class EuroParcelComWC_Rest {
      * Settings with everything the screen offers as a choice
      *
      * @since    2.0.0
+     * @param    WP_REST_Request|null    $request    Set when the screen opens: the account is then read now
      * @return   array
      */
-    public static function settings() {
-        $account = self::account_view();
+    public static function settings($request = null) {
+        $account = self::account_view($request !== null);
         $addresses = array('shipping' => array(), 'billing' => array());
         if ($account['connected']) {
             foreach (array_keys($addresses) as $type) {
@@ -608,9 +629,11 @@ class EuroParcelComWC_Rest {
             'statuses' => $statuses,
             'gateways' => $gateways,
             'roles' => $roles,
+            'can_set_roles' => current_user_can('manage_options'),
             'key_hint' => $key !== '' ? substr($key, -4) : '',
             'key_locked' => defined('EUROPARCELCOM_WC_API_KEY') && EUROPARCELCOM_WC_API_KEY,
             'same_site' => EuroParcelComWC_Settings::is_same_site(),
+            'checkout' => EuroParcelComWC_Lockers::checkout_state(),
             'zones_url' => admin_url('admin.php?page=wc-settings&tab=shipping'),
             'emails_url' => admin_url('admin.php?page=wc-settings&tab=email'),
         );
@@ -646,6 +669,7 @@ class EuroParcelComWC_Rest {
             return $profile;
         }
         EuroParcelComWC_Settings::set_api_key($key);
+        EuroParcelComWC_Tracking::resume();
         return self::settings();
     }
 
@@ -668,6 +692,7 @@ class EuroParcelComWC_Rest {
      */
     public static function confirm_site() {
         EuroParcelComWC_Settings::confirm_site();
+        EuroParcelComWC_Tracking::resume();
         return self::settings();
     }
 }

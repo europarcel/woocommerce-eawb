@@ -45,6 +45,9 @@ $europarcelcomwc_places = array(
                     <?php endforeach; ?>
                 </ol>
             <?php endif; ?>
+            <?php if ($europarcelcomwc_parcel['locker'] !== '') : ?>
+                <p class="europarcel-parcel__help"><?php echo esc_html__('Locker:', 'europarcel-com') . ' ' . esc_html($europarcelcomwc_parcel['locker']); ?></p>
+            <?php endif; ?>
             <?php if ($europarcelcomwc_parcel['help'] !== '') : ?>
                 <p class="europarcel-parcel__help"><?php echo esc_html($europarcelcomwc_parcel['help']); ?></p>
             <?php endif; ?>

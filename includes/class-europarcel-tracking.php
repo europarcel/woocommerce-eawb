@@ -27,6 +27,9 @@ class EuroParcelComWC_Tracking {
     const SYNC_SECONDS = 1800;
     const BATCH = 100;
 
+    /** Transient: it was checked lately that open parcels are followed */
+    const RESUMED = 'europarcelcomwc_resumed';
+
     /** Shipments read one by one in a run: only the full order says that an AWB was cancelled on eawb.ro */
     const SINGLE_READS = 20;
 
@@ -53,6 +56,30 @@ class EuroParcelComWC_Tracking {
     }
 
     /**
+     * Start the checks again when parcels are moving and nothing follows them: after the plugin was turned off, the key
+     * was changed or the shop got another address
+     *
+     * @since    2.0.0
+     */
+    public static function resume() {
+        if (EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Settings::is_same_site() && EuroParcelComWC_Shipments::has_open()) {
+            self::schedule();
+        }
+    }
+
+    /**
+     * The same, looked at once an hour while somebody works in the admin
+     *
+     * @since    2.0.0
+     */
+    public static function resume_hourly() {
+        if (!get_transient(self::RESUMED)) {
+            set_transient(self::RESUMED, 1, HOUR_IN_SECONDS);
+            self::resume();
+        }
+    }
+
+    /**
      * The scheduled run
      *
      * @since    2.0.0
@@ -67,8 +94,9 @@ class EuroParcelComWC_Tracking {
             if (!$shipments) {
                 return;
             }
-            self::refresh($shipments);
-            if (count($shipments) < self::BATCH) {
+            $answers = true;
+            self::refresh($shipments, $answers);
+            if (!$answers || count($shipments) < self::BATCH) {
                 return;
             }
         }
@@ -79,9 +107,10 @@ class EuroParcelComWC_Tracking {
      *
      * @since    2.0.0
      * @param    array    $shipments    Shipments
+     * @param    bool     $answers      Set to false when eAWB did not answer: the rest is left for the next run
      * @return   array    The same shipments, updated
      */
-    public static function refresh($shipments) {
+    public static function refresh($shipments, &$answers = true) {
         $single = array();
         $batch = array();
         foreach ($shipments as $shipment) {
@@ -95,6 +124,10 @@ class EuroParcelComWC_Tracking {
         $updated = array();
         foreach ($single as $shipment) {
             $found = EuroParcelComWC_Api::get('orders/' . $shipment['eawb_order_id']);
+            if (is_wp_error($found) && $found->get_error_code() === EuroParcelComWC_Api::NO_ANSWER) {
+                $answers = false;
+                return $shipments;
+            }
             $updated[$shipment['id']] = is_wp_error($found) ? self::checked($shipment) : self::apply($shipment, $found);
         }
         foreach (self::read_batch($batch) as $eawb_order_id => $found) {
@@ -286,7 +319,9 @@ class EuroParcelComWC_Tracking {
                 return EuroParcelComWC_Shipments::is_active($other) && $other['step'] !== EuroParcelComWC_Status::DELIVERED;
             });
             $status = $open ? '' : EuroParcelComWC_Settings::get('status_after_delivery');
-        } elseif (self::has_left($shipment['step']) && !self::has_left($before['step'])) {
+        }
+        // Also for a parcel first seen after the courier delivered it; one that came back or got lost is for the owner to decide
+        if (!$status && self::has_left($shipment['step']) && !self::has_left($before['step']) && !in_array($shipment['step'], array(EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST), true)) {
             $status = EuroParcelComWC_Settings::get('status_after_pickup');
         }
         if ($status && !$order->has_status($status)) {

@@ -117,6 +117,10 @@ class EuroParcelComWC_Admin {
         if (!$this->is_section()) {
             return;
         }
+        // The message on the Plugins page invites here, so its work is done
+        if (EuroParcelComWC_Settings::get('mode') === '' && !get_option(self::NOTICE_OPTION)) {
+            update_option(self::NOTICE_OPTION, EUROPARCELCOM_WC_VERSION, false);
+        }
         // The screen saves by itself, the button of WooCommerce would do nothing
         $GLOBALS['hide_save_button'] = true; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- variable of WooCommerce.
         echo '<div id="europarcel-settings" class="europarcel-app"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
@@ -250,10 +254,13 @@ class EuroParcelComWC_Admin {
         if ($script !== '' || ($full && in_array($id, array(self::orders_screen(), 'edit-shop_order'), true))) {
             wp_enqueue_style('europarcel-app', plugins_url('assets/css/europarcel-app.css', $root), array('wp-components'), EUROPARCELCOM_WC_VERSION);
         }
+        if ($full && $id === self::orders_screen() && $script === '') {
+            add_filter('woocommerce_order_query', array($this, 'remember_listed'));
+        }
         if ($script === '') {
             return;
         }
-        $needs = array('wp-element', 'wp-components', 'wp-api-fetch', 'wp-dom-ready', 'wp-i18n', 'wp-url');
+        $needs = array('wp-a11y', 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-dom-ready', 'wp-i18n', 'wp-url');
         wp_register_script('europarcel-app', plugins_url('assets/js/europarcel-app.js', $root), $needs, EUROPARCELCOM_WC_VERSION, true);
         wp_register_script('europarcel-app-order', plugins_url('assets/js/europarcel-app-order.js', $root), array_merge($needs, array('europarcel-app')), EUROPARCELCOM_WC_VERSION, true);
         wp_register_script('europarcel-app-page', plugins_url('assets/js/europarcel-app-page.js', $root), array_merge($needs, array('europarcel-app', 'europarcel-app-order')), EUROPARCELCOM_WC_VERSION, true);
@@ -315,7 +322,7 @@ class EuroParcelComWC_Admin {
         if (!EuroParcelComWC_Access::can_view()) {
             return $columns;
         }
-        $label = __('eAWB delivery', 'europarcel-com');
+        $label = __('eAWB shipping', 'europarcel-com');
         $position = array_search('order_status', array_keys($columns), true);
         if ($position === false) {
             return $columns + array('europarcel' => $label);
@@ -361,6 +368,23 @@ class EuroParcelComWC_Admin {
     }
 
     /**
+     * Read the shipments of a whole page of the orders list, when WooCommerce reads its orders
+     *
+     * @since    2.0.0
+     * @param    array|object    $found    Orders, or a page of them
+     * @return   array|object
+     */
+    public function remember_listed($found) {
+        $orders = is_object($found) && isset($found->orders) ? $found->orders : $found;
+        $ids = array();
+        foreach (is_array($orders) ? $orders : array() as $order) {
+            $ids[] = $order instanceof WC_Order ? $order->get_id() : absint($order);
+        }
+        $this->listed = EuroParcelComWC_Shipments::for_orders($ids) + array_fill_keys($ids, array()) + (array) $this->listed;
+        return $found;
+    }
+
+    /**
      * Shipments of an order in the list, all orders of the page being read at once
      *
      * @since    2.0.0
@@ -371,11 +395,7 @@ class EuroParcelComWC_Admin {
         if ($this->listed === null) {
             global $wp_query;
             $ids = isset($wp_query->posts) ? wp_list_pluck((array) $wp_query->posts, 'ID') : array();
-            // The new storage does not tell which orders the page has, so its page is read by the first order it draws
-            $this->listed = EuroParcelComWC_Shipments::for_orders($ids);
-            foreach ($ids as $id) {
-                $this->listed += array((int) $id => array());
-            }
+            $this->listed = EuroParcelComWC_Shipments::for_orders($ids) + array_fill_keys(array_map('intval', $ids), array());
         }
         if (!isset($this->listed[$order_id])) {
             $this->listed[$order_id] = EuroParcelComWC_Shipments::for_order($order_id);
@@ -416,15 +436,19 @@ class EuroParcelComWC_Admin {
         }
         if ($action === 'europarcel_print' && EuroParcelComWC_Access::can_view()) {
             $printable = array();
-            foreach (EuroParcelComWC_Shipments::for_orders($ids) as $shipments) {
+            foreach (EuroParcelComWC_Shipments::for_orders($ids) as $order_id => $shipments) {
                 foreach ($shipments as $shipment) {
                     if (EuroParcelComWC_Awb::is_printable($shipment)) {
-                        $printable[] = $shipment['id'];
+                        $printable[$shipment['id']] = $order_id;
                     }
                 }
             }
             // The PDF does not come back to a page, so the choice is shown where it can be printed again
-            return $printable ? self::page_url(array('tab' => 'shipments', 'print' => implode(',', $printable))) : self::page_url(array('tab' => 'shipments', 'print' => 'none'));
+            return self::page_url(array(
+                'tab' => 'shipments',
+                'print' => $printable ? implode(',', array_keys($printable)) : 'none',
+                'without' => count($ids) - count(array_unique($printable)),
+            ));
         }
         return $redirect;
     }

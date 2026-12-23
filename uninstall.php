@@ -47,7 +47,7 @@ function europarcelcom_wc_uninstall_site() {
 
     if ($everything) {
         $options = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('europarcelcomwc_') . '%'));
-        foreach (array_merge($options, array('woocommerce_europarcel_shipped_settings', 'woocommerce_europarcel_locker_settings')) as $name) {
+        foreach (array_merge($options, array('woocommerce_europarcel_shipped_settings', 'woocommerce_europarcel_delivery_settings', 'woocommerce_europarcel_locker_settings')) as $name) {
             delete_option($name);
         }
         $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}europarcelcomwc_shipments");

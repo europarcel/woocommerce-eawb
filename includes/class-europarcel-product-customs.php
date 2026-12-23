@@ -38,6 +38,37 @@ class EuroParcelComWC_Product_Customs {
     }
 
     /**
+     * Whether WooCommerce has its own customs fields on products (11.3 and later): the shop fills in only those
+     *
+     * @since    2.0.0
+     * @return   bool
+     */
+    private static function in_woocommerce() {
+        return method_exists('WC_Product', 'get_customs_commodity_code');
+    }
+
+    /**
+     * Customs data of a product as WooCommerce keeps it
+     *
+     * @since    2.0.0
+     * @param    WC_Product    $product    Product
+     * @return   array    hs_code, origin, description; empty texts for what is missing
+     */
+    private static function from_woocommerce($product) {
+        if (!self::in_woocommerce()) {
+            return array('hs_code' => '', 'origin' => '', 'description' => '');
+        }
+        $digits = (string) $product->get_customs_commodity_code();
+        // WooCommerce takes 6 to 14 digits, couriers 6, 8 or 10: the longest beginning that fits means the same thing
+        $length = strlen($digits) >= 10 ? 10 : (strlen($digits) >= 8 ? 8 : 6);
+        return array(
+            'hs_code' => strlen($digits) >= 6 ? substr($digits, 0, $length) : '',
+            'origin' => (string) $product->get_customs_country_of_origin(),
+            'description' => (string) $product->get_customs_description(),
+        );
+    }
+
+    /**
      * Customs data of a product: its own, else the parent's, else the defaults of the shop
      *
      * @since    2.0.0
@@ -50,12 +81,13 @@ class EuroParcelComWC_Product_Customs {
             $value = $product ? (string) $product->get_meta($meta) : '';
             return $value === '' && $parent ? (string) $parent->get_meta($meta) : $value;
         };
-        $hs_code = $read(self::HS_META);
-        $origin = $read(self::ORIGIN_META);
+        $own = $product ? self::from_woocommerce($product) : array('hs_code' => '', 'origin' => '', 'description' => '');
+        $hs_code = $own['hs_code'] !== '' ? $own['hs_code'] : $read(self::HS_META);
+        $origin = $own['origin'] !== '' ? $own['origin'] : $read(self::ORIGIN_META);
         return array(
             'hs_code' => $hs_code !== '' ? $hs_code : (string) EuroParcelComWC_Settings::get('default_hs_code'),
             'origin' => $origin !== '' ? $origin : (string) EuroParcelComWC_Settings::get('default_origin'),
-            'description' => $read(self::DESCRIPTION_META),
+            'description' => $own['description'] !== '' ? $own['description'] : $read(self::DESCRIPTION_META),
         );
     }
 
@@ -72,7 +104,18 @@ class EuroParcelComWC_Product_Customs {
                 continue;
             }
             $known = self::for_product($product);
-            if ($known['hs_code'] !== $article['hs_code'] || $known['origin'] !== $article['origin']) {
+            if ($known['hs_code'] === $article['hs_code'] && $known['origin'] === $article['origin']) {
+                continue;
+            }
+            if (self::in_woocommerce()) {
+                try {
+                    $product->set_customs_commodity_code($article['hs_code']);
+                    $product->set_customs_country_of_origin($article['origin']);
+                    $product->save();
+                } catch (WC_Data_Exception $refused) {
+                    EuroParcelComWC_Api::log('warning', 'Customs data not kept on product ' . $product->get_id() . ': ' . $refused->getMessage());
+                }
+            } else {
                 $product->update_meta_data(self::HS_META, $article['hs_code']);
                 $product->update_meta_data(self::ORIGIN_META, $article['origin']);
                 $product->save_meta_data();
@@ -86,7 +129,7 @@ class EuroParcelComWC_Product_Customs {
      * @since    2.0.0
      */
     public static function render_fields() {
-        if (!EuroParcelComWC_Settings::is_full()) {
+        if (!EuroParcelComWC_Settings::is_full() || self::in_woocommerce()) {
             return;
         }
         echo '<div class="options_group">';

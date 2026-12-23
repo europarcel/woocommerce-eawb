@@ -75,6 +75,7 @@ class EuroParcelComWC_Customer_Tracking {
                 'text' => EuroParcelComWC_Status::customer_label($shipment['step'], $shipment['to_locker']),
                 'help' => self::help($shipment, $network['locker']),
                 'to_locker' => $shipment['to_locker'],
+                'locker' => $shipment['to_locker'] ? $shipment['locker'] : '',
                 'cod_amount' => $shipment['cod_amount'],
                 'events' => $events,
                 'url' => $shipment['track_url'] !== '' ? $shipment['track_url'] : EuroParcelComWC_Tracking::url($shipment['awb']),

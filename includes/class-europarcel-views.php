@@ -34,12 +34,7 @@ class EuroParcelComWC_Views {
      */
     public static function order($order, $changes = array(), $with_quotes = true) {
         $shipments = EuroParcelComWC_Shipments::for_order($order->get_id());
-        $active = array_values(array_filter($shipments, array('EuroParcelComWC_Shipments', 'is_active')));
-        // The customer pays once, so another parcel of the same order starts without cash on delivery
-        if (array_filter(wp_list_pluck($active, 'cod_amount')) && !isset($changes['cod_amount'])) {
-            $changes['cod_amount'] = 0;
-        }
-        $draft = EuroParcelComWC_Draft::for_order($order, $changes);
+        $draft = EuroParcelComWC_Draft::for_order($order, EuroParcelComWC_Draft::next_parcel($order, $changes));
         $attempt = EuroParcelComWC_Awb::attempt($order);
         $view = array(
             'order' => self::order_head($order),
@@ -152,6 +147,7 @@ class EuroParcelComWC_Views {
                 'id' => $order->get_id(),
                 'number' => $order->get_order_number(),
                 'url' => $order->get_edit_order_url(),
+                'email' => $order->get_billing_email(),
                 'customer' => trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name()) !== '' ? trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name()) : trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name()),
             ) : null,
         );
@@ -173,13 +169,23 @@ class EuroParcelComWC_Views {
     }
 
     /**
-     * What the owner does after the AWB is made, by courier and by the way the parcel leaves the shop
+     * What the owner does now: with a new AWB, by courier and by the way the parcel leaves the shop, or when something went wrong
      *
      * @since    2.0.0
      * @param    array    $shipment    Shipment
      * @return   array    Sentences, in order
      */
     private static function next_steps($shipment) {
+        switch ($shipment['step']) {
+            case EuroParcelComWC_Status::PROBLEM:
+                return array(__('Talk to the customer: the courier could not deliver.', 'europarcel-com'), __('If the address or the phone must be changed, write to eAWB with this AWB number.', 'europarcel-com'));
+            case EuroParcelComWC_Status::RETURNED:
+                return array(__('The parcel comes back to you. Check it when it arrives.', 'europarcel-com'), __('Agree with the customer: send it again with a new AWB, or refund the order.', 'europarcel-com'));
+            case EuroParcelComWC_Status::LOST:
+                return array(__('Write to eAWB with this AWB number to ask for compensation.', 'europarcel-com'), __('Agree with the customer: send another parcel, or refund the order.', 'europarcel-com'));
+            case EuroParcelComWC_Status::EXPIRED:
+                return array(__('Ask the customer if the parcel arrived. If not, write to eAWB with this AWB number.', 'europarcel-com'));
+        }
         if ($shipment['step'] !== EuroParcelComWC_Status::CREATED || $shipment['source'] !== 'shop') {
             return array();
         }

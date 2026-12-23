@@ -34,6 +34,7 @@
 
 .europarcel-app .components-button.is-link,
 .europarcel-modal .components-button.is-link {
+	min-height: 24px;
 	font-size: 13px;
 }
 
@@ -329,6 +330,10 @@
 	gap: 12px;
 }
 
+.europarcel-shipment__head > div:focus {
+	outline: none;
+}
+
 .europarcel-shipment__awb {
 	display: flex;
 	flex-wrap: wrap;
@@ -372,7 +377,11 @@
 	background: #dba617;
 }
 
-.europarcel-state--created::before,
+.europarcel-state--created::before {
+	border: 2px solid #2271b1;
+	background: transparent;
+}
+
 .europarcel-state--delivered::before {
 	background: #00a32a;
 }
@@ -576,8 +585,10 @@
 }
 
 .europarcel-table select {
-	width: 290px;
-	max-width: 100%;
+	flex: 0 1 290px;
+	width: 100%;
+	min-width: 0;
+	max-width: 290px;
 }
 
 .europarcel-table .europarcel-state {
@@ -684,6 +695,10 @@
 	flex-direction: column;
 }
 
+.europarcel-bar__error {
+	color: #b32d2e;
+}
+
 .europarcel-bar progress {
 	flex: 1 1 200px;
 	height: 8px;
@@ -736,8 +751,16 @@
 		padding-left: 12px;
 	}
 
+	.europarcel-table td:not(:nth-child(2))[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		color: #646970;
+		font-size: 12px;
+	}
+
 	.europarcel-table select {
-		max-width: 100%;
+		flex: 1 1 auto;
+		max-width: none;
 	}
 }
 

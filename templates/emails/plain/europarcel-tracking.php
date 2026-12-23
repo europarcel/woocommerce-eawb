@@ -18,6 +18,9 @@ foreach ($parcels as $europarcelcomwc_parcel) {
     echo esc_html($europarcelcomwc_parcel['text']) . "\n";
     /* translators: 1: courier name, 2: AWB number */
     echo esc_html(sprintf(__('%1$s, AWB %2$s', 'europarcel-com'), $europarcelcomwc_parcel['carrier'], $europarcelcomwc_parcel['awb'])) . "\n";
+    if ($europarcelcomwc_parcel['locker'] !== '') {
+        echo esc_html__('Locker:', 'europarcel-com') . ' ' . esc_html($europarcelcomwc_parcel['locker']) . "\n";
+    }
     if ($europarcelcomwc_parcel['help'] !== '') {
         echo esc_html($europarcelcomwc_parcel['help']) . "\n";
     }

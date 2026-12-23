@@ -41,7 +41,11 @@
 		this.disabled = true;
 		send( 'europarcelcomwc_keep_locker', {} ).catch( ( error ) => {
 			this.disabled = false;
-			this.before( error.message );
+			// The question of the row becomes the error, once
+			const question = this.parentNode.querySelector( '.europarcel-question' );
+			if ( question ) {
+				question.textContent = error.message;
+			}
 		} );
 	} );
 
