@@ -169,7 +169,7 @@ class EuroParcelComWC_Shipments {
      */
     public static function find($id) {
         global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . ' WHERE id = %d', $id), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE id = %d', self::table(), $id), ARRAY_A);
         return $row ? self::from_row($row) : null;
     }
 
@@ -200,7 +200,7 @@ class EuroParcelComWC_Shipments {
         }
         $marks = implode(',', array_fill(0, count($order_ids), '%d'));
         $found = array();
-        foreach ($wpdb->get_results($wpdb->prepare('SELECT * FROM ' . self::table() . " WHERE order_id IN ($marks) ORDER BY id DESC", $order_ids), ARRAY_A) as $row) {
+        foreach ($wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE order_id IN ($marks) ORDER BY id DESC", array_merge(array(self::table()), $order_ids)), ARRAY_A) as $row) {
             $found[(int) $row['order_id']][] = self::from_row($row);
         }
         return $found;
@@ -220,7 +220,7 @@ class EuroParcelComWC_Shipments {
             return array();
         }
         $marks = implode(',', array_fill(0, count($ids), '%d'));
-        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . self::table() . " WHERE id IN ($marks) ORDER BY id", $ids), ARRAY_A));
+        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE id IN ($marks) ORDER BY id", array_merge(array(self::table()), $ids)), ARRAY_A));
     }
 
     /**
@@ -232,7 +232,7 @@ class EuroParcelComWC_Shipments {
      */
     public static function find_by_awb($awb) {
         global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table() . ' WHERE awb = %s ORDER BY id DESC LIMIT 1', $awb), ARRAY_A);
+        $row = $wpdb->get_row($wpdb->prepare('SELECT * FROM %i WHERE awb = %s ORDER BY id DESC LIMIT 1', self::table(), $awb), ARRAY_A);
         return $row ? self::from_row($row) : null;
     }
 
@@ -250,7 +250,7 @@ class EuroParcelComWC_Shipments {
             return array();
         }
         $marks = implode(',', array_fill(0, count($eawb_order_ids), '%d'));
-        return array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT eawb_order_id FROM ' . self::table() . " WHERE eawb_order_id IN ($marks)", $eawb_order_ids)));
+        return array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT eawb_order_id FROM %i WHERE eawb_order_id IN ($marks)", array_merge(array(self::table()), $eawb_order_ids))));
     }
 
     /**
@@ -264,7 +264,7 @@ class EuroParcelComWC_Shipments {
     public static function to_sync($limit, $seconds) {
         global $wpdb;
         $before = gmdate('Y-m-d H:i:s', time() - $seconds);
-        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . self::table() . ' WHERE is_final = 0 AND (synced_at IS NULL OR synced_at < %s) ORDER BY synced_at IS NOT NULL, synced_at LIMIT %d', $before, $limit), ARRAY_A));
+        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare('SELECT * FROM %i WHERE is_final = 0 AND (synced_at IS NULL OR synced_at < %s) ORDER BY synced_at IS NOT NULL, synced_at LIMIT %d', self::table(), $before, $limit), ARRAY_A));
     }
 
     /**
@@ -275,7 +275,7 @@ class EuroParcelComWC_Shipments {
      */
     public static function has_open() {
         global $wpdb;
-        return (bool) $wpdb->get_var('SELECT 1 FROM ' . self::table() . ' WHERE is_final = 0 LIMIT 1');
+        return (bool) $wpdb->get_var($wpdb->prepare('SELECT 1 FROM %i WHERE is_final = 0 LIMIT 1', self::table()));
     }
 
     /**
@@ -288,7 +288,7 @@ class EuroParcelComWC_Shipments {
     public static function query($args) {
         global $wpdb;
         $where = array('1 = 1');
-        $values = array();
+        $values = array(self::table());
         if (!empty($args['steps'])) {
             $where[] = 'step IN (' . implode(',', array_fill(0, count($args['steps']), '%s')) . ')';
             $values = array_merge($values, array_values($args['steps']));
@@ -302,9 +302,8 @@ class EuroParcelComWC_Shipments {
         $where = implode(' AND ', $where);
         $per_page = min(100, max(1, (int) $args['per_page']));
         $offset = (max(1, (int) $args['page']) - 1) * $per_page;
-        $table = self::table();
-        $total = (int) $wpdb->get_var($values ? $wpdb->prepare("SELECT COUNT(*) FROM $table WHERE $where", $values) : "SELECT COUNT(*) FROM $table WHERE $where");
-        $items = $wpdb->get_results($wpdb->prepare("SELECT * FROM $table WHERE $where ORDER BY id DESC LIMIT %d OFFSET %d", array_merge($values, array($per_page, $offset))), ARRAY_A);
+        $total = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE $where", $values));
+        $items = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE $where ORDER BY id DESC LIMIT %d OFFSET %d", array_merge($values, array($per_page, $offset))), ARRAY_A);
         return array('items' => array_map(array(__CLASS__, 'from_row'), $items), 'total' => $total);
     }
 
@@ -317,7 +316,7 @@ class EuroParcelComWC_Shipments {
     public static function counts() {
         global $wpdb;
         $counts = array();
-        foreach ($wpdb->get_results('SELECT step, COUNT(*) AS n FROM ' . self::table() . ' GROUP BY step', ARRAY_A) as $row) {
+        foreach ($wpdb->get_results($wpdb->prepare('SELECT step, COUNT(*) AS n FROM %i GROUP BY step', self::table()), ARRAY_A) as $row) {
             $counts[$row['step']] = (int) $row['n'];
         }
         return $counts;

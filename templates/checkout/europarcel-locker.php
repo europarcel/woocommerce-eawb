@@ -13,7 +13,7 @@
 
 defined('ABSPATH') || exit;
 
-$europarcel_button = 'button' . (wc_wp_theme_get_element_class_name('button') ? ' ' . wc_wp_theme_get_element_class_name('button') : '');
+$europarcelcomwc_button = 'button' . (wc_wp_theme_get_element_class_name('button') ? ' ' . wc_wp_theme_get_element_class_name('button') : '');
 ?>
 <tr class="europarcel-locker-row" data-europarcel-locker="<?php echo esc_attr(wp_json_encode($view)); ?>">
     <td colspan="2">
@@ -30,12 +30,12 @@ $europarcel_button = 'button' . (wc_wp_theme_get_element_class_name('button') ? 
         <?php endif; ?>
         <?php if ($view['question'] !== '') : ?>
             <p class="europarcel-question" role="alert"><?php echo esc_html($view['question']); ?></p>
-            <button type="button" class="<?php echo esc_attr($europarcel_button); ?> europarcel-keep"><?php esc_html_e('Keep the locker', 'europarcel-com'); ?></button>
-            <button type="button" class="<?php echo esc_attr($europarcel_button); ?> alt europarcel-choose"><?php esc_html_e('Choose another', 'europarcel-com'); ?></button>
+            <button type="button" class="<?php echo esc_attr($europarcelcomwc_button); ?> europarcel-keep"><?php esc_html_e('Keep the locker', 'europarcel-com'); ?></button>
+            <button type="button" class="<?php echo esc_attr($europarcelcomwc_button); ?> alt europarcel-choose"><?php esc_html_e('Choose another', 'europarcel-com'); ?></button>
         <?php elseif ($view['locker']) : ?>
-            <button type="button" class="<?php echo esc_attr($europarcel_button); ?> europarcel-choose"><?php esc_html_e('Change the locker', 'europarcel-com'); ?></button>
+            <button type="button" class="<?php echo esc_attr($europarcelcomwc_button); ?> europarcel-choose"><?php esc_html_e('Change the locker', 'europarcel-com'); ?></button>
         <?php else : ?>
-            <button type="button" class="<?php echo esc_attr($europarcel_button); ?> alt europarcel-choose europarcel-choose--first"><?php esc_html_e('Choose the locker', 'europarcel-com'); ?></button>
+            <button type="button" class="<?php echo esc_attr($europarcelcomwc_button); ?> alt europarcel-choose europarcel-choose--first"><?php esc_html_e('Choose the locker', 'europarcel-com'); ?></button>
         <?php endif; ?>
     </td>
 </tr>

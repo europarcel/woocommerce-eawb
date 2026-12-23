@@ -270,9 +270,9 @@
 								/* translators: %s: order number */
 								'aria-label': sprintf( __( 'Courier for the order %s', 'europarcel-com' ), order.number ),
 							},
-							row.quotes.offers.map( ( item ) => h( 'option', { key: item.key, value: item.key }, [ offerName( item ), kinds.size > 1 ? ( item.handover === 'door' ? __( 'from you', 'europarcel-com' ) : __( 'from a locker', 'europarcel-com' ) ) : '', money( item.price ) ].filter( Boolean ).join( ', ' ) ) )
+							row.quotes.offers.map( ( item ) => h( 'option', { key: item.key, value: item.key }, [ money( item.price ), offerName( item ), kinds.size > 1 ? ( item.handover === 'door' ? __( 'from you', 'europarcel-com' ) : __( 'from a locker', 'europarcel-com' ) ) : '' ].filter( Boolean ).join( ' · ' ) ) )
 					  )
-					: h( 'span', null, offerName( offer ), ', ', money( offer.price ) )
+					: h( 'span', null, money( offer.price ), ' · ', offerName( offer ) )
 			);
 		}
 		return h(

@@ -194,6 +194,7 @@ class EuroParcelComWC_Admin_Order {
         // HPOS: the orders list and the single-order edit share screen->id
         // `woocommerce_page_wc-orders`. Only the edit view carries ?action=edit.
         if ($screen->id === 'woocommerce_page_wc-orders') {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only which screen is open
             $action = isset($_GET['action']) ? sanitize_key(wp_unslash($_GET['action'])) : '';
             return $action === 'edit';
         }
