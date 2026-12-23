@@ -557,7 +557,7 @@ class EuroParcelComWC_Tracking_Page {
             'action' => self::action($state, $shipment, $order, $locker, $shared),
             'steps' => $shipment ? EuroParcelComWC_Parcel::steps($shipment) : array(),
             'history' => $history,
-            'locker' => $locker === '' ? null : EuroParcelComWC_Parcel::locker_parts($locker),
+            'locker' => $locker === '' ? null : EuroParcelComWC_Parcel::locker_parts($locker, $shipment['carrier_id']),
             'map_url' => $locker === '' ? '' : EuroParcelComWC_Parcel::map_url($locker),
             'awb' => $awb,
             'courier' => $shipment ? $shipment['carrier_name'] : '',

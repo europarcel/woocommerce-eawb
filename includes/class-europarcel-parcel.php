@@ -125,15 +125,16 @@ class EuroParcelComWC_Parcel {
     }
 
     /**
-     * Name and address of the locker, apart
+     * Name and address of the locker, apart, as the customer read them at checkout
      *
      * @since    2.0.0
-     * @param    string    $locker    Name and address
+     * @param    string    $locker        Name and address
+     * @param    int       $carrier_id    Courier
      * @return   string[]
      */
-    public static function locker_parts($locker) {
+    public static function locker_parts($locker, $carrier_id) {
         $parts = explode(', ', $locker, 2);
-        return array($parts[0], isset($parts[1]) ? $parts[1] : '');
+        return array(EuroParcelComWC_Lockers::readable($parts[0], $carrier_id), EuroParcelComWC_Lockers::readable(isset($parts[1]) ? $parts[1] : ''));
     }
 
     /**
@@ -291,7 +292,11 @@ class EuroParcelComWC_Parcel {
             case EuroParcelComWC_Status::CREATED:
             case EuroParcelComWC_Status::STOPPED:
             case EuroParcelComWC_Status::CANCEL_ASKED:
-                return $make('prepared', __('We are preparing your parcel', 'europarcel-com'), EuroParcelComWC_Customer_Tracking::customer_gets_mail($shipment) ? __('You get an e-mail when it leaves.', 'europarcel-com') : '', 'going', array(
+                $promised = $in_romania ? EuroParcelComWC_Estimate::promised($order) : '';
+                return $make('prepared', __('We are preparing your parcel', 'europarcel-com'), implode(' ', array_filter(array(
+                    $promised !== '' ? EuroParcelComWC_Estimate::sentence($promised) : '',
+                    EuroParcelComWC_Customer_Tracking::customer_gets_mail($shipment) ? __('You get an e-mail when it leaves.', 'europarcel-com') : '',
+                ))), 'going', array(
                     'shop',
                     __('I want another address', 'europarcel-com'),
                     /* translators: %s: order number */
@@ -333,7 +338,7 @@ class EuroParcelComWC_Parcel {
         if ($shipment['step'] === EuroParcelComWC_Status::PICKED) {
             $phone = preg_replace('/\D/', '', (string) ($order->get_shipping_phone() ? $order->get_shipping_phone() : $order->get_billing_phone()));
             return $make('picked', __('The courier has your parcel', 'europarcel-com'), implode(' ', array_filter(array(
-                $in_romania ? self::arrival($order) : '',
+                $in_romania ? self::arrival($order, $shipment) : '',
                 /* translators: %s: last three digits */
                 strlen($phone) >= 9 ? sprintf(__('They have your phone number that ends in %s.', 'europarcel-com'), substr($phone, -3)) : '',
             ))), 'going', strlen($phone) < 9 ? array('share', __('Send the tracking link', 'europarcel-com'), $question) : array(
@@ -343,7 +348,7 @@ class EuroParcelComWC_Parcel {
                 sprintf(__('Hello! The phone number of order %s is wrong. The right one is:', 'europarcel-com'), $order->get_order_number()),
             ));
         }
-        $promised = $in_romania ? EuroParcelComWC_Estimate::promised($order, true) : '';
+        $promised = $in_romania ? EuroParcelComWC_Estimate::promised($order, self::taken_at($shipment), true) : '';
         return $make('transit', __('Your parcel is on its way', 'europarcel-com'), trim(($promised !== '' ? EuroParcelComWC_Estimate::sentence($promised) . ' ' : '') . $last), 'going', array('share', __('Send the tracking link', 'europarcel-com'), $question));
     }
 
@@ -378,14 +383,15 @@ class EuroParcelComWC_Parcel {
     }
 
     /**
-     * When a parcel that just left arrives: the days the customer saw when they ordered, else how long the road takes
+     * When a parcel that just left arrives: its days, else how long the road takes
      *
      * @since    2.0.0
-     * @param    WC_Order    $order    Order that goes to an address in Romania
+     * @param    WC_Order      $order       Order that goes to an address in Romania
+     * @param    array|null    $shipment    Shipment, null in an example
      * @return   string
      */
-    public static function arrival($order) {
-        $promised = EuroParcelComWC_Estimate::promised($order);
+    public static function arrival($order, $shipment = null) {
+        $promised = EuroParcelComWC_Estimate::promised($order, $shipment ? self::taken_at($shipment) : '');
         return $promised !== '' ? EuroParcelComWC_Estimate::sentence($promised) : self::usually();
     }
 

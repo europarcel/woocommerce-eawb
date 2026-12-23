@@ -174,7 +174,7 @@ class EuroParcelComWC_Admin {
         $answer = wp_nonce_url(admin_url('admin-post.php?action=europarcelcomwc_notice'), 'europarcelcomwc_notice');
         echo '<div class="notice notice-info"><p>';
         if ($used) {
-            echo esc_html__('The eAWB plugin is up to date. You make your AWBs on eawb.ro, as until now, and nothing changes at checkout. If you want, you can also make them in WooCommerce.', 'europarcel-com');
+            echo esc_html__('The eAWB plugin is up to date. You make your AWBs on eawb.ro, as until now, and the delivery methods and prices at checkout stay the same. If you want, you can also make the AWBs in WooCommerce.', 'europarcel-com');
         } else {
             echo esc_html__('The eAWB plugin is ready to be connected to your eAWB account.', 'europarcel-com');
         }
@@ -241,6 +241,16 @@ class EuroParcelComWC_Admin {
         add_meta_box('europarcel-shipping', __('eAWB shipping', 'europarcel-com'), function () use ($order) {
             echo '<div id="europarcel-order" class="eawb" data-order="' . esc_attr((string) $order->get_id()) . '"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
         }, $screen, 'side', 'high');
+        // Right under the actions of the order, before what WooCommerce tells about the customer
+        global $wp_meta_boxes;
+        $id = $screen instanceof WP_Screen ? $screen->id : $screen;
+        $boxes = isset($wp_meta_boxes[$id]['side']['high']) ? $wp_meta_boxes[$id]['side']['high'] : array();
+        if (isset($boxes['woocommerce-order-actions'], $boxes['europarcel-shipping'])) {
+            $own = array('europarcel-shipping' => $boxes['europarcel-shipping']);
+            unset($boxes['europarcel-shipping']);
+            $place = array_search('woocommerce-order-actions', array_keys($boxes), true) + 1;
+            $wp_meta_boxes[$id]['side']['high'] = array_slice($boxes, 0, $place, true) + $own + array_slice($boxes, $place, null, true); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- only the box of the plugin moves.
+        }
     }
 
     /**

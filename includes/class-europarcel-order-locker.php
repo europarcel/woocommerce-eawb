@@ -81,6 +81,8 @@ class EuroParcelComWC_Order_Locker {
      */
     public static function render($carrier_id, $name, $address, $ext = 'webp') {
         $logo = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_locker_logo($carrier_id, $ext);
+        $name = EuroParcelComWC_Lockers::readable($name, (int) $carrier_id);
+        $address = EuroParcelComWC_Lockers::readable($address);
         $html = '<div class="europarcel-locker">';
         if ($logo) {
             // Own div, not display:block: wp_kses_post() strips display from style

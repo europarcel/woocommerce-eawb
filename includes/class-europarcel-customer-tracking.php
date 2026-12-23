@@ -109,7 +109,7 @@ class EuroParcelComWC_Customer_Tracking {
             'help' => $state['line'],
             'steps' => EuroParcelComWC_Parcel::steps($shipment),
             'to_locker' => $shipment['to_locker'],
-            'locker' => $shipment['to_locker'] ? $shipment['locker'] : '',
+            'locker' => $shipment['to_locker'] && $shipment['locker'] !== '' ? implode(', ', array_filter(EuroParcelComWC_Parcel::locker_parts($shipment['locker'], $shipment['carrier_id']), 'strlen')) : '',
             'cod_amount' => EuroParcelComWC_Parcel::to_pay($shipment),
             'url' => $own_page !== '' ? $own_page : $courier_page,
             'in_shop' => $own_page !== '',

@@ -53,6 +53,8 @@ class EuroParcelComWC_Awb {
 
     /** The check planned before a request is sent: later than the longest wait for its answer */
     const CHECK_SECONDS = 180;
+    /** After this time a lock belongs to a request that died */
+    const LOCK_SECONDS = 300;
 
     /**
      * Make the AWB of an order
@@ -135,8 +137,7 @@ class EuroParcelComWC_Awb {
             return new WP_Error('europarcelcomwc_no_offer', __('No courier takes this parcel with these options any more. Choose another offer.', 'europarcel-com'), array('status' => 422));
         }
         if ($args['expected_price'] !== null && $offer['price'] > (float) $args['expected_price'] + 0.009) {
-            /* translators: %s: price */
-            return new WP_Error('europarcelcomwc_price_changed', sprintf(__('The price is now %s. Check it and press again.', 'europarcel-com'), self::ron($offer['price'])), array('status' => 409, 'price' => $offer['price']));
+            return new WP_Error('europarcelcomwc_price_changed', __('The price went up meanwhile, so nothing was paid. Check the new price and press again.', 'europarcel-com'), array('status' => 409, 'price' => $offer['price']));
         }
         if ($offer['needs_customs'] && array_filter($draft['articles'], function ($article) {
             return !EuroParcelComWC_Draft::is_article_complete($article);
@@ -356,7 +357,7 @@ class EuroParcelComWC_Awb {
         // The state is read again in the same way as for any other AWB
         $shipment = EuroParcelComWC_Tracking::refresh(array($shipment))[0];
         if ($shipment['awb'] === '' && EuroParcelComWC_Shipments::is_active($shipment)) {
-            return new WP_Error('europarcelcomwc_no_number', __('The courier still gives no number. You can try again in 30 minutes, or cancel it and get the money back.', 'europarcel-com'), array('status' => 409));
+            return new WP_Error('europarcelcomwc_no_number', __('The courier still gives no number. Try again a little later, or cancel it and get the money back.', 'europarcel-com'), array('status' => 409));
         }
         return $shipment;
     }
@@ -440,11 +441,12 @@ class EuroParcelComWC_Awb {
         self::write_awb_meta($order);
 
         if ($shipment['awb'] === '') {
-            /* translators: 1: courier name, 2: price */
-            $note = sprintf(__('eAWB: %1$s was paid (%2$s), but the courier did not give the AWB number yet. The eAWB team follows it, do not make another one.', 'europarcel-com'), $shipment['carrier_name'], self::ron($shipment['price']));
+            // The notes hold no prices: they are read by colleagues who do not see them on the screens either
+            /* translators: %s: courier name */
+            $note = sprintf(__('eAWB: %s was paid, but the courier did not give the AWB number yet. The eAWB team follows it, do not make another one.', 'europarcel-com'), $shipment['carrier_name']);
         } elseif ($source === 'shop') {
-            /* translators: 1: AWB number, 2: courier name, 3: price */
-            $note = sprintf(__('eAWB: AWB %1$s made with %2$s, %3$s from the eAWB wallet.', 'europarcel-com'), $shipment['awb'], $shipment['carrier_name'], self::ron($shipment['price']));
+            /* translators: 1: AWB number, 2: courier name */
+            $note = sprintf(__('eAWB: AWB %1$s made with %2$s.', 'europarcel-com'), $shipment['awb'], $shipment['carrier_name']);
         } else {
             /* translators: 1: AWB number, 2: courier name */
             $note = sprintf(__('eAWB: AWB %1$s (%2$s), made on eawb.ro, was linked to this order.', 'europarcel-com'), $shipment['awb'], $shipment['carrier_name']);
@@ -680,6 +682,27 @@ class EuroParcelComWC_Awb {
         if (!EuroParcelComWC_Settings::is_same_site()) {
             return new WP_Error('europarcelcomwc_other_site', __('This looks like a copy of your shop, so AWBs are turned off here. Confirm the new address in the eAWB settings.', 'europarcel-com'), array('status' => 403));
         }
+        // Pressed twice, the answers would come in any order and contradict each other
+        $lock = 'europarcelcomwc_lock_cancel_' . $shipment['id'];
+        if (!self::lock($lock)) {
+            return new WP_Error('europarcelcomwc_busy', __('The cancellation of this AWB is being asked for right now.', 'europarcel-com'), array('status' => 409));
+        }
+        try {
+            $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
+            return $shipment['step'] === EuroParcelComWC_Status::CANCELLED ? array('shipment' => $shipment, 'result' => 'cancelled') : self::cancel_locked($shipment);
+        } finally {
+            delete_option($lock);
+        }
+    }
+
+    /**
+     * Ask for the cancellation, with the shipment locked
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment
+     * @return   array|WP_Error    See cancel()
+     */
+    private static function cancel_locked($shipment) {
         $response = EuroParcelComWC_Api::delete('orders/' . $shipment['eawb_order_id']);
         EuroParcelComWC_Account::forget_balance();
         if (is_wp_error($response)) {
@@ -705,8 +728,8 @@ class EuroParcelComWC_Awb {
         $is_first = $shipment['step'] !== EuroParcelComWC_Status::CANCEL_ASKED && EuroParcelComWC_Shipments::move($shipment, array('step' => EuroParcelComWC_Status::CANCEL_ASKED));
         $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
         if ($order && $is_first) {
-            /* translators: %s: AWB number */
-            $order->add_order_note(sprintf(__('eAWB: the cancellation of the AWB %s was asked for. The courier has not confirmed it and the money is not back yet.', 'europarcel-com'), $shipment['awb']), 0, true);
+            /* translators: %s: AWB number, or the courier name when there is no number */
+            $order->add_order_note(sprintf(__('eAWB: the cancellation of the AWB %s was asked for. The courier has not confirmed it and the money is not back yet.', 'europarcel-com'), $shipment['awb'] !== '' ? $shipment['awb'] : $shipment['carrier_name']), 0, true);
         }
         return array('shipment' => $shipment, 'result' => 'asked');
     }
@@ -737,8 +760,12 @@ class EuroParcelComWC_Awb {
         $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
         if ($order) {
             self::write_awb_meta($order);
-            /* translators: 1: AWB number, 2: price */
-            $order->add_order_note(sprintf(__('eAWB: the AWB %1$s was cancelled, %2$s are back in the eAWB wallet.', 'europarcel-com'), $shipment['awb'], self::ron($shipment['price'])), 0, is_user_logged_in());
+            $note = $shipment['awb'] === ''
+                /* translators: %s: courier name */
+                ? __('eAWB: the parcel paid to %s without an AWB number was cancelled. The money is back in the eAWB wallet.', 'europarcel-com')
+                /* translators: %s: AWB number */
+                : __('eAWB: the AWB %s was cancelled. The money is back in the eAWB wallet.', 'europarcel-com');
+            $order->add_order_note(sprintf($note, $shipment['awb'] !== '' ? $shipment['awb'] : $shipment['carrier_name']), 0, is_user_logged_in());
         }
         /**
          * Fires after an AWB was cancelled.
@@ -937,6 +964,20 @@ class EuroParcelComWC_Awb {
     }
 
     /**
+     * Whether the AWB of an order is being made right now, by another tab, by a colleague or by the shop itself
+     *
+     * @since    2.0.0
+     * @param    int    $order_id    Order id
+     * @return   bool
+     */
+    public static function is_making($order_id) {
+        global $wpdb;
+        // Written past the options API, so it is read in the same way
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        return (bool) $wpdb->get_var($wpdb->prepare("SELECT 1 FROM {$wpdb->options} WHERE option_name = %s AND option_value >= %d", 'europarcelcomwc_lock_' . (int) $order_id, time() - self::LOCK_SECONDS));
+    }
+
+    /**
      * Forget the request of an order
      *
      * @since    2.0.0
@@ -1022,7 +1063,7 @@ class EuroParcelComWC_Awb {
         // phpcs:disable WordPress.DB.DirectDatabaseQuery -- the options API cannot insert only when missing, which is what makes this a lock.
         $taken = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, time()));
         if (!$taken) {
-            $taken = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value < %d", time(), $name, time() - 300));
+            $taken = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value < %d", time(), $name, time() - self::LOCK_SECONDS));
         }
         // phpcs:enable WordPress.DB.DirectDatabaseQuery
         wp_cache_delete($name, 'options');

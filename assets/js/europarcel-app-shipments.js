@@ -228,9 +228,9 @@
 						'p',
 						{ className: 'ea-month__sum' },
 						/* translators: 1: paid by customers, 2: paid by the shop */
-						sprintf( __( 'The customers paid %1$s for delivery, the AWBs cost %2$s.', 'europarcel-com' ), money( buyers ), money( cost ) ),
+						sprintf( __( 'The customers pay %1$s for delivery, the AWBs cost %2$s.', 'europarcel-com' ), money( buyers ), money( cost ) ),
 						' ',
-						h( 'b', null, left >= 0 ? /* translators: %s: amount */ sprintf( __( '%s stay with you.', 'europarcel-com' ), money( left ) ) : /* translators: %s: amount */ sprintf( __( 'You paid the difference of %s.', 'europarcel-com' ), money( -left ) ) )
+						h( 'b', null, left >= 0 ? /* translators: %s: amount */ sprintf( __( '%s stay with you.', 'europarcel-com' ), money( left ) ) : /* translators: %s: amount */ sprintf( __( 'You pay the difference of %s.', 'europarcel-com' ), money( -left ) ) )
 					),
 				compared > 0 && h( 'p', { className: 'ea-sub' }, compared < parcels ? /* translators: 1: parcels with known prices, 2: all parcels */ sprintf( __( 'Counted for %1$d of %2$d parcels. Weight corrections and returns are not included.', 'europarcel-com' ), compared, parcels ) : __( 'Weight corrections and returns are not included.', 'europarcel-com' ) ),
 				carriers.length > 0 &&

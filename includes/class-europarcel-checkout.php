@@ -45,6 +45,8 @@ class EuroParcelComWC_Checkout {
         add_filter('woocommerce_cart_shipping_method_full_label', array('EuroParcelComWC_Shipping_Method', 'full_label'), 10, 2);
         add_filter('woocommerce_shipping_chosen_method', array('EuroParcelComWC_Lockers', 'keep_way'), 10, 3);
         add_filter('woocommerce_cart_shipping_packages', array('EuroParcelComWC_Live_Price', 'mark_packages'));
+        add_filter('option_woocommerce_checkout_phone_field', array(__CLASS__, 'phone_field'));
+        add_filter('default_option_woocommerce_checkout_phone_field', array(__CLASS__, 'phone_field'));
 
         foreach (array('europarcelcomwc_update_locker_shipping' => 'ajax_choose', 'europarcelcomwc_keep_locker' => 'ajax_keep', 'europarcelcomwc_lockers' => 'ajax_lockers') as $action => $method) {
             add_action('wp_ajax_' . $action, array($this, $method));
@@ -122,12 +124,27 @@ class EuroParcelComWC_Checkout {
         if (has_block('woocommerce/checkout')) {
             return;
         }
-        wp_enqueue_script('europarcel-checkout', plugins_url('assets/js/europarcel-checkout.js', $plugin), array('jquery', 'europarcel-lockers'), EUROPARCELCOM_WC_VERSION, true);
+        wp_enqueue_script('europarcel-checkout', plugins_url('assets/js/europarcel-checkout.js', $plugin), array('jquery', 'europarcel-lockers', 'wp-i18n'), EUROPARCELCOM_WC_VERSION, true);
         // The courier charges for payment at delivery, so the price changes with the payment method
         wp_localize_script('europarcel-checkout', 'europarcelCheckoutData', array(
             'codGateways' => array_values((array) EuroParcelComWC_Settings::get('cod_gateways')),
             'livePrice' => EuroParcelComWC_Lockers::has_live_price(),
         ));
+        wp_set_script_translations('europarcel-checkout', 'europarcel-com', EUROPARCELCOM_WC_ROOT_PATH . '/languages');
+    }
+
+    /**
+     * No courier takes a parcel without the phone of the customer, so an optional phone becomes a required one
+     *
+     * Only in shops that make their AWBs here: the others keep the checkout they had. The settings of WooCommerce show what the owner saved.
+     *
+     * @since    2.0.0
+     * @param    mixed    $visibility    required, optional or hidden
+     * @return   mixed
+     */
+    public static function phone_field($visibility) {
+        $is_shop = !is_admin() || wp_doing_ajax();
+        return $visibility === 'optional' && $is_shop && EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Settings::get('phone_required') ? 'required' : $visibility;
     }
 
     /**

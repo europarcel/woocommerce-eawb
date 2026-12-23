@@ -128,7 +128,10 @@ class EuroParcelComWC_Rest {
         if (!$changes && !$request->get_param('listed') && !EuroParcelComWC_Shipments::for_order($order->get_id()) && EuroParcelComWC_Awb::discover(array($order))) {
             $order = wc_get_order($order->get_id());
         }
-        $view = self::order_view($order, $changes, $request->get_param('quotes') !== false);
+        // Its price is paid at this moment by somebody else, so nobody has to see it now
+        $is_making = EuroParcelComWC_Awb::is_making($order->get_id());
+        $view = self::order_view($order, $changes, !$is_making && $request->get_param('quotes') !== false);
+        $view['making'] = $is_making;
         $view['account'] = self::account_view();
         return $view;
     }
@@ -148,6 +151,10 @@ class EuroParcelComWC_Rest {
         $view = EuroParcelComWC_Views::order($order, $changes, $with_quotes);
         if (!EuroParcelComWC_Access::can_ship()) {
             $view['quotes'] = null;
+            // Why an AWB was not made can be the price or the wallet
+            if ($view['queue'] && $view['queue']['state'] === 'failed') {
+                $view['queue'] = null;
+            }
             if ($view['quotes_error'] && empty($view['quotes_error']['fields'])) {
                 $view['quotes_error'] = null;
             }
@@ -549,7 +556,7 @@ class EuroParcelComWC_Rest {
     }
 
     /**
-     * Orders that wait for an AWB, without prices, newest first
+     * Orders that wait for an AWB, without prices, oldest first
      *
      * @since    2.0.0
      * @param    WP_REST_Request    $request    ids (only these orders, when the user came from the orders list)
@@ -560,12 +567,18 @@ class EuroParcelComWC_Rest {
         $statuses = (array) EuroParcelComWC_Settings::get('ready_statuses');
         $all = $chosen;
         if (!$chosen && $statuses) {
-            $all = wc_get_orders(array('type' => 'shop_order', 'limit' => -1, 'return' => 'ids', 'status' => $statuses, 'date_created' => '>' . (time() - self::READY_DAYS * DAY_IN_SECONDS), 'orderby' => 'date', 'order' => 'DESC'));
+            $find = function ($dates, $direction) use ($statuses) {
+                return wc_get_orders(array('type' => 'shop_order', 'limit' => -1, 'return' => 'ids', 'status' => $statuses, 'date_created' => $dates, 'orderby' => 'date', 'order' => $direction));
+            };
+            $first = time() - self::READY_DAYS * DAY_IN_SECONDS;
+            $since = max($first, (int) get_option(EuroParcelComWC_Settings::SINCE_OPTION, 0));
+            // Those that wait for the longest come first. Orders from before AWBs were made here may have left already, so they do not take the place of the others.
+            $all = array_merge($find('>=' . $since, 'ASC'), $since > $first ? $find($first . '...' . ($since - 1), 'DESC') : array());
         }
         // Those that have an AWB are left out first, so a shop that never closes its orders still sees the ones that wait
         $waiting = array_values(array_diff($all, EuroParcelComWC_Shipments::with_awb($all)));
         $have_awb = count($all) - count($waiting);
-        $rows = array();
+        $picked = array();
         $more = false;
         foreach (array_chunk($waiting, self::READY_LIMIT) as $part) {
             $orders = array_filter(self::orders_of($part), function ($order) use ($chosen) {
@@ -576,14 +589,18 @@ class EuroParcelComWC_Rest {
                 $have_awb += count($found);
                 $orders = array_diff_key($orders, $found);
             }
-            $more = count($rows) + count($orders) > self::READY_LIMIT;
-            foreach (array_slice($orders, 0, self::READY_LIMIT - count($rows)) as $order) {
-                $rows[] = EuroParcelComWC_Views::order($order, array(), false);
-            }
+            $more = count($picked) + count($orders) > self::READY_LIMIT;
+            $picked = array_merge($picked, array_slice($orders, 0, self::READY_LIMIT - count($picked)));
             if ($more) {
                 break;
             }
         }
+        usort($picked, function ($a, $b) {
+            return array($a->get_date_created(), $a->get_id()) <=> array($b->get_date_created(), $b->get_id());
+        });
+        $rows = array_map(function ($order) {
+            return self::order_view($order, array(), false);
+        }, $picked);
         if ($rows && EuroParcelComWC_Access::can_ship()) {
             // The page asks for several prices at once, and each of them needs the addresses of the account
             EuroParcelComWC_Account::addresses('shipping');
@@ -828,6 +845,7 @@ class EuroParcelComWC_Rest {
             'key_locked' => defined('EUROPARCELCOM_WC_API_KEY') && EUROPARCELCOM_WC_API_KEY,
             'same_site' => EuroParcelComWC_Settings::is_same_site(),
             'checkout' => EuroParcelComWC_Lockers::checkout_state(),
+            'phone_hidden' => get_option('woocommerce_checkout_phone_field') === 'hidden',
             'zones_url' => admin_url('admin.php?page=wc-settings&tab=shipping'),
             'emails_url' => admin_url('admin.php?page=wc-settings&tab=email'),
         );

@@ -344,8 +344,8 @@ class EuroParcelComWC_Lockers {
             $view['locker'] = array(
                 'id' => (string) $locker['locker_id'],
                 'carrier' => (int) $locker['carrier_id'],
-                'name' => $locker['locker_name'],
-                'address' => implode(', ', array_filter(array($locker['locker_address'], $locker['locker_locality']), 'strlen')),
+                'name' => self::readable($locker['locker_name'], (int) $locker['carrier_id']),
+                'address' => self::readable(implode(', ', array_filter(array($locker['locker_address'], $locker['locker_locality']), 'strlen'))),
                 'logo' => $logo ? $logo['url'] : '',
                 'network' => $carriers[(int) $locker['carrier_id']]['locker'],
                 // Remembered from another order, not chosen now
@@ -417,6 +417,35 @@ class EuroParcelComWC_Lockers {
      */
     private static function is_mobile($phone) {
         return (bool) preg_match('/^(?:(?:\+|00)400?|40|0)7\d{8}$/', preg_replace('/[^\d+]/', '', (string) $phone));
+    }
+
+    /**
+     * Name or address of a locker as people write it: some couriers write everything in capitals and leave out the name of their network
+     *
+     * What the order keeps does not change, because eAWB reads it from there. The checkout scripts have the same rule in named() of europarcel-lockers.js.
+     *
+     * @since    2.0.0
+     * @param    string    $text          Name or address
+     * @param    int       $carrier_id    Courier, for a name
+     * @return   string
+     */
+    public static function readable($text, $carrier_id = 0) {
+        $text = (string) $text;
+        if ($carrier_id) {
+            $carriers = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers();
+            $network = isset($carriers[(int) $carrier_id]) ? $carriers[(int) $carrier_id]['locker'] : '';
+            // "FANbox Aleea Borsec 4 CJ": the county is in the address
+            if (preg_match('/^(.{6,}) ([A-Z]{2})$/', $text, $match) && array_key_exists($match[2], (array) WC()->countries->get_states('RO'))) {
+                $text = $match[1];
+            }
+            if ($text === '' || $network === '' || stripos($text, strtok($network, ' ')) !== false) {
+                return $text;
+            }
+            $text = $network . ' ' . $text;
+        }
+        return (string) preg_replace_callback('/\p{Lu}{4,}/u', function ($word) {
+            return mb_substr($word[0], 0, 1) . mb_strtolower(mb_substr($word[0], 1));
+        }, $text);
     }
 
     /**

@@ -43,34 +43,76 @@ class EuroParcelComWC_Estimate {
         if (!self::is_workday($day)) {
             $day = self::after($day, 1);
         }
-        $from = self::after($day, max(1, (int) $settings['transit_min']));
-        $to = self::after($day, max(1, (int) $settings['transit_min'], (int) $settings['transit_max']));
+        list($from, $to) = self::road($day, $settings);
+        return array('from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'text' => self::text($from, $to));
+    }
+
+    /**
+     * Days between which a parcel arrives
+     *
+     * @since    2.0.0
+     * @param    DateTimeImmutable    $day         Day on which the courier takes it
+     * @param    array                $settings    Settings: transit_min, transit_max
+     * @return   DateTimeImmutable[]    First and last day
+     */
+    private static function road($day, $settings) {
+        $least = max(1, (int) $settings['transit_min']);
+        $days = array(self::after($day, $least), self::after($day, max($least, (int) $settings['transit_max'])));
         /**
-         * Filters the days between which an order placed now arrives.
+         * Filters the days between which a parcel arrives.
          *
          * @since 2.0.0
          * @param array $days     First and last day, as DateTimeImmutable.
          * @param array $settings Settings: prep_days, cutoff, transit_min, transit_max, works_saturday.
          */
-        list($from, $to) = apply_filters('europarcelcomwc_delivery_range', array($from, $to), $settings);
-        return array('from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'text' => self::text($from, $to));
+        return apply_filters('europarcelcomwc_delivery_range', $days, $settings);
     }
 
     /**
-     * The days the customer saw when they ordered, while they can still come true
+     * The days on which an order arrives, while they can still come true
+     *
+     * Until the courier takes the parcel, they are the days the customer saw when they ordered. After that they are
+     * counted from the day it left, which can be another one than planned.
      *
      * @since    2.0.0
      * @param    WC_Order    $order       Order that goes to an address in Romania
+     * @param    string      $taken_at    UTC moment when the courier took the parcel, empty when it did not
      * @param    bool        $is_moving   The parcel is on its way since at least one day, so it can also arrive today
      * @return   string      Empty when the shop does not say the days or they have passed
      */
-    public static function promised($order, $is_moving = false) {
+    public static function promised($order, $taken_at = '', $is_moving = false) {
         if (!EuroParcelComWC_Settings::get('buyer_estimate') || !$order->get_date_created()) {
             return '';
         }
-        $days = self::range($order->get_date_created()->getTimestamp());
-        $today = wp_date('Y-m-d');
-        return $days['to'] > $today || ($is_moving && $days['to'] === $today) ? $days['text'] : '';
+        $settings = EuroParcelComWC_Settings::all();
+        $today = (new DateTimeImmutable('now', wp_timezone()))->setTime(12, 0);
+        if ($taken_at !== '') {
+            list($from, $to) = self::road((new DateTimeImmutable($taken_at, new DateTimeZone('UTC')))->setTimezone(wp_timezone())->setTime(12, 0), $settings);
+            $least = $is_moving ? $today : $today->modify('+1 day');
+        } else {
+            $days = self::range(self::starts_at($order));
+            $from = new DateTimeImmutable($days['from'] . ' 12:00:00', wp_timezone());
+            $to = new DateTimeImmutable($days['to'] . ' 12:00:00', wp_timezone());
+            // It leaves today at the soonest
+            $least = self::road($today, $settings)[0];
+        }
+        // The days that have passed are not said
+        $from = max($from, $least);
+        return $from <= $to ? self::text($from, $to) : '';
+    }
+
+    /**
+     * Moment from which the days of an order are counted: the payment, when the shop waited for it
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   int         Timestamp
+     */
+    private static function starts_at($order) {
+        $created = $order->get_date_created()->getTimestamp();
+        // An order paid at delivery gets this date when it is completed
+        $paid = EuroParcelComWC_Draft::is_cod($order) ? null : $order->get_date_paid();
+        return $paid ? max($created, $paid->getTimestamp()) : $created;
     }
 
     /**

@@ -143,6 +143,7 @@ The map shows data of the [OpenStreetMap contributors](https://www.openstreetmap
 * New: the page "Where is my parcel?" and one e-mail when the parcel leaves
 * New: when the address moves to another county, the customer is asked if the chosen locker stays
 * Changed: the locker map is no longer a page of maps.europarcel.com, it is part of the plugin, with images from OpenStreetMap
+* Changed: if you make the AWBs in WooCommerce, the phone is required at checkout, because no courier takes a parcel without it. You can turn this off in the settings
 * Changed: a coupon with free delivery keeps both home delivery and locker delivery, at 0
 * Changed: customers from other countries no longer see locker delivery, lockers are only in Romania
 * Changed: a delivery price of 0 is kept as 0

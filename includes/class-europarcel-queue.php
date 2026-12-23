@@ -73,11 +73,6 @@ class EuroParcelComWC_Queue {
         if (!$queued || $queued['state'] !== 'waiting') {
             return null;
         }
-        if ($order->has_status(EuroParcelComWC_Awb::CLOSED)) {
-            $result = new WP_Error('europarcelcomwc_order_closed', __('The order was cancelled meanwhile, so its AWB was not made.', 'europarcel-com'), array('status' => 409));
-            self::fail($order, $result->get_error_message());
-            return $result;
-        }
         $result = EuroParcelComWC_Awb::create($order, array('offer' => $queued['offer'], 'expected_price' => $queued['price'], 'user_id' => $queued['user_id'], 'queued' => true));
         // Somebody else is making this AWB right now: when they do, the order leaves the line, and when they do not, it is tried here
         $is_busy = is_wp_error($result) && $result->get_error_code() === 'europarcelcomwc_busy';
@@ -220,7 +215,7 @@ class EuroParcelComWC_Queue {
     }
 
     /**
-     * An order reached a status: plan its AWB when the owner turned this on
+     * An order reached a status: forget why its AWB was not made before, and plan the AWB when the owner turned this on
      *
      * @since    2.0.0
      * @param    int       $order_id    Order id
@@ -228,6 +223,11 @@ class EuroParcelComWC_Queue {
      * @param    string    $to          New status
      */
     public static function on_status($order_id, $from, $to) {
+        $order = wc_get_order($order_id);
+        $queued = $order ? self::state($order) : null;
+        if ($queued && $queued['state'] === 'failed') {
+            self::clear($order);
+        }
         if (!EuroParcelComWC_Settings::is_full() || !EuroParcelComWC_Settings::get('auto_create') || !in_array($to, (array) EuroParcelComWC_Settings::get('ready_statuses'), true)) {
             return;
         }
@@ -284,8 +284,8 @@ class EuroParcelComWC_Queue {
         $offer = EuroParcelComWC_Quotes::find($quotes, $quotes['recommended']);
         $limit = (float) EuroParcelComWC_Settings::get('auto_max_price');
         if ($offer && $limit > 0 && $offer['price'] > $limit) {
-            /* translators: 1: price, 2: limit */
-            return new WP_Error('europarcelcomwc_over_limit', sprintf(__('The price is %1$s, over your limit of %2$s.', 'europarcel-com'), EuroParcelComWC_Awb::ron($offer['price']), EuroParcelComWC_Awb::ron($limit)));
+            // Without the sums: the notes of the order are read by colleagues who do not see prices
+            return new WP_Error('europarcelcomwc_over_limit', __('The price is over the limit from the eAWB settings.', 'europarcel-com'));
         }
         return EuroParcelComWC_Awb::create($order, array('offer' => $offer ? $offer['key'] : '', 'expected_price' => $offer ? $offer['price'] : null, 'queued' => true));
     }

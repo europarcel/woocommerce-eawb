@@ -39,7 +39,7 @@ class EuroParcelComWC_Settings {
     const MODE_FULL = 'full';
 
     /** Settings that say nothing about how AWBs are made and paid */
-    const FREE = array('mode', 'delete_data', 'customer_tracking', 'buyer_product', 'buyer_free', 'buyer_estimate', 'buyer_near', 'buyer_open', 'accent', 'prep_days', 'cutoff', 'transit_min', 'transit_max', 'works_saturday', 'contact_phone', 'contact_email');
+    const FREE = array('mode', 'delete_data', 'customer_tracking', 'buyer_product', 'buyer_free', 'buyer_estimate', 'buyer_near', 'buyer_open', 'phone_required', 'accent', 'prep_days', 'cutoff', 'transit_min', 'transit_max', 'works_saturday', 'contact_phone', 'contact_email');
 
     /**
      * Default settings
@@ -89,6 +89,8 @@ class EuroParcelComWC_Settings {
             'buyer_estimate' => false,
             'buyer_near' => false,
             'buyer_open' => false,
+            // The couriers need the phone, so it is asked for at checkout once the AWBs are made here
+            'phone_required' => true,
             'accent' => '',
             // When an order arrives: days to prepare it, the hour until it leaves the same day, days on the road
             'prep_days' => 1,
@@ -321,6 +323,7 @@ class EuroParcelComWC_Settings {
                 case 'buyer_estimate':
                 case 'buyer_near':
                 case 'buyer_open':
+                case 'phone_required':
                 case 'works_saturday':
                     $clean[$key] = rest_sanitize_boolean($value);
                     break;

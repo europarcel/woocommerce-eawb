@@ -178,7 +178,7 @@ class EuroParcelComWC_Views {
             'service_id' => $shipment['service_id'],
             'handover' => $shipment['service_id'] >= 3 ? 'locker' : 'door',
             'to_locker' => $shipment['to_locker'],
-            'locker' => $shipment['locker'],
+            'locker' => $shipment['locker'] === '' ? '' : implode(', ', array_filter(EuroParcelComWC_Parcel::locker_parts($shipment['locker'], $shipment['carrier_id']), 'strlen')),
             'price' => $can_ship ? $shipment['price'] : null,
             'buyer_paid' => $can_ship ? $shipment['buyer_paid'] : null,
             'made_by' => $shipment['source'] === 'shop' ? self::person($shipment['created_by']) : '',

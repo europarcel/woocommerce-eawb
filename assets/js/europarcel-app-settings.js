@@ -9,7 +9,7 @@
 	const ui = window.europarcelUi;
 	const { app, h, Fragment, useState, useEffect, useRef, request, money, toNumber, useReturn } = ui;
 	const { Icon, Shield, Cube, Logo, Btn, Act, Message, Loading, NewTab, Segments, Choice, Tick, Switch, Pick, Text, NumberField, LockerField, Confirm, State } = ui;
-	const { __, sprintf } = wp.i18n;
+	const { __, _n, sprintf } = wp.i18n;
 
 	/** A group of settings with its name. */
 	function Fold( { title, help, children } ) {
@@ -36,14 +36,29 @@
 			event.preventDefault();
 			setBusy( true );
 			setError( null );
-			request( 'POST', 'connect', { key } ).then( onDone, ( refused ) => {
+			request( 'POST', 'connect', { key } ).then( ( next ) => {
+				if ( next.settings.mode === 'full' && ! app.isFull ) {
+					// The AWBs were made here before the key was taken out: the whole page comes back
+					window.location.assign( app.pageUrl );
+					return;
+				}
+				onDone( next );
+			}, ( refused ) => {
 				setBusy( false );
 				setError( refused );
 			} );
 		};
+		const place = useRef( null );
+		useEffect( () => {
+			if ( onClose ) {
+				// Opened by a button that is gone now
+				place.current.querySelector( 'input' ).focus();
+			}
+			// eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it appears.
+		}, [] );
 		return h(
 			'form',
-			{ className: 'ea-key', onSubmit: send },
+			{ className: 'ea-key', onSubmit: send, ref: place },
 			h( 'ol', null, h( 'li', null, __( 'Open your eAWB account, page Integrations.', 'europarcel-com' ), ' ', h( NewTab, { href: app.keyUrl }, __( 'Open eawb.ro', 'europarcel-com' ) ) ), h( 'li', null, __( 'Copy the API key.', 'europarcel-com' ) ), h( 'li', null, __( 'Paste it here.', 'europarcel-com' ) ) ),
 			h( Text, { label: __( 'API key', 'europarcel-com' ), value: key, onChange: setKey, autoComplete: 'off', spellCheck: false } ),
 			error && h( Message, { type: 'error' }, error.message ),
@@ -64,7 +79,17 @@
 		};
 		const disconnect = () => {
 			setBusy( true );
-			request( 'POST', 'disconnect' ).then( setData, setError ).then( () => {
+			request( 'POST', 'disconnect' ).then( ( next ) => {
+				if ( app.isFull ) {
+					// The other screens have nothing to show without the account
+					window.location.reload();
+					return;
+				}
+				setData( next );
+				setBusy( false );
+				setAsking( false );
+			}, ( refused ) => {
+				setError( refused );
 				setBusy( false );
 				setAsking( false );
 			} );
@@ -94,7 +119,7 @@
 			? h(
 					Confirm,
 					{ title: __( 'Make AWBs in WooCommerce too?', 'europarcel-com' ), yes: __( 'Turn on', 'europarcel-com' ), busy, onYes, onNo },
-					h( 'ul', { className: 'ea-names' }, h( 'li', null, __( 'Administrators see the button. You can add other roles in the settings.', 'europarcel-com' ) ), h( 'li', null, __( 'Money is taken from the eAWB wallet only when you press the button.', 'europarcel-com' ) ), h( 'li', null, __( 'You can still make AWBs on eawb.ro, but make each AWB in one place only.', 'europarcel-com' ) ) )
+					h( 'ul', { className: 'ea-names' }, h( 'li', null, __( 'Administrators see the button. You can add other roles in the settings.', 'europarcel-com' ) ), h( 'li', null, __( 'Money is taken from the eAWB wallet only when you press the button.', 'europarcel-com' ) ), h( 'li', null, __( 'You can still make AWBs on eawb.ro, but make each AWB in one place only.', 'europarcel-com' ) ), h( 'li', null, __( 'The phone becomes a required field at checkout, because no courier takes a parcel without it. You can change this in the settings.', 'europarcel-com' ) ) )
 			  )
 			: h(
 					Confirm,
@@ -109,7 +134,7 @@
 		const [ asking, setAsking ] = useState( '' );
 		return h(
 			Fold,
-			{ title: __( 'Where you make the AWBs', 'europarcel-com' ), help: __( 'The checkout and your prices stay the same with both choices.', 'europarcel-com' ) },
+			{ title: __( 'Where you make the AWBs', 'europarcel-com' ), help: __( 'The delivery methods and your prices stay the same with both choices.', 'europarcel-com' ) },
 			h( Choice, {
 				label: __( 'Where you make the AWBs', 'europarcel-com' ),
 				hideLabel: true,
@@ -280,18 +305,26 @@
 	}
 
 	/** What helps the customer decide, before the order. */
-	function Shop( { data, now, set } ) {
-		const days = ( name, label ) => h( NumberField, { label, unit: __( 'days', 'europarcel-com' ), value: now[ name ], onChange: ( value ) => set( { [ name ]: Math.round( value ) } ) } );
+	function Shop( { data, now, set, full } ) {
+		const days = ( name, label ) => h( NumberField, { label, unit: _n( 'day', 'days', Number( now[ name ] ) || 0, 'europarcel-com' ), value: now[ name ], onChange: ( value ) => set( { [ name ]: Math.round( value ) } ) } );
 		return h(
 			Fragment,
 			null,
-			h( Fold, { title: __( 'Delivery at checkout', 'europarcel-com' ) }, h( Checkout, { data } ) ),
+			h(
+				Fold,
+				{ title: __( 'Delivery at checkout', 'europarcel-com' ) },
+				h( Checkout, { data } ),
+				full &&
+					( data.phone_hidden
+						? h( Message, { type: 'warning', title: __( 'Your checkout does not ask for the phone', 'europarcel-com' ) }, __( 'No courier takes a parcel without the phone of the customer. Turn the field on in the checkout settings of WooCommerce.', 'europarcel-com' ) )
+						: h( Switch, { label: __( 'The phone is required at checkout', 'europarcel-com' ), help: __( 'No courier takes a parcel without it. Turned off, you may have to ask the customer for it after the order.', 'europarcel-com' ), checked: now.phone_required, onChange: ( phone_required ) => set( { phone_required } ) } ) )
+			),
 			h(
 				Fold,
 				{ title: __( 'What makes the customer order', 'europarcel-com' ), help: __( 'Everything is off until you turn it on. The preview shows it before you save.', 'europarcel-com' ) },
 				h( Switch, { label: __( 'Delivery on the product page', 'europarcel-com' ), help: __( 'How the product arrives and what the delivery costs, under the button that adds it to the cart.', 'europarcel-com' ), checked: now.buyer_product, onChange: ( buyer_product ) => set( { buyer_product } ) } ),
 				h( Switch, { label: __( 'How much is left until free delivery', 'europarcel-com' ), help: __( 'In the cart and at checkout, when the cart is close to the limit of the shipping zone.', 'europarcel-com' ), checked: now.buyer_free, onChange: ( buyer_free ) => set( { buyer_free } ) } ),
-				h( Switch, { label: __( 'Lockers in the checkout', 'europarcel-com' ), help: __( 'The closest lockers are listed there, with one already chosen. The customer can change it.', 'europarcel-com' ), checked: now.buyer_near, onChange: ( buyer_near ) => set( { buyer_near } ) } ),
+				h( Switch, { label: __( 'Lockers in the checkout', 'europarcel-com' ), help: __( 'The closest lockers are listed there, and the customer picks one without opening the map.', 'europarcel-com' ), checked: now.buyer_near, onChange: ( buyer_near ) => set( { buyer_near } ) } ),
 				h( Switch, { label: __( 'Opening the parcel in front of the courier', 'europarcel-com' ), help: __( 'Shown only for delivery to an address. The option is turned on at your AWBs too. Some couriers charge for it.', 'europarcel-com' ), checked: now.buyer_open, onChange: ( on ) => set( on ? { buyer_open: true, open_package: true } : { buyer_open: false } ) } ),
 				h(
 					Switch,
@@ -335,7 +368,7 @@
 					value: now.shop_writes ? 'shop' : 'eawb',
 					onChange: ( value ) => set( { shop_writes: value === 'shop' } ),
 					options: [
-						{ value: 'shop', label: __( 'My shop', 'europarcel-com' ), help: __( 'When the parcel leaves, when the courier is on the way and when it waits in the locker. eAWB then stops its own e-mail for the AWBs made here.', 'europarcel-com' ) },
+						{ value: 'shop', label: __( 'My shop', 'europarcel-com' ), help: __( 'One e-mail with the look of your shop, when the courier takes the parcel. eAWB then stops its own e-mail for the AWBs made here.', 'europarcel-com' ) },
 						{ value: 'eawb', label: __( 'eAWB', 'europarcel-com' ), help: data.account.eawb_emails_recipient === false ? __( 'This e-mail is turned off in your eAWB account, so the customer gets none.', 'europarcel-com' ) : __( 'One e-mail with the tracking, sent by eAWB when the courier takes the parcel.', 'europarcel-com' ) },
 					],
 				} ),

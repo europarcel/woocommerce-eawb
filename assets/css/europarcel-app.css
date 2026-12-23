@@ -844,7 +844,12 @@ html.ea-still {
 .ea-field--search .components-combobox-control__suggestions-container {
 	border-color: var(--edge);
 	border-radius: 8px;
-	font-family: inherit;
+	background: #fff;
+	font: inherit;
+}
+
+.ea-field--search .components-base-control {
+	font: inherit;
 }
 
 .ea-fields {
@@ -871,6 +876,25 @@ html.ea-still {
 	align-items: center;
 	gap: 12px;
 	min-height: 44px;
+}
+
+/* What an order is, in parts: the point stands only between two parts of the same line */
+.ea-parts {
+	display: flex;
+	flex-wrap: wrap;
+	margin-left: -14px;
+	clip-path: inset(0 0 0 14px);
+}
+
+.ea-parts > span {
+	position: relative;
+	padding-left: 14px;
+}
+
+.ea-parts > span::before {
+	content: "·";
+	position: absolute;
+	left: 5px;
 }
 
 .eawb .ea-tick input,
@@ -1226,7 +1250,8 @@ html.ea-still {
 	min-width: 0;
 }
 
-.ea-dialog__head h2 {
+:is(#poststuff, .eawb) .ea-dialog__head h2 {
+	padding: 0;
 	font-size: 21px;
 	font-weight: 600;
 	line-height: 1.25;
@@ -1467,7 +1492,7 @@ html.ea-still {
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 14px;
-	max-width: 560px;
+	max-width: min(560px, 100% - 150px);
 }
 
 .ea-hero h2 {
@@ -3657,8 +3682,10 @@ html.ea-still {
 
 	.ea-ship__awb b,
 	.ea-ship__awb small {
-		display: inline;
+		display: inline-block;
+		max-width: 100%;
 		margin-right: 6px;
+		vertical-align: bottom;
 	}
 }
 
@@ -4196,6 +4223,35 @@ html.ea-still {
 
 	.ea-panel__in {
 		padding: 20px 16px;
+	}
+}
+
+@media (max-width:782px) {
+	.eawb .ea-courier select {
+		inset: -12px -8px;
+		width: calc(100% + 16px);
+		height: calc(100% + 24px);
+	}
+}
+
+@media (max-width:389px) {
+	.ea-top__logo img {
+		width: 36px;
+		margin-left: -3px;
+		object-fit: cover;
+		object-position: left;
+	}
+}
+
+@media (max-width:339px) {
+	.ea-wallet .ea-act {
+		display: none;
+	}
+
+	.ea-solve li > .ea-btn,
+	.ea-out li > .ea-btn {
+		grid-column: 2;
+		justify-self: start;
 	}
 }
 

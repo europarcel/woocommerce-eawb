@@ -523,29 +523,32 @@ class EuroParcelComWC_Buyer {
      * @param    WC_Order    $order    Order
      */
     public static function order_days($order) {
-        // An order that waits for its payment does not leave yet, so nobody knows its days
-        if (!is_order_received_page() || !$order instanceof WC_Order || !$order->get_date_created() || $order->has_status(array('pending', 'on-hold', 'failed', 'cancelled', 'refunded'))) {
+        if (!is_order_received_page() || !$order instanceof WC_Order || $order->has_status(array('pending', 'failed', 'cancelled', 'refunded'))) {
             return;
         }
+        // The days are counted from the payment, so an order that waits for it has none yet
+        $is_waiting = $order->has_status('on-hold') && !$order->get_date_paid();
         $country = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
         $lines = array_filter($order->get_items('shipping'), function ($item) {
             return $item->get_method_id() === EuroParcelComWC_Lockers::METHOD;
         });
         $line = reset($lines);
-        $days = EuroParcelComWC_Estimate::range($order->get_date_created()->getTimestamp());
-        if (!$line || !in_array($country, array('', 'RO'), true) || $days['to'] < wp_date('Y-m-d')) {
+        $days = $is_waiting ? '' : EuroParcelComWC_Estimate::promised($order);
+        if (!$line || !in_array($country, array('', 'RO'), true) || (!$is_waiting && $days === '')) {
             return;
         }
         if (EuroParcelComWC_Settings::get('customer_tracking') && EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Customer_Tracking::shipments($order)) {
             return;
         }
         $is_locker = (int) $line->get_meta('service_id') === 2;
-        $place = $is_locker ? implode(', ', array_filter(array_map(function ($key) use ($line) {
-            return (string) $line->get_meta($key);
-        }, array('_europarcel_locker_name', '_europarcel_locker_address', '_europarcel_locker_locality')), 'strlen')) : __('To your address', 'europarcel-com');
+        $place = $is_locker ? implode(', ', array_filter(array(
+            EuroParcelComWC_Lockers::readable($line->get_meta('_europarcel_locker_name'), (int) $line->get_meta('carrier_id')),
+            EuroParcelComWC_Lockers::readable($line->get_meta('_europarcel_locker_address')),
+            EuroParcelComWC_Lockers::readable($line->get_meta('_europarcel_locker_locality')),
+        ), 'strlen')) : __('To your address', 'europarcel-com');
         self::style();
         echo '<div class="eawb-b eawb-b--order"><div class="eawb-box eawb-way"><span class="eawb-way__i">' . EuroParcelComWC_Icons::svg($is_locker ? 'package-check' : 'house', 22) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG of the plugin
-            . '<span class="eawb-way__t"><b>' . esc_html(EuroParcelComWC_Estimate::arrives($days['text'])) . '</b><small>' . esc_html($place) . '</small></span></div></div>';
+            . '<span class="eawb-way__t"><b>' . esc_html($is_waiting ? __('Your parcel leaves after we receive the payment', 'europarcel-com') : EuroParcelComWC_Estimate::arrives($days)) . '</b><small>' . esc_html($is_waiting ? EuroParcelComWC_Parcel::usually() : $place) . '</small></span></div></div>';
     }
 
     /**

@@ -285,7 +285,7 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
             /* translators: %s: courier name */
             'code' => $locker !== '' && in_array($this->about(), array('shipped', 'early'), true) ? sprintf(__('The code that opens the locker comes from %s, not from us.', 'europarcel-com'), $shipment['carrier_name']) : '',
             'steps' => $parcel['steps'],
-            'locker' => $locker === '' ? null : EuroParcelComWC_Parcel::locker_parts($locker),
+            'locker' => $locker === '' ? null : EuroParcelComWC_Parcel::locker_parts($locker, $shipment['carrier_id']),
             'map_url' => $locker === '' ? '' : EuroParcelComWC_Parcel::map_url($locker),
             'courier' => $shipment['carrier_name'],
             'awb' => $shipment['awb'],
@@ -319,7 +319,7 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
         $country = $this->object->get_shipping_country() ? $this->object->get_shipping_country() : $this->object->get_billing_country();
         /* translators: %s: courier name */
         $taken = sprintf(__('%s took your parcel from us.', 'europarcel-com'), $shipment['carrier_name']);
-        return $this->shipment === null || in_array($country, array('', 'RO'), true) ? $taken . ' ' . EuroParcelComWC_Parcel::arrival($this->object) : $taken;
+        return $this->shipment === null || in_array($country, array('', 'RO'), true) ? $taken . ' ' . EuroParcelComWC_Parcel::arrival($this->object, $this->shipment) : $taken;
     }
 
     /**

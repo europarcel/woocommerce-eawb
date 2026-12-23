@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T10:05:08+00:00\n"
+"POT-Creation-Date: 2026-12-23T11:12:36+00:00\n"
 "Project-Id-Version: eAWB for WooCommerce 2.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woocommerce-eawb\n"
 "X-Domain: europarcel-com\n"
@@ -33,7 +33,7 @@ msgstr ""
 #: europarcel-com.php:22
 #: includes/class-europarcel-shipping.php:42
 #: includes/class-europarcel-shipping.php:96
-#: assets/js/europarcel-app-settings.js:339
+#: assets/js/europarcel-app-settings.js:372
 msgid "eAWB"
 msgstr ""
 
@@ -51,8 +51,8 @@ msgid "Video tutorial"
 msgstr ""
 
 #: includes/class-europarcel-access.php:60
-#: includes/class-europarcel-awb.php:69
-#: includes/class-europarcel-rest.php:669
+#: includes/class-europarcel-awb.php:71
+#: includes/class-europarcel-rest.php:686
 msgid "Making AWBs in WooCommerce is turned off in the eAWB settings."
 msgstr ""
 
@@ -81,14 +81,14 @@ msgid "Loading..."
 msgstr ""
 
 #: includes/class-europarcel-admin.php:159
-#: assets/js/europarcel-app-page.js:1288
-#: assets/js/europarcel-app-settings.js:524
-#: assets/js/europarcel-app-settings.js:597
+#: assets/js/europarcel-app-page.js:1320
+#: assets/js/europarcel-app-settings.js:557
+#: assets/js/europarcel-app-settings.js:630
 msgid "Settings"
 msgstr ""
 
 #: includes/class-europarcel-admin.php:177
-msgid "The eAWB plugin is up to date. You make your AWBs on eawb.ro, as until now, and nothing changes at checkout. If you want, you can also make them in WooCommerce."
+msgid "The eAWB plugin is up to date. You make your AWBs on eawb.ro, as until now, and the delivery methods and prices at checkout stay the same. If you want, you can also make the AWBs in WooCommerce."
 msgstr ""
 
 #: includes/class-europarcel-admin.php:179
@@ -114,43 +114,43 @@ msgstr ""
 #: includes/class-europarcel-admin.php:212
 #: includes/class-europarcel-admin.php:223
 #: includes/class-europarcel-admin.php:241
-#: includes/class-europarcel-admin.php:354
+#: includes/class-europarcel-admin.php:364
 msgid "eAWB shipping"
 msgstr ""
 
 #. translators: %d: number of other AWBs
-#: includes/class-europarcel-admin.php:388
+#: includes/class-europarcel-admin.php:398
 #, php-format
 msgid "+%d"
 msgstr ""
 
-#: includes/class-europarcel-admin.php:391
+#: includes/class-europarcel-admin.php:401
 msgid "Checking"
 msgstr ""
 
-#: includes/class-europarcel-admin.php:395
-#: assets/js/europarcel-app-order.js:1211
+#: includes/class-europarcel-admin.php:405
+#: assets/js/europarcel-app-order.js:1273
 msgid "Make the AWB"
 msgstr ""
 
-#: includes/class-europarcel-admin.php:396
-#: assets/js/europarcel-app-page.js:1197
+#: includes/class-europarcel-admin.php:406
+#: assets/js/europarcel-app-page.js:1229
 msgid "No AWB"
 msgstr ""
 
-#: includes/class-europarcel-admin.php:450
+#: includes/class-europarcel-admin.php:460
 msgid "eAWB: make AWBs"
 msgstr ""
 
-#: includes/class-europarcel-admin.php:452
+#: includes/class-europarcel-admin.php:462
 msgid "eAWB: print labels"
 msgstr ""
 
-#: includes/class-europarcel-admin.php:495
+#: includes/class-europarcel-admin.php:505
 msgid "You are not allowed to print labels."
 msgstr ""
 
-#: includes/class-europarcel-admin.php:501
+#: includes/class-europarcel-admin.php:511
 msgid "eAWB labels"
 msgstr ""
 
@@ -181,7 +181,7 @@ msgid "Cash on delivery needs the IBAN where eAWB sends your money. Add it in yo
 msgstr ""
 
 #: includes/class-europarcel-api-errors.php:98
-#: includes/class-europarcel-awb.php:144
+#: includes/class-europarcel-awb.php:145
 msgid "This country needs a customs declaration: fill in the customs code and the origin of each product."
 msgstr ""
 
@@ -342,193 +342,199 @@ msgstr ""
 msgid "eAWB has a temporary problem. Please try again in a few minutes."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:72
-#: includes/class-europarcel-awb.php:344
-#: includes/class-europarcel-awb.php:681
+#: includes/class-europarcel-awb.php:74
+#: includes/class-europarcel-awb.php:345
+#: includes/class-europarcel-awb.php:683
 msgid "This looks like a copy of your shop, so AWBs are turned off here. Confirm the new address in the eAWB settings."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:76
+#: includes/class-europarcel-awb.php:78
 msgid "The AWB of this order is being made right now."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:84
-#: includes/class-europarcel-awb.php:427
+#: includes/class-europarcel-awb.php:86
+#: includes/class-europarcel-awb.php:428
 #: includes/class-europarcel-rest.php:99
-#: includes/class-europarcel-rest.php:409
+#: includes/class-europarcel-rest.php:416
 msgid "The order does not exist any more."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:108
+#: includes/class-europarcel-awb.php:110
 msgid "The order is paid, but the courier did not give the AWB number yet. Do not make another one."
 msgstr ""
 
 #. translators: %s: AWB number
-#: includes/class-europarcel-awb.php:111
+#: includes/class-europarcel-awb.php:113
 #, php-format
 msgid "The order already has the AWB %s."
 msgstr ""
 
 #. translators: %s: status of the order
-#: includes/class-europarcel-awb.php:120
+#: includes/class-europarcel-awb.php:122
 #, php-format
 msgid "The order has the status \"%s\", so its AWB was not made. Change the status first if it still has to leave."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:135
+#: includes/class-europarcel-awb.php:137
 msgid "No courier takes this parcel with these options any more. Choose another offer."
 msgstr ""
 
-#. translators: %s: price
-#: includes/class-europarcel-awb.php:139
-#, php-format
-msgid "The price is now %s. Check it and press again."
+#: includes/class-europarcel-awb.php:140
+msgid "The price went up meanwhile, so nothing was paid. Check the new price and press again."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:225
+#: includes/class-europarcel-awb.php:226
 msgid "eAWB: the AWB was asked for, but the answer did not come. We check if it was made, do not make another one."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:323
+#: includes/class-europarcel-awb.php:324
 msgid "The order was already sent from eawb.ro, but the courier did not give the AWB number yet. Nothing was paid now. You see it here from now on."
 msgstr ""
 
 #. translators: %s: AWB number
-#: includes/class-europarcel-awb.php:326
+#: includes/class-europarcel-awb.php:327
 #, php-format
 msgid "The order already had the AWB %s, made on eawb.ro. Nothing was paid now. You see it here from now on."
 msgstr ""
 
 #. translators: %s: AWB number or eAWB order number
-#: includes/class-europarcel-awb.php:332
+#: includes/class-europarcel-awb.php:333
 #, php-format
 msgid "On eawb.ro this order already has the AWB %s. Nothing was paid now. Cancel it there or link it here."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:350
+#: includes/class-europarcel-awb.php:351
 msgid "The eAWB team already follows this order. The number appears here by itself."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:359
-msgid "The courier still gives no number. You can try again in 30 minutes, or cancel it and get the money back."
+#: includes/class-europarcel-awb.php:360
+msgid "The courier still gives no number. Try again a little later, or cancel it and get the money back."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:421
+#: includes/class-europarcel-awb.php:422
 msgid "This AWB is already on an order."
 msgstr ""
 
 #. translators: 1: AWB number, 2: eAWB order number
-#: includes/class-europarcel-awb.php:432
+#: includes/class-europarcel-awb.php:433
 #, php-format
 msgid "eAWB: the AWB %1$s was made (eAWB order %2$d), but it could not be saved in the shop. Do not make another one."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:433
+#: includes/class-europarcel-awb.php:434
 msgid "The AWB was made, but the shop could not save it. Its number is in the order notes."
 msgstr ""
 
-#. translators: 1: courier name, 2: price
-#: includes/class-europarcel-awb.php:444
+#. translators: %s: courier name
+#: includes/class-europarcel-awb.php:446
 #, php-format
-msgid "eAWB: %1$s was paid (%2$s), but the courier did not give the AWB number yet. The eAWB team follows it, do not make another one."
-msgstr ""
-
-#. translators: 1: AWB number, 2: courier name, 3: price
-#: includes/class-europarcel-awb.php:447
-#, php-format
-msgid "eAWB: AWB %1$s made with %2$s, %3$s from the eAWB wallet."
+msgid "eAWB: %s was paid, but the courier did not give the AWB number yet. The eAWB team follows it, do not make another one."
 msgstr ""
 
 #. translators: 1: AWB number, 2: courier name
-#: includes/class-europarcel-awb.php:450
+#: includes/class-europarcel-awb.php:449
+#, php-format
+msgid "eAWB: AWB %1$s made with %2$s."
+msgstr ""
+
+#. translators: 1: AWB number, 2: courier name
+#: includes/class-europarcel-awb.php:452
 #, php-format
 msgid "eAWB: AWB %1$s (%2$s), made on eawb.ro, was linked to this order."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:466
+#: includes/class-europarcel-awb.php:468
 msgid "eAWB: AWB made."
 msgstr ""
 
 #. translators: %d: eAWB order number
-#: includes/class-europarcel-awb.php:512
+#: includes/class-europarcel-awb.php:514
 #, php-format
 msgid "The AWB was not made (eAWB order %d). If the wallet was charged for it, write to the eAWB team with this number."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:528
+#: includes/class-europarcel-awb.php:530
 msgid "Checked, the AWB was not made. You can try again."
 msgstr ""
 
 #. translators: 1: AWB number, 2: courier name
-#: includes/class-europarcel-awb.php:588
+#: includes/class-europarcel-awb.php:590
 #, php-format
 msgid "eAWB did make the AWB %1$s with %2$s at the first try. Nothing else was paid. Cancel it if you want another one."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:665
+#: includes/class-europarcel-awb.php:667
 msgid "eAWB: marked by hand as not made. A new AWB can be made."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:695
+#: includes/class-europarcel-awb.php:688
+msgid "The cancellation of this AWB is being asked for right now."
+msgstr ""
+
+#: includes/class-europarcel-awb.php:718
 msgid "It cannot be cancelled any more: 96 hours have passed or the courier already works on it. Nothing was asked for."
 msgstr ""
 
-#. translators: %s: AWB number
-#: includes/class-europarcel-awb.php:709
+#. translators: %s: AWB number, or the courier name when there is no number
+#: includes/class-europarcel-awb.php:732
 #, php-format
 msgid "eAWB: the cancellation of the AWB %s was asked for. The courier has not confirmed it and the money is not back yet."
 msgstr ""
 
 #. translators: %s: name of a colleague
-#: includes/class-europarcel-awb.php:732
+#: includes/class-europarcel-awb.php:755
 #, php-format
 msgid "Cancelled by %s"
 msgstr ""
 
-#: includes/class-europarcel-awb.php:732
+#: includes/class-europarcel-awb.php:755
 #: includes/class-europarcel-status.php:106
 msgid "Cancelled"
 msgstr ""
 
-#. translators: 1: AWB number, 2: price
-#: includes/class-europarcel-awb.php:741
+#: includes/class-europarcel-awb.php:765
 #, php-format
-msgid "eAWB: the AWB %1$s was cancelled, %2$s are back in the eAWB wallet."
+msgid "eAWB: the parcel paid to %s without an AWB number was cancelled. The money is back in the eAWB wallet."
+msgstr ""
+
+#: includes/class-europarcel-awb.php:767
+#, php-format
+msgid "eAWB: the AWB %s was cancelled. The money is back in the eAWB wallet."
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-awb.php:836
+#: includes/class-europarcel-awb.php:863
 #, php-format
 msgid "This AWB is already on the order %s."
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-awb.php:849
+#: includes/class-europarcel-awb.php:876
 #, php-format
 msgid "This AWB was made for the order %s."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:859
+#: includes/class-europarcel-awb.php:886
 msgid "This AWB is not in your eAWB account. Check the number."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:894
-#: includes/class-europarcel-rest.php:546
+#: includes/class-europarcel-awb.php:921
+#: includes/class-europarcel-rest.php:553
 msgid "None of the chosen orders has a label to print."
 msgstr ""
 
 #. translators: %s: amount in Romanian lei
-#: includes/class-europarcel-awb.php:996
+#: includes/class-europarcel-awb.php:1037
 #: assets/js/europarcel-app.js:56
 #, js-format,php-format
 msgid "%s lei"
 msgstr ""
 
-#: includes/class-europarcel-awb.php:1008
+#: includes/class-europarcel-awb.php:1049
 msgid "Several AWBs made on eawb.ro in the same minute fit this order. Look there and link the right one by its number."
 msgstr ""
 
-#: includes/class-europarcel-awb.php:1009
+#: includes/class-europarcel-awb.php:1050
 msgid "We do not know yet if the AWB was made. We are checking, do not make another one."
 msgstr ""
 
@@ -570,67 +576,71 @@ msgid "In a locker: %s."
 msgstr ""
 
 #: includes/class-europarcel-buyer.php:511
-#: includes/class-europarcel-buyer.php:654
+#: includes/class-europarcel-buyer.php:657
 #: includes/class-europarcel-lockers.php:376
 msgid "Free"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:545
+#: includes/class-europarcel-buyer.php:548
 #: templates/emails/europarcel-parcel.php:52
 #: templates/emails/plain/europarcel-parcel.php:32
 msgid "To your address"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:647
+#: includes/class-europarcel-buyer.php:551
+msgid "Your parcel leaves after we receive the payment"
+msgstr ""
+
+#: includes/class-europarcel-buyer.php:650
 msgid "At home"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:647
+#: includes/class-europarcel-buyer.php:650
 msgid "In a locker"
 msgstr ""
 
 #. translators: 1: "At home" or "In a locker", 2: days, like "Monday 28 - Tuesday 29 Dec"
-#: includes/class-europarcel-buyer.php:651
+#: includes/class-europarcel-buyer.php:654
 #, php-format
 msgctxt "way of delivery and its days"
 msgid "%1$s, %2$s"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:662
+#: includes/class-europarcel-buyer.php:665
 msgid "You can pay when you receive it"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:665
+#: includes/class-europarcel-buyer.php:668
 msgid "At home you can open the parcel in front of the courier"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:743
+#: includes/class-europarcel-buyer.php:746
 #: includes/class-europarcel-shipping.php:163
 #: includes/class-europarcel-shipping.php:266
 #: assets/js/europarcel-lockers.js:225
 msgid "Home delivery"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:743
+#: includes/class-europarcel-buyer.php:746
 #: includes/class-europarcel-shipping.php:175
 msgid "Locker delivery"
 msgstr ""
 
-#: includes/class-europarcel-buyer.php:765
+#: includes/class-europarcel-buyer.php:768
 #: assets/js/europarcel-lockers.js:205
 msgid "Where do you pick it up?"
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:236
+#: includes/class-europarcel-checkout.php:253
 msgid "This locker is not available. Choose another one."
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:246
+#: includes/class-europarcel-checkout.php:263
 msgid "This page was open for too long. Reload it and try again."
 msgstr ""
 
-#: includes/class-europarcel-checkout.php:308
-#: includes/class-europarcel-lockers.php:456
+#: includes/class-europarcel-checkout.php:325
+#: includes/class-europarcel-lockers.php:485
 #: assets/js/europarcel-lockers.js:268
 #: assets/js/europarcel-lockers.js:520
 msgid "The list of lockers did not load."
@@ -687,7 +697,7 @@ msgid "Order %1$s was placed on %2$s."
 msgstr ""
 
 #: includes/class-europarcel-customer-tracking.php:234
-#: assets/js/europarcel-app-order.js:695
+#: assets/js/europarcel-app-order.js:702
 msgid "Track"
 msgstr ""
 
@@ -828,25 +838,25 @@ msgstr ""
 #: templates/emails/plain/europarcel-parcel.php:29
 #: templates/order/europarcel-tracking-page.php:54
 #: assets/js/europarcel-app-order.js:327
-#: assets/js/europarcel-app-order.js:1276
+#: assets/js/europarcel-app-order.js:1354
 #, js-format,php-format
 msgid "Order %s"
 msgstr ""
 
 #. translators: %s: days, like "Monday 28 - Tuesday 29 Dec"
-#: includes/class-europarcel-estimate.php:85
+#: includes/class-europarcel-estimate.php:127
 #, php-format
 msgid "Arrives %s"
 msgstr ""
 
 #. translators: day without the month in an interval, see https://www.php.net/date
-#: includes/class-europarcel-estimate.php:122
+#: includes/class-europarcel-estimate.php:164
 msgctxt "day of delivery"
 msgid "l j"
 msgstr ""
 
 #. translators: day with the month, see https://www.php.net/date
-#: includes/class-europarcel-estimate.php:124
+#: includes/class-europarcel-estimate.php:166
 msgctxt "day of delivery"
 msgid "l j M"
 msgstr ""
@@ -868,7 +878,7 @@ msgstr ""
 msgid "Write your mobile phone number: the code that opens the locker comes there."
 msgstr ""
 
-#: includes/class-europarcel-lockers.php:529
+#: includes/class-europarcel-lockers.php:558
 msgid "open day and night"
 msgstr ""
 
@@ -912,29 +922,29 @@ msgstr ""
 msgid "Last news: %s"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:154
+#: includes/class-europarcel-parcel.php:155
 #: includes/class-europarcel-views.php:373
 #: assets/js/europarcel-app.js:105
 msgid "today"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:155
+#: includes/class-europarcel-parcel.php:156
 msgid "yesterday"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:157
+#: includes/class-europarcel-parcel.php:158
 msgctxt "day of a parcel"
 msgid "j M"
 msgstr ""
 
 #. translators: %s: moment, place and text of the last news
-#: includes/class-europarcel-parcel.php:246
+#: includes/class-europarcel-parcel.php:247
 #, php-format
 msgid "Last news: %s."
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-parcel.php:248
+#: includes/class-europarcel-parcel.php:249
 #: includes/class-europarcel-tracking-page.php:476
 #: includes/class-europarcel-tracking-page.php:569
 #, php-format
@@ -942,282 +952,282 @@ msgid "Hello! I have a question about order %s."
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-parcel.php:250
+#: includes/class-europarcel-parcel.php:251
 #, php-format
 msgid "Hello! I still want the parcel of order %s."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:251
+#: includes/class-europarcel-parcel.php:252
 #: includes/class-europarcel-tracking-page.php:472
 msgid "Write to the shop"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:260
+#: includes/class-europarcel-parcel.php:261
 msgid "The courier cannot find the address"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:260
+#: includes/class-europarcel-parcel.php:261
 msgid "Send us the right address, so the parcel does not come back."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:262
+#: includes/class-europarcel-parcel.php:263
 msgid "Send the right address"
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-parcel.php:264
+#: includes/class-europarcel-parcel.php:265
 #, php-format
 msgid "Hello! The right address for order %s is:"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:270
+#: includes/class-europarcel-parcel.php:271
 msgid "The courier could not deliver the parcel"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:270
+#: includes/class-europarcel-parcel.php:271
 msgid "The courier did not find you"
 msgstr ""
 
 #. translators: %s: day in the middle of a sentence, like "today" or "23 Dec"
-#: includes/class-europarcel-parcel.php:272
+#: includes/class-europarcel-parcel.php:273
 #, php-format
 msgid "They tried %s."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:275
+#: includes/class-europarcel-parcel.php:276
 #, php-format
 msgid "Call %s and choose another day, otherwise the parcel may go back."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:276
+#: includes/class-europarcel-parcel.php:277
 msgid "Write to us and choose another day, otherwise the parcel may go back."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:279
-#: includes/class-europarcel-parcel.php:286
-#: includes/class-europarcel-parcel.php:321
+#: includes/class-europarcel-parcel.php:280
+#: includes/class-europarcel-parcel.php:287
+#: includes/class-europarcel-parcel.php:326
 msgid "The parcel is going back to the shop"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:279
+#: includes/class-europarcel-parcel.php:280
 msgid "The courier wrote that it was refused. Is that wrong? Write to us."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:279
-#: includes/class-europarcel-parcel.php:281
-#: includes/class-europarcel-parcel.php:286
-#: includes/class-europarcel-parcel.php:321
+#: includes/class-europarcel-parcel.php:280
+#: includes/class-europarcel-parcel.php:282
+#: includes/class-europarcel-parcel.php:287
+#: includes/class-europarcel-parcel.php:326
 msgid "I still want it"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:281
+#: includes/class-europarcel-parcel.php:282
 msgid "The time in the locker has passed"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:281
+#: includes/class-europarcel-parcel.php:282
 msgid "The parcel may go back to the shop."
 msgstr ""
 
 #. translators: %s: courier name
-#: includes/class-europarcel-parcel.php:284
+#: includes/class-europarcel-parcel.php:285
 msgid "There is a problem with the locker"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:284
+#: includes/class-europarcel-parcel.php:285
 #, php-format
 msgid "Ask %s where the parcel is before you go there."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:294
+#: includes/class-europarcel-parcel.php:296
 #: includes/class-europarcel-status.php:145
 #: includes/emails/class-europarcel-email-parcel.php:135
 msgid "We are preparing your parcel"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:294
+#: includes/class-europarcel-parcel.php:298
 msgid "You get an e-mail when it leaves."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:296
+#: includes/class-europarcel-parcel.php:301
 msgid "I want another address"
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-parcel.php:298
+#: includes/class-europarcel-parcel.php:303
 #, php-format
 msgid "Hello! I want another address for order %s. The new one is:"
 msgstr ""
 
 #. translators: %s: courier name
-#: includes/class-europarcel-parcel.php:303
+#: includes/class-europarcel-parcel.php:308
 msgid "Your parcel is going to the locker"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:303
+#: includes/class-europarcel-parcel.php:308
 #, php-format
 msgid "When it gets there, %s sends you the code that opens the locker."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:303
-#: includes/class-europarcel-parcel.php:309
+#: includes/class-europarcel-parcel.php:308
+#: includes/class-europarcel-parcel.php:314
 msgid "Show me the locker"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:305
+#: includes/class-europarcel-parcel.php:310
 #: includes/class-europarcel-status.php:149
 #: includes/emails/class-europarcel-email-parcel.php:137
 msgid "The courier is on the way to you"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:305
+#: includes/class-europarcel-parcel.php:310
 msgid "We do not have an exact hour. Keep your phone close."
 msgstr ""
 
 #. translators: %s: courier name
-#: includes/class-europarcel-parcel.php:309
+#: includes/class-europarcel-parcel.php:314
 #: includes/class-europarcel-status.php:151
 #: includes/emails/class-europarcel-email-parcel.php:138
 msgid "Your parcel is waiting in the locker"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:309
+#: includes/class-europarcel-parcel.php:314
 #, php-format
 msgid "The code comes from %s, by SMS and e-mail. Their message also says until when it waits."
 msgstr ""
 
 #. translators: %s: courier name
-#: includes/class-europarcel-parcel.php:312
+#: includes/class-europarcel-parcel.php:317
 msgid "Your parcel is waiting at the courier"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:312
+#: includes/class-europarcel-parcel.php:317
 #, php-format
 msgid "The place and the hours are in the message from %s."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:314
+#: includes/class-europarcel-parcel.php:319
 #: includes/class-europarcel-status.php:155
 msgid "Your parcel was delivered"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:316
+#: includes/class-europarcel-parcel.php:321
 msgid "Something is not right"
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-parcel.php:318
+#: includes/class-europarcel-parcel.php:323
 #, php-format
 msgid "Hello! Something is not right with order %s:"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:323
+#: includes/class-europarcel-parcel.php:328
 msgid "The courier can no longer deliver this parcel"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:323
+#: includes/class-europarcel-parcel.php:328
 msgid "Write to us and we find a solution together."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:325
+#: includes/class-europarcel-parcel.php:330
 msgid "The courier has no more news about this parcel"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:325
+#: includes/class-europarcel-parcel.php:330
 #: includes/class-europarcel-tracking-page.php:482
 msgid "If it is not with you, write to us."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:327
+#: includes/class-europarcel-parcel.php:332
 #: includes/class-europarcel-status.php:153
 msgid "The courier could not deliver your parcel yet"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:327
-#: includes/class-europarcel-parcel.php:331
+#: includes/class-europarcel-parcel.php:332
+#: includes/class-europarcel-parcel.php:336
 msgid "We can ask the courier for you."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:331
+#: includes/class-europarcel-parcel.php:336
 msgid "Your parcel is late"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:335
+#: includes/class-europarcel-parcel.php:340
 #: includes/class-europarcel-status.php:147
 msgid "The courier has your parcel"
 msgstr ""
 
 #. translators: %s: last three digits
-#: includes/class-europarcel-parcel.php:338
+#: includes/class-europarcel-parcel.php:343
 #, php-format
 msgid "They have your phone number that ends in %s."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:339
-#: includes/class-europarcel-parcel.php:347
+#: includes/class-europarcel-parcel.php:344
+#: includes/class-europarcel-parcel.php:352
 msgid "Send the tracking link"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:341
+#: includes/class-europarcel-parcel.php:346
 msgid "That is not my number"
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-europarcel-parcel.php:343
+#: includes/class-europarcel-parcel.php:348
 #, php-format
 msgid "Hello! The phone number of order %s is wrong. The right one is:"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:347
+#: includes/class-europarcel-parcel.php:352
 #: includes/class-europarcel-status.php:162
 #: includes/emails/class-europarcel-email-parcel.php:136
 msgid "Your parcel is on its way"
 msgstr ""
 
 #. translators: %s: courier or shop name
-#: includes/class-europarcel-parcel.php:377
+#: includes/class-europarcel-parcel.php:382
 #, php-format
 msgid "Call %s"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:403
+#: includes/class-europarcel-parcel.php:409
 #, php-format
 msgid "It usually arrives in %d working day."
 msgid_plural "It usually arrives in %d working days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-europarcel-parcel.php:405
+#: includes/class-europarcel-parcel.php:411
 #, php-format
 msgid "It usually arrives in %1$d to %2$d working days."
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:446
+#: includes/class-europarcel-parcel.php:452
 msgid "Being prepared"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:446
+#: includes/class-europarcel-parcel.php:452
 msgid "Prepared"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:447
+#: includes/class-europarcel-parcel.php:453
 msgid "At the courier"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:448
+#: includes/class-europarcel-parcel.php:454
 #: assets/js/europarcel-app-shipments.js:89
 msgid "In the locker"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:448
+#: includes/class-europarcel-parcel.php:454
 #: includes/class-europarcel-status.php:97
 msgid "Out for delivery"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:449
+#: includes/class-europarcel-parcel.php:455
 msgid "Picked up"
 msgstr ""
 
-#: includes/class-europarcel-parcel.php:449
+#: includes/class-europarcel-parcel.php:455
 msgid "Received"
 msgstr ""
 
@@ -1248,7 +1258,7 @@ msgid "Locker chosen last"
 msgstr ""
 
 #: includes/class-europarcel-privacy.php:141
-#: assets/js/europarcel-app-order.js:552
+#: assets/js/europarcel-app-order.js:559
 msgid "AWB number"
 msgstr ""
 
@@ -1281,15 +1291,11 @@ msgstr ""
 msgid "What the product is, in English, like \"women cotton t-shirt\". Empty means the product name."
 msgstr ""
 
-#: includes/class-europarcel-queue.php:77
-msgid "The order was cancelled meanwhile, so its AWB was not made."
-msgstr ""
-
-#: includes/class-europarcel-queue.php:157
+#: includes/class-europarcel-queue.php:152
 msgid "The eAWB plugin was turned off meanwhile, so the AWB was not made."
 msgstr ""
 
-#: includes/class-europarcel-queue.php:177
+#: includes/class-europarcel-queue.php:172
 msgid "AWBs in WooCommerce were turned off meanwhile, so the AWB was not made."
 msgstr ""
 
@@ -1299,10 +1305,8 @@ msgstr ""
 msgid "eAWB: the AWB was not made by itself. %s"
 msgstr ""
 
-#. translators: 1: price, 2: limit
 #: includes/class-europarcel-queue.php:288
-#, php-format
-msgid "The price is %1$s, over your limit of %2$s."
+msgid "The price is over the limit from the eAWB settings."
 msgstr ""
 
 #: includes/class-europarcel-quotes.php:46
@@ -1313,29 +1317,29 @@ msgstr ""
 msgid "The AWB is not in the shop any more."
 msgstr ""
 
-#: includes/class-europarcel-rest.php:175
+#: includes/class-europarcel-rest.php:182
 msgid "You can correct the address. For the rest, ask a colleague who can make AWBs."
 msgstr ""
 
-#: includes/class-europarcel-rest.php:252
+#: includes/class-europarcel-rest.php:259
 msgid "The price that was shown is missing, so nothing was paid. Reload the page and try again."
 msgstr ""
 
-#: includes/class-europarcel-rest.php:265
+#: includes/class-europarcel-rest.php:272
 msgid "The order was deleted meanwhile. If its AWB was made, you find it in the list of shipments."
 msgstr ""
 
-#: includes/class-europarcel-rest.php:426
+#: includes/class-europarcel-rest.php:433
 msgid "Only an AWB made on eawb.ro can be taken off the order. Cancel this one instead."
 msgstr ""
 
 #. translators: %s: AWB number
-#: includes/class-europarcel-rest.php:436
+#: includes/class-europarcel-rest.php:443
 #, php-format
 msgid "eAWB: the AWB %s was taken off this order."
 msgstr ""
 
-#: includes/class-europarcel-rest.php:875
+#: includes/class-europarcel-rest.php:893
 msgid "Paste the API key first."
 msgstr ""
 
@@ -1348,20 +1352,20 @@ msgid "None of these parcels is in the shop any more."
 msgstr ""
 
 #: includes/class-europarcel-sheets.php:60
-#: assets/js/europarcel-app-page.js:1034
+#: assets/js/europarcel-app-page.js:1066
 #: assets/js/europarcel-app-shipments.js:177
 msgid "List of products"
 msgstr ""
 
 #: includes/class-europarcel-sheets.php:62
-#: assets/js/europarcel-app-page.js:655
-#: assets/js/europarcel-app-page.js:1035
+#: assets/js/europarcel-app-page.js:682
+#: assets/js/europarcel-app-page.js:1067
 #: assets/js/europarcel-app-shipments.js:177
 msgid "Handover list"
 msgstr ""
 
 #: includes/class-europarcel-sheets.php:113
-#: assets/js/europarcel-app-page.js:682
+#: assets/js/europarcel-app-page.js:709
 #: assets/js/europarcel-app-shipments.js:56
 #: assets/js/europarcel-app-shipments.js:115
 msgid "Print"
@@ -1378,7 +1382,7 @@ msgstr[1] ""
 #: includes/class-europarcel-sheets.php:138
 #: includes/class-europarcel-sheets.php:168
 #: includes/class-europarcel-sheets.php:222
-#: assets/js/europarcel-app-order.js:732
+#: assets/js/europarcel-app-order.js:739
 msgid "Order"
 msgstr ""
 
@@ -1394,9 +1398,9 @@ msgstr ""
 #: includes/class-europarcel-sheets.php:168
 #: assets/js/europarcel-app-order.js:200
 #: assets/js/europarcel-app-order.js:262
-#: assets/js/europarcel-app-order.js:733
-#: assets/js/europarcel-app-order.js:928
-#: assets/js/europarcel-app-order.js:929
+#: assets/js/europarcel-app-order.js:740
+#: assets/js/europarcel-app-order.js:964
+#: assets/js/europarcel-app-order.js:965
 msgid "Cash on delivery"
 msgstr ""
 
@@ -1414,10 +1418,10 @@ msgstr ""
 
 #: includes/class-europarcel-sheets.php:222
 #: templates/emails/europarcel-parcel.php:26
-#: assets/js/europarcel-app-order.js:413
-#: assets/js/europarcel-app-order.js:1250
-#: assets/js/europarcel-app-order.js:1255
-#: assets/js/europarcel-app-page.js:931
+#: assets/js/europarcel-app-order.js:420
+#: assets/js/europarcel-app-order.js:1312
+#: assets/js/europarcel-app-order.js:1317
+#: assets/js/europarcel-app-page.js:962
 #: assets/js/europarcel-app-shipments.js:240
 msgid "Courier"
 msgstr ""
@@ -1463,7 +1467,7 @@ msgid "Order amount from which the delivery is free. 0 means never."
 msgstr ""
 
 #: includes/class-europarcel-shipping.php:88
-#: assets/js/europarcel-app-settings.js:76
+#: assets/js/europarcel-app-settings.js:101
 msgid "eAWB account"
 msgstr ""
 
@@ -2097,7 +2101,7 @@ msgstr ""
 
 #: templates/order/europarcel-tracking-page.php:20
 #: templates/order/europarcel-tracking.php:17
-#: assets/js/europarcel-app-page.js:1150
+#: assets/js/europarcel-app-page.js:1182
 msgid "Done"
 msgstr ""
 
@@ -2161,8 +2165,8 @@ msgid "Copied"
 msgstr ""
 
 #: templates/order/europarcel-tracking-page.php:145
-#: assets/js/europarcel-app-order.js:706
-#: assets/js/europarcel-app-order.js:714
+#: assets/js/europarcel-app-order.js:713
+#: assets/js/europarcel-app-order.js:721
 #: assets/js/europarcel-app-shipments.js:30
 msgid "Copy the AWB"
 msgstr ""
@@ -2261,8 +2265,8 @@ msgstr ""
 
 #: assets/js/europarcel-app-order.js:161
 #: assets/js/europarcel-app-order.js:275
-#: assets/js/europarcel-app-order.js:585
-#: assets/js/europarcel-app-order.js:1051
+#: assets/js/europarcel-app-order.js:592
+#: assets/js/europarcel-app-order.js:1097
 msgid "E-mail"
 msgstr ""
 
@@ -2339,8 +2343,8 @@ msgid "Save"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:227
-#: assets/js/europarcel-app-order.js:689
-#: assets/js/europarcel-app-order.js:1051
+#: assets/js/europarcel-app-order.js:696
+#: assets/js/europarcel-app-order.js:1097
 msgid "Call the customer"
 msgstr ""
 
@@ -2363,7 +2367,7 @@ msgid "Insurance"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:264
-#: assets/js/europarcel-app-settings.js:456
+#: assets/js/europarcel-app-settings.js:489
 msgid "Customs"
 msgstr ""
 
@@ -2384,10 +2388,10 @@ msgid "Company (if any)"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:286
-#: assets/js/europarcel-app-order.js:514
-#: assets/js/europarcel-app-order.js:881
-#: assets/js/europarcel-app-order.js:1161
-#: assets/js/europarcel-app-settings.js:176
+#: assets/js/europarcel-app-order.js:521
+#: assets/js/europarcel-app-order.js:917
+#: assets/js/europarcel-app-order.js:1223
+#: assets/js/europarcel-app-settings.js:201
 msgid "Change"
 msgstr ""
 
@@ -2400,8 +2404,8 @@ msgid "Region"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:297
-#: assets/js/europarcel-app-order.js:906
-#: assets/js/europarcel-app-order.js:926
+#: assets/js/europarcel-app-order.js:942
+#: assets/js/europarcel-app-order.js:962
 msgid "Parcel"
 msgstr ""
 
@@ -2416,27 +2420,27 @@ msgid "Parcel %d"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:303
-#: assets/js/europarcel-app-settings.js:186
+#: assets/js/europarcel-app-settings.js:211
 msgid "Remove"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:307
-#: assets/js/europarcel-app-settings.js:384
+#: assets/js/europarcel-app-settings.js:417
 msgid "Weight"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:308
-#: assets/js/europarcel-app-settings.js:384
+#: assets/js/europarcel-app-settings.js:417
 msgid "Length"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:309
-#: assets/js/europarcel-app-settings.js:384
+#: assets/js/europarcel-app-settings.js:417
 msgid "Width"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:310
-#: assets/js/europarcel-app-settings.js:384
+#: assets/js/europarcel-app-settings.js:417
 msgid "Height"
 msgstr ""
 
@@ -2473,8 +2477,8 @@ msgid "Close without saving"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:352
-#: assets/js/europarcel-app-order.js:554
-#: assets/js/europarcel-app-settings.js:176
+#: assets/js/europarcel-app-order.js:561
+#: assets/js/europarcel-app-settings.js:201
 #: assets/js/europarcel-app-shipments.js:115
 #: assets/js/europarcel-app.js:603
 #: assets/js/europarcel-lockers.js:343
@@ -2498,7 +2502,7 @@ msgid "Made in"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:374
-#: assets/js/europarcel-app-settings.js:176
+#: assets/js/europarcel-app-settings.js:201
 msgid "Choose"
 msgstr ""
 
@@ -2521,454 +2525,464 @@ msgid "Cheapest"
 msgstr ""
 
 #. translators: %d: number of offers
-#: assets/js/europarcel-app-order.js:425
+#: assets/js/europarcel-app-order.js:432
 #, js-format
 msgid "See all %d offers"
 msgstr ""
 
 #. translators: %s: price
-#: assets/js/europarcel-app-order.js:438
+#: assets/js/europarcel-app-order.js:445
 #, js-format
 msgid "from %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:441
+#: assets/js/europarcel-app-order.js:448
 msgid "Do you take parcels to a locker? Choose which one"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:446
-#: assets/js/europarcel-app-order.js:448
+#: assets/js/europarcel-app-order.js:453
+#: assets/js/europarcel-app-order.js:455
 msgid "How does the parcel leave you?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:452
-#: assets/js/europarcel-app-settings.js:361
+#: assets/js/europarcel-app-order.js:459
+#: assets/js/europarcel-app-settings.js:394
 msgid "The courier comes to me"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:453
+#: assets/js/europarcel-app-order.js:460
 msgid "I take it to a locker"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:461
-#: assets/js/europarcel-app-settings.js:397
+#: assets/js/europarcel-app-order.js:468
+#: assets/js/europarcel-app-settings.js:430
 msgid "The customer may open the parcel before paying"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:462
-#: assets/js/europarcel-app-settings.js:398
+#: assets/js/europarcel-app-order.js:469
+#: assets/js/europarcel-app-settings.js:431
 msgid "SMS to the customer when the courier takes the parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:463
+#: assets/js/europarcel-app-order.js:470
 msgid "Extra insurance"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:464
+#: assets/js/europarcel-app-order.js:471
 msgid "Signed documents come back to you"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:488
-#: assets/js/europarcel-app-order.js:1259
+#: assets/js/europarcel-app-order.js:495
+#: assets/js/europarcel-app-order.js:1321
 msgid "Extra options"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:499
+#: assets/js/europarcel-app-order.js:506
 msgid "free"
 msgstr ""
 
 #. translators: %s: courier name
-#: assets/js/europarcel-app-order.js:504
+#: assets/js/europarcel-app-order.js:511
 #, js-format
 msgid "not with %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:506
+#: assets/js/europarcel-app-order.js:513
 msgid "no extra cost"
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:512
+#: assets/js/europarcel-app-order.js:519
 #, js-format
 msgid "for %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:513
+#: assets/js/europarcel-app-order.js:520
 msgid "Your shop promises it before the order."
 msgstr ""
 
 #. translators: 1: balance, 2: missing amount
-#: assets/js/europarcel-app-order.js:526
+#: assets/js/europarcel-app-order.js:533
 #, js-format
 msgid "You have %1$s in the wallet. You need %2$s more."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:526
+#: assets/js/europarcel-app-order.js:533
 msgid "Add money on eawb.ro"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:527
-msgid "You can add at least 25 lei. No money was taken."
-msgstr ""
-
-#: assets/js/europarcel-app-order.js:547
-msgid "AWB already made on eawb.ro"
-msgstr ""
-
-#: assets/js/europarcel-app-order.js:551
-msgid "Write its number. The order then shows the label and the tracking, and nothing is paid again."
+#: assets/js/europarcel-app-order.js:534
+msgid "The least you can add is 25 lei. No money was taken."
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:554
+msgid "AWB already made on eawb.ro"
+msgstr ""
+
+#: assets/js/europarcel-app-order.js:558
+msgid "Write its number. The order then shows the label and the tracking, and nothing is paid again."
+msgstr ""
+
+#: assets/js/europarcel-app-order.js:561
 msgid "Link the AWB"
 msgstr ""
 
 #. translators: 1: first name of the customer, 2: shop name, 3: locker name, 4: AWB number, 5: tracking address
-#: assets/js/europarcel-app-order.js:571
+#: assets/js/europarcel-app-order.js:578
 #, js-format
 msgid "Hello, %1$s! Your parcel from %2$s is waiting for you: %3$s. The AWB is %4$s. The code to open it comes by SMS from the courier. You can follow it here: %5$s"
 msgstr ""
 
 #. translators: 1: first name of the customer, 2: shop name, 3: not used, 4: AWB number, 5: tracking address
-#: assets/js/europarcel-app-order.js:573
+#: assets/js/europarcel-app-order.js:580
 #, js-format
 msgid "Hello, %1$s! The courier could not deliver your parcel from %2$s (AWB %4$s). When and where can it reach you? You can follow it here: %5$s"
 msgstr ""
 
 #. translators: 1: first name of the customer, 2: shop name, 3: not used, 4: AWB number, 5: tracking address
-#: assets/js/europarcel-app-order.js:575
+#: assets/js/europarcel-app-order.js:582
 #, js-format
 msgid "Hello, %1$s! This is about your parcel from %2$s, AWB %4$s. You can follow it here: %5$s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:577
+#: assets/js/europarcel-app-order.js:584
 msgid "at the locker"
 msgstr ""
 
 #. translators: %s: customer name
-#: assets/js/europarcel-app-order.js:581
+#: assets/js/europarcel-app-order.js:588
 #, js-format
 msgid "Write to %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:583
+#: assets/js/europarcel-app-order.js:590
 msgid "Message"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:584
+#: assets/js/europarcel-app-order.js:591
 msgid "It is sent from your phone or your mail, not by the shop."
 msgstr ""
 
 #. translators: %s: order number
-#: assets/js/europarcel-app-order.js:585
+#: assets/js/europarcel-app-order.js:592
 #, js-format
 msgid "Your order %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:592
+#: assets/js/europarcel-app-order.js:599
 msgid "AWB made on eawb.ro"
 msgstr ""
 
 #. translators: %s: name of a colleague
-#: assets/js/europarcel-app-order.js:592
+#: assets/js/europarcel-app-order.js:599
 #, js-format
 msgid "AWB asked for by %s"
 msgstr ""
 
 #. translators: %s: name of a colleague
-#: assets/js/europarcel-app-order.js:592
+#: assets/js/europarcel-app-order.js:599
 #, js-format
 msgid "AWB made by %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:592
+#: assets/js/europarcel-app-order.js:599
 msgid "AWB made"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:630
+#: assets/js/europarcel-app-order.js:637
 msgid "The answer about the cancellation did not come. This is how the AWB looks now."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:636
+#: assets/js/europarcel-app-order.js:643
 msgid "We do not know yet if it was cancelled. Press Update in a minute."
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:652
+#: assets/js/europarcel-app-order.js:659
 #, js-format
 msgid "Cancelled. %s are back in your eAWB wallet."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:652
+#: assets/js/europarcel-app-order.js:659
 msgid "Cancelled."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:663
+#: assets/js/europarcel-app-order.js:670
 msgid "Checked now: nothing new."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:677
+#: assets/js/europarcel-app-order.js:684
 msgid "Ask for the number again"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:680
-#: assets/js/europarcel-app-order.js:683
+#: assets/js/europarcel-app-order.js:687
+#: assets/js/europarcel-app-order.js:690
 msgid "Cancel it and get the money back"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:686
-#: assets/js/europarcel-app-order.js:707
+#: assets/js/europarcel-app-order.js:693
+#: assets/js/europarcel-app-order.js:714
 msgid "Print the label"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:692
-#: assets/js/europarcel-app-page.js:613
+#: assets/js/europarcel-app-order.js:699
+#: assets/js/europarcel-app-page.js:640
 #: assets/js/europarcel-app-shipments.js:62
 msgid "Write"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:692
-#: assets/js/europarcel-app-order.js:748
+#: assets/js/europarcel-app-order.js:699
+#: assets/js/europarcel-app-order.js:755
 msgid "Write to the customer"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:705
+#: assets/js/europarcel-app-order.js:712
 msgid "The AWB is ready"
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:715
+#: assets/js/europarcel-app-order.js:722
 #, js-format
 msgid "paid %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:717
+#: assets/js/europarcel-app-order.js:724
 msgid "The AWB is paid, but it has no number yet. Do not make another one: ask for the number again, or cancel it and get the money back."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:717
-msgid "The AWB is paid, but it has no number yet. Do not make another one: the number appears here by itself."
+#: assets/js/europarcel-app-order.js:724
+msgid "The AWB is paid, but it has no number yet. Do not make another one: the eAWB team asks the courier for the number, and it appears here."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:718
+#: assets/js/europarcel-app-order.js:725
 msgid "The cancellation was asked for. The money is not back yet. Do not give the parcel to the courier."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:719
+#: assets/js/europarcel-app-order.js:726
 msgid "The order was changed after this AWB was made. The label keeps the old data."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:722
+#: assets/js/europarcel-app-order.js:729
 msgid "What to do now"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:731
+#: assets/js/europarcel-app-order.js:738
 msgid "Customer"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:733
+#: assets/js/europarcel-app-order.js:740
 msgid "none"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:734
+#: assets/js/europarcel-app-order.js:741
 msgid "Delivery cost"
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:734
+#: assets/js/europarcel-app-order.js:741
+#, js-format
+msgid "the customer pays %s"
+msgstr ""
+
+#. translators: %s: amount
+#: assets/js/europarcel-app-order.js:741
 #, js-format
 msgid "the customer paid %s"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:735
+#: assets/js/europarcel-app-order.js:742
 msgid "Label opened"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:736
+#: assets/js/europarcel-app-order.js:743
 msgid "eAWB order"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:745
+#: assets/js/europarcel-app-order.js:752
 #: assets/js/europarcel-app-shipments.js:300
 msgid "Updating..."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:745
+#: assets/js/europarcel-app-order.js:752
 #: assets/js/europarcel-app-shipments.js:300
 msgid "Update"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:746
-#: assets/js/europarcel-app-settings.js:388
+#: assets/js/europarcel-app-order.js:753
+#: assets/js/europarcel-app-settings.js:421
 msgid "Label"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:747
+#: assets/js/europarcel-app-order.js:754
 msgid "E-mail with the tracking"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:749
+#: assets/js/europarcel-app-order.js:756
 msgid "This AWB is not for this order"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:750
+#: assets/js/europarcel-app-order.js:757
 msgid "Cancel the AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:752
+#: assets/js/europarcel-app-order.js:759
 msgid "Less"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:752
+#: assets/js/europarcel-app-order.js:759
 msgid "More: cancel, e-mail, history"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:752
+#: assets/js/europarcel-app-order.js:759
 msgid "More"
 msgstr ""
 
 #. translators: %s: AWB number
-#: assets/js/europarcel-app-order.js:759
+#: assets/js/europarcel-app-order.js:766
 #, js-format
 msgid "Take the AWB %s off this order?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:760
+#: assets/js/europarcel-app-order.js:767
 msgid "Take it off"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:766
+#: assets/js/europarcel-app-order.js:773
 msgid "The AWB is not cancelled: it stays valid on eawb.ro. The order can then get another AWB."
 msgstr ""
 
 #. translators: %s: AWB number
-#: assets/js/europarcel-app-order.js:773
+#: assets/js/europarcel-app-order.js:780
 #, js-format
 msgid "Cancel the AWB %s?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:773
+#: assets/js/europarcel-app-order.js:780
 msgid "Cancel the order without a number?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:774
+#: assets/js/europarcel-app-order.js:781
 msgid "Yes, cancel it"
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:781
+#: assets/js/europarcel-app-order.js:793
 #, js-format
-msgid "When the cancellation is approved, %s go back to your eAWB wallet. The label must not be used any more."
+msgid "When the cancellation is approved, %s go back to your eAWB wallet."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:781
+#: assets/js/europarcel-app-order.js:794
 msgid "The label must not be used any more."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:787
+#: assets/js/europarcel-app-order.js:802
 msgid "Send the tracking to the customer?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:788
+#: assets/js/europarcel-app-order.js:803
 msgid "Send the e-mail"
 msgstr ""
 
 #. translators: %s: e-mail address
-#: assets/js/europarcel-app-order.js:793
+#: assets/js/europarcel-app-order.js:808
 #, js-format
 msgid "E-mail sent to %s."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:798
+#: assets/js/europarcel-app-order.js:813
 msgid "The customer gets the courier, the AWB number and the tracking link, with the look of your shop e-mails."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:832
-#: assets/js/europarcel-app-page.js:776
+#: assets/js/europarcel-app-order.js:847
+#: assets/js/europarcel-app-page.js:806
 msgid "We are checking if the AWB was made"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:833
+#: assets/js/europarcel-app-order.js:848
 msgid "Check now"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:835
+#: assets/js/europarcel-app-order.js:850
 msgid "The answer from the courier did not come. Do not make another AWB: if this one was made, it appears here by itself. You can close the page."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:838
+#: assets/js/europarcel-app-order.js:853
 msgid "I found its number on eawb.ro"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:838
+#: assets/js/europarcel-app-order.js:853
 msgid "I looked on eawb.ro and it was not made"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:844
+#: assets/js/europarcel-app-order.js:859
 msgid "Are you sure that it was not made?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:845
+#: assets/js/europarcel-app-order.js:860
 msgid "It was not made"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:866
+#: assets/js/europarcel-app-order.js:881
 msgid "If it was made, a new AWB is paid a second time. Look for the customer name in your orders on eawb.ro first."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:891
-#: assets/js/europarcel-app-order.js:924
+#: assets/js/europarcel-app-order.js:904
+msgid "The AWB of this order is being made now. It appears here in a moment."
+msgstr ""
+
+#: assets/js/europarcel-app-order.js:927
+#: assets/js/europarcel-app-order.js:960
 msgid "The customer takes it from"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:891
-#: assets/js/europarcel-app-order.js:925
+#: assets/js/europarcel-app-order.js:927
+#: assets/js/europarcel-app-order.js:961
 msgid "Goes to"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:895
-#: assets/js/europarcel-app-order.js:924
+#: assets/js/europarcel-app-order.js:931
+#: assets/js/europarcel-app-order.js:960
 msgid "No locker chosen yet."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:928
+#: assets/js/europarcel-app-order.js:964
 msgid "the customer pays at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:929
-#: assets/js/europarcel-app-order.js:1161
+#: assets/js/europarcel-app-order.js:965
+#: assets/js/europarcel-app-order.js:1223
 msgid "nothing"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:929
+#: assets/js/europarcel-app-order.js:965
 msgid "the customer pays nothing at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:936
+#: assets/js/europarcel-app-order.js:972
 msgid "you take it to a locker"
 msgstr ""
 
 #. translators: %s: day
-#: assets/js/europarcel-app-order.js:939
-#: assets/js/europarcel-app-page.js:662
-#: assets/js/europarcel-app-page.js:934
+#: assets/js/europarcel-app-order.js:975
+#: assets/js/europarcel-app-page.js:689
+#: assets/js/europarcel-app-page.js:965
 #, js-format
 msgid "the courier comes %s (estimated)"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:939
-#: assets/js/europarcel-app-page.js:662
-#: assets/js/europarcel-app-page.js:934
+#: assets/js/europarcel-app-order.js:975
+#: assets/js/europarcel-app-page.js:689
+#: assets/js/europarcel-app-page.js:965
 msgid "the courier comes to you"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:999
-#: assets/js/europarcel-app-order.js:1217
-#: assets/js/europarcel-app-page.js:468
-#: assets/js/europarcel-app-page.js:471
-#: assets/js/europarcel-app-page.js:718
-#: assets/js/europarcel-app-settings.js:81
-#: assets/js/europarcel-app-settings.js:526
+#: assets/js/europarcel-app-order.js:1045
+#: assets/js/europarcel-app-order.js:1279
+#: assets/js/europarcel-app-page.js:472
+#: assets/js/europarcel-app-page.js:475
+#: assets/js/europarcel-app-page.js:747
+#: assets/js/europarcel-app-settings.js:106
+#: assets/js/europarcel-app-settings.js:559
 #: assets/js/europarcel-app-shipments.js:144
 #: assets/js/europarcel-app-shipments.js:274
 #: assets/js/europarcel-app.js:426
@@ -2977,275 +2991,319 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:999
-#: assets/js/europarcel-app-order.js:1233
-#: assets/js/europarcel-app-order.js:1250
-#: assets/js/europarcel-app-page.js:898
+#. translators: %d: number of orders
+#: assets/js/europarcel-app-order.js:1045
+#: assets/js/europarcel-app-order.js:1295
+#: assets/js/europarcel-app-order.js:1312
+#: assets/js/europarcel-app-page.js:928
+#: assets/js/europarcel-app-page.js:955
 msgid "Reading the prices..."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1050
-#: assets/js/europarcel-app-page.js:801
-#: assets/js/europarcel-app-page.js:1149
+#: assets/js/europarcel-app-order.js:1096
+#: assets/js/europarcel-app-page.js:831
+#: assets/js/europarcel-app-page.js:1181
 msgid "No name"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1051
+#: assets/js/europarcel-app-order.js:1097
 msgid "Open the order"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1066
+#: assets/js/europarcel-app-order.js:1122
 msgid "Make a new AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1066
+#: assets/js/europarcel-app-order.js:1122
 msgid "Send another parcel for this order"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1071
+#: assets/js/europarcel-app-order.js:1127
 msgid "Is the parcel still with you?"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1071
+#: assets/js/europarcel-app-order.js:1127
 msgid "Yes, make a new AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1072
+#: assets/js/europarcel-app-order.js:1128
 msgid "You pay for a new AWB now. The money for the old one comes back only if its cancellation is approved. Throw away the old label."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1086
+#: assets/js/europarcel-app-order.js:1142
 msgid "This order has nothing to send: the products are virtual or the customer picks them up."
 msgstr ""
 
 #. translators: %s: status of the order
-#: assets/js/europarcel-app-order.js:1091
+#: assets/js/europarcel-app-order.js:1147
 #, js-format
 msgid "The order has the status \"%s\", so it does not get an AWB. Change the status first if it still has to leave."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1128
+#: assets/js/europarcel-app-order.js:1184
 msgid "The connection was lost after you pressed the button. This is how the order looks now."
 msgstr ""
 
 #. translators: %s: AWB number
-#: assets/js/europarcel-app-order.js:1152
+#: assets/js/europarcel-app-order.js:1214
 #, js-format
 msgid "AWB %s was cancelled."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1153
+#. translators: %s: courier name
+#: assets/js/europarcel-app-order.js:1214
+#, js-format
+msgid "The parcel paid to %s without an AWB number was cancelled."
+msgstr ""
+
+#: assets/js/europarcel-app-order.js:1215
 msgid "The AWB was not made"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1153
+#: assets/js/europarcel-app-order.js:1215
 msgid "The AWB of this order is being made. It appears here in a few minutes."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1154
+#: assets/js/europarcel-app-order.js:1216
 msgid "Back to the AWB made"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1154
+#: assets/js/europarcel-app-order.js:1216
 msgid "You are making a new AWB in place of the old one. It is paid separately."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1154
+#: assets/js/europarcel-app-order.js:1216
 msgid "You are making one more AWB for this order. It is paid separately and starts without cash on delivery."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1155
-#: assets/js/europarcel-app-page.js:466
+#: assets/js/europarcel-app-order.js:1217
+#: assets/js/europarcel-app-page.js:470
 msgid "Copy of the shop"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1155
-#: assets/js/europarcel-app-page.js:466
-#: assets/js/europarcel-app-page.js:467
+#: assets/js/europarcel-app-order.js:1217
+#: assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-page.js:471
 msgid "Open the settings"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1155
-#: assets/js/europarcel-app-page.js:466
+#: assets/js/europarcel-app-order.js:1217
+#: assets/js/europarcel-app-page.js:470
 msgid "The shop has another address than the one where you turned AWBs on, so they are stopped here."
 msgstr ""
 
 #. translators: %s: status of the order
-#: assets/js/europarcel-app-order.js:1157
+#: assets/js/europarcel-app-order.js:1219
 #, js-format
 msgid "This order is not paid yet (%s). Check the payment before you send the parcel."
 msgstr ""
 
 #. translators: %s: month and year
-#: assets/js/europarcel-app-order.js:1159
+#: assets/js/europarcel-app-order.js:1221
 #, js-format
 msgid "A parcel for this customer came back to you in %s."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1161
+#: assets/js/europarcel-app-order.js:1223
 msgid "The customer pays at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1168
+#: assets/js/europarcel-app-order.js:1230
 msgid "The AWB is linked. Check on its label that it is for this customer."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1172
+#: assets/js/europarcel-app-order.js:1234
 msgid "The order waits for its AWB."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1172
+#: assets/js/europarcel-app-order.js:1234
 msgid "It is made by a colleague who can use the wallet. After that, you print it and follow it here."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1174
+#: assets/js/europarcel-app-order.js:1236
 msgid "I already have an AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1174
+#: assets/js/europarcel-app-order.js:1236
 msgid "This order does not go with eAWB"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1176
+#: assets/js/europarcel-app-order.js:1238
 msgid "Change something else"
 msgstr ""
 
 #. translators: 1: paid by the customer, 2: paid by the shop
-#: assets/js/europarcel-app-order.js:1188
+#: assets/js/europarcel-app-order.js:1250
 #, js-format
 msgid "The customer pays %1$s for delivery. You pay the other %2$s."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1188
+#: assets/js/europarcel-app-order.js:1250
 #, js-format
 msgid "The customer paid %1$s for delivery. You pay the other %2$s."
 msgstr ""
 
 #. translators: %s: paid by the customer
-#: assets/js/europarcel-app-order.js:1191
+#: assets/js/europarcel-app-order.js:1253
 #, js-format
 msgid "The customer pays %s for delivery."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1191
+#: assets/js/europarcel-app-order.js:1253
 #, js-format
 msgid "The customer paid %s for delivery."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1208
+#: assets/js/europarcel-app-order.js:1270
 msgid "It can take up to a minute. You can leave the page, the AWB is still made."
 msgstr ""
 
 #. translators: %s: balance
-#: assets/js/europarcel-app-order.js:1209
+#: assets/js/europarcel-app-order.js:1271
 #, js-format
 msgid "From the wallet. %s stay."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1211
-#: assets/js/europarcel-app-page.js:774
+#: assets/js/europarcel-app-order.js:1273
+#: assets/js/europarcel-app-page.js:804
 msgid "Making the AWB..."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1214
+#: assets/js/europarcel-app-order.js:1276
 msgid "The price is higher than usual. Check the weight and the size of the parcel."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1218
+#: assets/js/europarcel-app-order.js:1280
 msgid "Change the parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1219
+#: assets/js/europarcel-app-order.js:1281
 msgid "Fill in the customs data"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1219
+#: assets/js/europarcel-app-order.js:1281
 msgid "This country needs a customs code and the origin of each product."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1228
+#: assets/js/europarcel-app-order.js:1290
 msgid "Change the address, the parcel or the courier"
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1249
+#: assets/js/europarcel-app-order.js:1311
 msgid "This parcel cannot be left at your lockers, so the courier comes to you."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1249
+#: assets/js/europarcel-app-order.js:1311
 msgid "No courier comes to you for this parcel, so you take it to a locker."
 msgstr ""
 
 #. translators: %s: day
-#: assets/js/europarcel-app-order.js:1255
+#: assets/js/europarcel-app-order.js:1317
 #, js-format
 msgid "estimated pickup %s"
 msgstr ""
 
+#: assets/js/europarcel-app-order.js:1343
+msgid "opening the parcel"
+msgstr ""
+
+#: assets/js/europarcel-app-order.js:1344
+msgid "documents back"
+msgstr ""
+
+#: assets/js/europarcel-app-order.js:1345
+msgid "insurance"
+msgstr ""
+
+#. translators: %s: options, like "opening the parcel, insurance"
+#: assets/js/europarcel-app-order.js:1348
+#, js-format
+msgid "the price includes: %s"
+msgstr ""
+
 #. translators: %s: courier names
-#: assets/js/europarcel-app-order.js:1283
+#: assets/js/europarcel-app-order.js:1361
 #, js-format
 msgid "Only from a locker: %s. Choose the lockers you use in the eAWB settings."
 msgstr ""
 
 #. translators: %s: courier name
-#: assets/js/europarcel-app-order.js:1288
+#: assets/js/europarcel-app-order.js:1366
 #, js-format
 msgid "%s does not take this parcel to the chosen locker. Check the weight and the size, or send it to the address."
 msgstr ""
 
-#: assets/js/europarcel-app-order.js:1290
+#: assets/js/europarcel-app-order.js:1368
 msgid "No courier takes this parcel to this address. Check the weight and the size."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:301
+#: assets/js/europarcel-app-page.js:304
 msgid "It was taken out of the line meanwhile."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:377
+#: assets/js/europarcel-app-page.js:381
 msgid "You can press the button again."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:426
+#: assets/js/europarcel-app-page.js:430
 msgid "eAWB says that it was not made."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:467
-#: assets/js/europarcel-app-settings.js:81
+#: assets/js/europarcel-app-page.js:471
+#: assets/js/europarcel-app-settings.js:106
 msgid "The shop does not reach your eAWB account"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:468
+#: assets/js/europarcel-app-page.js:472
 msgid "The orders could not be read"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:469
+#: assets/js/europarcel-app-page.js:473
 msgid "The AWBs were not started. Nothing was paid."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-page.js:474
 msgid "We do not know if the AWBs were started. Do not press again."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-page.js:474
 msgid "See what happened"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-page.js:474
 msgid "The shop did not answer. Check your internet connection, then ask again: an AWB is never paid twice."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:471
+#: assets/js/europarcel-app-page.js:475
 msgid "The prices cannot be read now"
 msgstr ""
 
+#. translators: %d: number of orders
+#: assets/js/europarcel-app-page.js:489
+#, js-format
+msgid "%d order has something missing"
+msgid_plural "%d orders have something missing"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/js/europarcel-app-page.js:490
+msgid "Correct what is missing and the price and the AWB button appear."
+msgstr ""
+
+#: assets/js/europarcel-app-page.js:491
+msgid "Correct the order"
+msgid_plural "Correct the orders"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: 1: prices read, 2: all orders
-#: assets/js/europarcel-app-page.js:482
+#: assets/js/europarcel-app-page.js:503
 #, js-format
 msgid "Reading the prices: %1$d of %2$d."
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:486
+#: assets/js/europarcel-app-page.js:507
 #, js-format
 msgid "%d is ready for its AWB."
 msgid_plural "%d are ready for their AWBs."
@@ -3253,7 +3311,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:490
+#: assets/js/europarcel-app-page.js:511
 #, js-format
 msgid "%d needs a look first."
 msgid_plural "%d need a look first."
@@ -3261,119 +3319,125 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:494
+#: assets/js/europarcel-app-page.js:515
 #, js-format
 msgid "%d has something missing."
 msgid_plural "%d have something missing."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:497
-#: assets/js/europarcel-app-page.js:543
+#: assets/js/europarcel-app-page.js:518
+#: assets/js/europarcel-app-page.js:569
 msgid "The AWBs are made by a colleague who can use the wallet."
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:508
+#: assets/js/europarcel-app-page.js:532
+#, js-format
+msgid "Over %d orders wait to leave"
+msgstr ""
+
+#. translators: %d: number of orders
+#: assets/js/europarcel-app-page.js:533
 #, js-format
 msgid "%d order waits to leave"
 msgid_plural "%d orders wait to leave"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:514
+#: assets/js/europarcel-app-page.js:540
 msgid "See how the AWBs are made"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:516
+#: assets/js/europarcel-app-page.js:542
 msgid "Check the orders"
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:518
-#: assets/js/europarcel-app-page.js:1148
+#: assets/js/europarcel-app-page.js:544
+#: assets/js/europarcel-app-page.js:1180
 #, js-format
 msgid "Check %d order"
 msgid_plural "Check the %d orders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:519
+#: assets/js/europarcel-app-page.js:545
 msgid "See the orders"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:520
+#: assets/js/europarcel-app-page.js:546
 msgid "You pay at the next step."
 msgstr ""
 
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:542
+#: assets/js/europarcel-app-page.js:568
 #, js-format
 msgid "You have %d parcel to send"
 msgid_plural "You have %d parcels to send"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:543
+#: assets/js/europarcel-app-page.js:569
 msgid "You pay only when you press the button."
 msgstr ""
 
 #. translators: %s: status of the order
-#: assets/js/europarcel-app-page.js:586
+#: assets/js/europarcel-app-page.js:613
 #, js-format
 msgid "It has the status \"%s\", so it does not get an AWB."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:600
-#: assets/js/europarcel-app-page.js:785
+#: assets/js/europarcel-app-page.js:627
+#: assets/js/europarcel-app-page.js:815
 msgid "Needs the customs data of the products."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:604
+#: assets/js/europarcel-app-page.js:631
 msgid "Correct"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:609
+#: assets/js/europarcel-app-page.js:636
 msgid "See"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:611
+#: assets/js/europarcel-app-page.js:638
 #: assets/js/europarcel-app-shipments.js:59
 msgid "Call"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:615
+#: assets/js/europarcel-app-page.js:642
 msgid "Get the money back"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:628
+#: assets/js/europarcel-app-page.js:655
 msgid "To solve"
 msgstr ""
 
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:642
+#: assets/js/europarcel-app-page.js:669
 #, js-format
 msgid "See all %d"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:655
+#: assets/js/europarcel-app-page.js:682
 #: assets/js/europarcel-app-shipments.js:87
 msgid "To hand over"
 msgstr ""
 
 #. translators: %s: locker name
-#: assets/js/europarcel-app-page.js:660
+#: assets/js/europarcel-app-page.js:687
 #, js-format
 msgid "you take them to %s"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:660
-#: assets/js/europarcel-app-page.js:934
+#: assets/js/europarcel-app-page.js:687
+#: assets/js/europarcel-app-page.js:965
 msgid "you take them to a locker"
 msgstr ""
 
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:670
+#: assets/js/europarcel-app-page.js:697
 #, js-format
 msgid "%d parcel"
 msgid_plural "%d parcels"
@@ -3381,7 +3445,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of labels
-#: assets/js/europarcel-app-page.js:682
+#: assets/js/europarcel-app-page.js:709
 #, js-format
 msgid "%d label is not printed"
 msgid_plural "%d labels are not printed"
@@ -3389,34 +3453,34 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-page.js:685
+#: assets/js/europarcel-app-page.js:712
 #, js-format
 msgid "%s from cash on delivery are on their way to you"
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-page.js:685
+#: assets/js/europarcel-app-page.js:712
 #, js-format
 msgid "%s to collect from customers"
 msgstr ""
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-page.js:685
+#: assets/js/europarcel-app-page.js:712
 #, js-format
 msgid "%s more at parcels on the road"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:685
+#: assets/js/europarcel-app-page.js:712
 msgid "Details"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:707
-#: assets/js/europarcel-app-page.js:1070
+#: assets/js/europarcel-app-page.js:734
+#: assets/js/europarcel-app-page.js:1102
 msgid "Reading the orders..."
 msgstr ""
 
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:743
+#: assets/js/europarcel-app-page.js:773
 #, js-format
 msgid "%d parcel is on its way."
 msgid_plural "%d parcels are on their way."
@@ -3424,108 +3488,108 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:745
+#: assets/js/europarcel-app-page.js:775
 #, js-format
 msgid "%d waits for the customer in a locker."
 msgid_plural "%d wait for the customers in lockers."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:751
+#: assets/js/europarcel-app-page.js:781
 msgid "Nothing to send now"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:751
+#: assets/js/europarcel-app-page.js:781
 msgid "A new order appears here by itself, with its price and its courier."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:752
-#: assets/js/europarcel-app-page.js:1037
+#: assets/js/europarcel-app-page.js:782
+#: assets/js/europarcel-app-page.js:1069
 msgid "See the shipments"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:753
+#: assets/js/europarcel-app-page.js:783
 msgid "See what your customers see"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:769
+#: assets/js/europarcel-app-page.js:799
 #: assets/js/europarcel-app-shipments.js:80
 msgid "cash on delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:776
+#: assets/js/europarcel-app-page.js:806
 msgid "In line"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:776
+#: assets/js/europarcel-app-page.js:806
 msgid "In line, the AWB is made by itself"
 msgstr ""
 
 #. translators: %s: status of the order
-#: assets/js/europarcel-app-page.js:792
+#: assets/js/europarcel-app-page.js:822
 #, js-format
 msgid "not paid yet (%s)"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:792
+#: assets/js/europarcel-app-page.js:822
 msgid "The price is higher than usual."
 msgstr ""
 
 #. translators: %s: order number
-#: assets/js/europarcel-app-page.js:800
+#: assets/js/europarcel-app-page.js:830
 #, js-format
 msgid "Choose the order %s"
 msgstr ""
 
 #. translators: %s: order number
-#: assets/js/europarcel-app-page.js:825
+#: assets/js/europarcel-app-page.js:855
 #, js-format
 msgid "Courier for the order %s"
 msgstr ""
 
 #. translators: %d: number of orders
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:841
+#: assets/js/europarcel-app-page.js:871
 #: assets/js/europarcel-app-shipments.js:317
 #, js-format
 msgid "Show all %d"
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:880
+#: assets/js/europarcel-app-page.js:910
 msgid "Courier for the chosen order"
 msgid_plural "Courier for the %d chosen orders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:884
+#: assets/js/europarcel-app-page.js:914
 msgid "Your usual courier"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:884
+#: assets/js/europarcel-app-page.js:914
 msgid "The cheapest for each"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:885
+#: assets/js/europarcel-app-page.js:915
 msgid "Chosen order by order"
 msgstr ""
 
 #. translators: 1: courier, 2: orders it takes, 3: all orders, 4: total
-#: assets/js/europarcel-app-page.js:886
+#: assets/js/europarcel-app-page.js:916
 #, js-format
 msgid "%1$s for %2$d of %3$d · %4$s in all"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:895
+#: assets/js/europarcel-app-page.js:925
 msgid "First we find out what happened with the orders you sent."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:898
+#: assets/js/europarcel-app-page.js:928
 msgid "Tick the orders that leave together, or open one."
 msgstr ""
 
 #. translators: %d: number of AWBs
-#: assets/js/europarcel-app-page.js:916
+#: assets/js/europarcel-app-page.js:947
 #, js-format
 msgid "Make %d AWB"
 msgid_plural "Make %d AWBs"
@@ -3533,14 +3597,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of AWBs
-#: assets/js/europarcel-app-page.js:916
+#: assets/js/europarcel-app-page.js:947
 msgid "Make only the first one"
 msgid_plural "Make only the first %d"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:924
+#: assets/js/europarcel-app-page.js:955
 #, js-format
 msgid "%d order ready for its AWB"
 msgid_plural "%d orders ready for their AWBs"
@@ -3548,65 +3612,65 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: average price
-#: assets/js/europarcel-app-page.js:926
+#: assets/js/europarcel-app-page.js:957
 #, js-format
 msgid "with VAT, %s on average for a parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:926
+#: assets/js/europarcel-app-page.js:957
 msgid "with VAT"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:931
+#: assets/js/europarcel-app-page.js:962
 #: assets/js/europarcel-app-shipments.js:240
 msgid "Parcels"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:931
+#: assets/js/europarcel-app-page.js:962
 msgid "How they leave"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:931
+#: assets/js/europarcel-app-page.js:962
 msgid "Cost"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:934
+#: assets/js/europarcel-app-page.js:965
 #: assets/js/europarcel-app-shipments.js:241
 msgid "parcels:"
 msgstr ""
 
 #. translators: %s: balance
-#: assets/js/europarcel-app-page.js:941
+#: assets/js/europarcel-app-page.js:972
 #, js-format
 msgid "In the wallet: %s."
 msgstr ""
 
 #. translators: %s: balance
-#: assets/js/europarcel-app-page.js:941
+#: assets/js/europarcel-app-page.js:972
 #, js-format
 msgid "%s stay."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:956
+#: assets/js/europarcel-app-page.js:987
 msgid "not made"
 msgstr ""
 
 #. translators: 1: number of the AWB that is made now, 2: all
-#: assets/js/europarcel-app-page.js:972
+#: assets/js/europarcel-app-page.js:1003
 #, js-format
 msgid "Making %1$d of %2$d"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:975
+#: assets/js/europarcel-app-page.js:1006
 msgid "These orders were left in line, so the page goes on with them."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:975
-msgid "You can close the page, the rest continue by themselves."
+#: assets/js/europarcel-app-page.js:1006
+msgid "You can close the page: the rest are made by themselves in a few minutes."
 msgstr ""
 
 #. translators: %d: number of AWBs
-#: assets/js/europarcel-app-page.js:1011
+#: assets/js/europarcel-app-page.js:1042
 #, js-format
 msgid "%d AWB is ready"
 msgid_plural "%d AWBs are ready"
@@ -3614,21 +3678,21 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: balance
-#: assets/js/europarcel-app-page.js:1012
+#: assets/js/europarcel-app-page.js:1043
 #, js-format
 msgid "%s stay in the wallet."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1018
+#: assets/js/europarcel-app-page.js:1049
 msgid "Did all of them come out?"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1018
+#: assets/js/europarcel-app-page.js:1049
 msgid "Print again"
 msgstr ""
 
 #. translators: %d: number of labels
-#: assets/js/europarcel-app-page.js:1019
+#: assets/js/europarcel-app-page.js:1050
 #: assets/js/europarcel-app-shipments.js:177
 #, js-format
 msgid "Print %d label"
@@ -3637,116 +3701,124 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:1025
+#: assets/js/europarcel-app-page.js:1056
 #, js-format
 msgid "%d AWB was not made and was not paid"
 msgid_plural "%d AWBs were not made and were not paid"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:1025
-#: assets/js/europarcel-app-page.js:1028
+#: assets/js/europarcel-app-page.js:1056
+#: assets/js/europarcel-app-page.js:1059
 msgid "Open"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1026
+#: assets/js/europarcel-app-page.js:1057
 msgid "The connection was lost. Do not press again."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1026
+#: assets/js/europarcel-app-page.js:1057
 msgid "We check which AWBs were made. The answer appears here by itself."
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:1027
+#: assets/js/europarcel-app-page.js:1058
 #, js-format
 msgid "%d order waits in line"
 msgid_plural "%d orders wait in line"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:1027
+#: assets/js/europarcel-app-page.js:1058
+msgid "This page lost the connection with your shop. The shop goes on by itself with their AWBs, and they appear here when the connection is back."
+msgstr ""
+
+#: assets/js/europarcel-app-page.js:1058
 msgid "eAWB does not answer now. Their AWBs are made by themselves when it answers again."
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:1028
+#: assets/js/europarcel-app-page.js:1059
 #, js-format
 msgid "%d order is paid, but the courier did not give its AWB number yet"
 msgid_plural "%d orders are paid, but the courier did not give their AWB numbers yet"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:1028
+#: assets/js/europarcel-app-page.js:1059
 msgid "Do not make another AWB. Open the order to ask for the number again, or to cancel it and get the money back."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1029
+#: assets/js/europarcel-app-page.js:1060
 msgid "These orders already had an AWB, nothing was paid for them"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1034
+#: assets/js/europarcel-app-page.js:1061
+msgid "The labels made before the page was closed are on the Today page, at the labels that are not printed."
+msgstr ""
+
+#: assets/js/europarcel-app-page.js:1066
 msgid "Prepare the parcels"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1034
+#: assets/js/europarcel-app-page.js:1066
 msgid "The list has the products of each order, in the order of the labels."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1035
+#: assets/js/europarcel-app-page.js:1067
 msgid "Hand them over"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1035
+#: assets/js/europarcel-app-page.js:1067
 msgid "The courier signs the list, so you have a proof."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1037
+#: assets/js/europarcel-app-page.js:1069
 msgid "Back to the orders"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1101
-#: assets/js/europarcel-app-page.js:1219
+#: assets/js/europarcel-app-page.js:1133
+#: assets/js/europarcel-app-page.js:1251
 msgid "To ship"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1102
+#: assets/js/europarcel-app-page.js:1134
 msgid "Show all the orders to ship"
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:1109
+#: assets/js/europarcel-app-page.js:1141
 #, js-format
 msgid "%d order already has an AWB and was left out."
 msgid_plural "%d orders already have an AWB and were left out."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:1110
+#: assets/js/europarcel-app-page.js:1142
 msgid "The orders placed before you turned AWBs on here are not ticked: you may have sent them already."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1111
+#: assets/js/europarcel-app-page.js:1143
 msgid "You chose more than 100 orders. Only the first 100 are here; choose the others after these are done."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1111
-msgid "You see the newest 100 orders. The others appear after these are sent."
+#: assets/js/europarcel-app-page.js:1143
+msgid "You see the 100 orders that wait for the longest. The others appear after these are sent."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1124
+#: assets/js/europarcel-app-page.js:1156
 msgid "Choose all the ready orders"
 msgstr ""
 
 #. translators: 1: prices read, 2: all orders
-#: assets/js/europarcel-app-page.js:1124
+#: assets/js/europarcel-app-page.js:1156
 #, js-format
 msgid "Reading the prices: %1$d of %2$d"
 msgstr ""
 
 #. translators: %d: number of orders
 #. translators: %d: number of parcels
-#: assets/js/europarcel-app-page.js:1124
+#: assets/js/europarcel-app-page.js:1156
 #: assets/js/europarcel-app-shipments.js:176
 #, js-format
 msgid "%d chosen"
@@ -3754,850 +3826,872 @@ msgid_plural "%d chosen"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:1124
+#: assets/js/europarcel-app-page.js:1156
 #: assets/js/europarcel-app-shipments.js:176
 msgid "Choose all"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1125
+#: assets/js/europarcel-app-page.js:1157
 msgid "Oldest first"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1125
+#: assets/js/europarcel-app-page.js:1157
 msgid "By courier"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1125
+#: assets/js/europarcel-app-page.js:1157
 msgid "Most expensive first"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1125
+#: assets/js/europarcel-app-page.js:1157
 msgid "Order of the list"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1127
+#: assets/js/europarcel-app-page.js:1159
 msgid "Being made now"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1128
+#: assets/js/europarcel-app-page.js:1160
 msgid "To correct"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1129
+#: assets/js/europarcel-app-page.js:1161
 msgid "Ready for the AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1129
+#: assets/js/europarcel-app-page.js:1161
 msgid "Waiting for the AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1130
+#: assets/js/europarcel-app-page.js:1162
 msgid "Made now"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1131
+#: assets/js/europarcel-app-page.js:1163
 msgid "They do not go with eAWB"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1131
+#: assets/js/europarcel-app-page.js:1163
 msgid "Put it back"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1134
+#: assets/js/europarcel-app-page.js:1166
 msgid "Back to the AWBs made"
 msgstr ""
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-page.js:1134
+#: assets/js/europarcel-app-page.js:1166
 msgid "Back to the chosen order"
 msgid_plural "Back to the %d chosen orders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/europarcel-app-page.js:1134
+#: assets/js/europarcel-app-page.js:1166
 msgid "Open an order to check where it goes."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1149
-#: assets/js/europarcel-app-page.js:1150
+#: assets/js/europarcel-app-page.js:1181
+#: assets/js/europarcel-app-page.js:1182
 msgid "Back"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1150
+#: assets/js/europarcel-app-page.js:1182
 msgid "We make the AWBs"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1150
+#: assets/js/europarcel-app-page.js:1182
 msgid "Before you pay"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1188
+#: assets/js/europarcel-app-page.js:1220
 msgid "Search"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1189
+#: assets/js/europarcel-app-page.js:1221
 msgid "Order number, customer or AWB"
 msgstr ""
 
 #. translators: %d: number of letters
-#: assets/js/europarcel-app-page.js:1195
+#: assets/js/europarcel-app-page.js:1227
 #, js-format
 msgid "Write at least %d characters."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1196
+#: assets/js/europarcel-app-page.js:1228
 msgid "Nothing found. Try the order number, the name of the customer or the AWB."
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1210
+#: assets/js/europarcel-app-page.js:1242
 msgid "eAWB wallet"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1210
+#: assets/js/europarcel-app-page.js:1242
 msgid "eAWB wallet:"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1211
+#: assets/js/europarcel-app-page.js:1243
 msgid "Add money"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1218
+#: assets/js/europarcel-app-page.js:1250
 msgid "Today"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1220
+#: assets/js/europarcel-app-page.js:1252
 #: assets/js/europarcel-app-shipments.js:162
 msgid "Shipments"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1221
+#: assets/js/europarcel-app-page.js:1253
 #: assets/js/europarcel-app-shipments.js:272
 msgid "Money"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1286
+#: assets/js/europarcel-app-page.js:1318
 msgid "Search order, AWB"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1306
+#: assets/js/europarcel-app-page.js:1338
 msgid "Leave without saving the settings?"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1307
+#: assets/js/europarcel-app-page.js:1339
 msgid "Leave without saving"
 msgstr ""
 
-#: assets/js/europarcel-app-page.js:1315
+#: assets/js/europarcel-app-page.js:1347
 msgid "What you changed is not kept."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:47
+#: assets/js/europarcel-app-settings.js:62
 msgid "Open your eAWB account, page Integrations."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:47
-#: assets/js/europarcel-app-settings.js:80
-#: assets/js/europarcel-app-settings.js:354
+#: assets/js/europarcel-app-settings.js:62
+#: assets/js/europarcel-app-settings.js:105
+#: assets/js/europarcel-app-settings.js:387
 msgid "Open eawb.ro"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:47
+#: assets/js/europarcel-app-settings.js:62
 msgid "Copy the API key."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:47
+#: assets/js/europarcel-app-settings.js:62
 msgid "Paste it here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:48
+#: assets/js/europarcel-app-settings.js:63
 msgid "API key"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:50
+#: assets/js/europarcel-app-settings.js:65
 msgid "Connect"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:50
-#: assets/js/europarcel-app-settings.js:607
+#: assets/js/europarcel-app-settings.js:65
+#: assets/js/europarcel-app-settings.js:640
 msgid "Give up"
 msgstr ""
 
 #. translators: %s: last characters of the key
-#: assets/js/europarcel-app-settings.js:73
+#: assets/js/europarcel-app-settings.js:98
 #, js-format
 msgid "Key ending in %s"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:76
+#: assets/js/europarcel-app-settings.js:101
 msgid "The shop uses the prices, the wallet and the addresses of this account."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:79
+#: assets/js/europarcel-app-settings.js:104
 msgid "Connected"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:79
+#: assets/js/europarcel-app-settings.js:104
 msgid "Add money to the wallet"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:80
+#: assets/js/europarcel-app-settings.js:105
 msgid "The account has no IBAN, so orders with cash on delivery cannot be sent. Add it on eawb.ro."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:85
+#: assets/js/europarcel-app-settings.js:110
 msgid "The key is written in wp-config.php."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:86
+#: assets/js/europarcel-app-settings.js:111
 msgid "Use another account"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:86
+#: assets/js/europarcel-app-settings.js:111
 msgid "Use another key"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:86
-#: assets/js/europarcel-app-settings.js:87
+#: assets/js/europarcel-app-settings.js:111
+#: assets/js/europarcel-app-settings.js:112
 msgid "Disconnect"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:87
+#: assets/js/europarcel-app-settings.js:112
 msgid "Disconnect the eAWB account?"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:87
+#: assets/js/europarcel-app-settings.js:112
 msgid "AWBs can no longer be made or followed from the shop. The ones already made stay valid on eawb.ro. Your customers can still order: the delivery methods and their prices stay at checkout."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:96
+#: assets/js/europarcel-app-settings.js:121
 msgid "Make AWBs in WooCommerce too?"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:96
+#: assets/js/europarcel-app-settings.js:121
 msgid "Turn on"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:97
+#: assets/js/europarcel-app-settings.js:122
 msgid "Administrators see the button. You can add other roles in the settings."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:97
+#: assets/js/europarcel-app-settings.js:122
 msgid "Money is taken from the eAWB wallet only when you press the button."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:97
+#: assets/js/europarcel-app-settings.js:122
 msgid "You can still make AWBs on eawb.ro, but make each AWB in one place only."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:101
+#: assets/js/europarcel-app-settings.js:122
+msgid "The phone becomes a required field at checkout, because no courier takes a parcel without it. You can change this in the settings."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:126
 msgid "Stop the AWBs from WooCommerce?"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:101
+#: assets/js/europarcel-app-settings.js:126
 msgid "Stop them"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:102
+#: assets/js/europarcel-app-settings.js:127
 msgid "The AWBs already made stay valid on eawb.ro. The delivery methods stay at checkout, so do not deactivate the plugin."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:112
-#: assets/js/europarcel-app-settings.js:114
+#: assets/js/europarcel-app-settings.js:137
+#: assets/js/europarcel-app-settings.js:139
 msgid "Where you make the AWBs"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:112
-msgid "The checkout and your prices stay the same with both choices."
+#: assets/js/europarcel-app-settings.js:137
+msgid "The delivery methods and your prices stay the same with both choices."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:119
+#: assets/js/europarcel-app-settings.js:144
 msgid "Also in WooCommerce"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:119
+#: assets/js/europarcel-app-settings.js:144
 msgid "Each order gets a button for the AWB, with the price on it. You print, follow and cancel from here, and the customer sees where the parcel is."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:119
-#: assets/js/europarcel-app-settings.js:148
+#: assets/js/europarcel-app-settings.js:144
+#: assets/js/europarcel-app-settings.js:173
 msgid "Only an administrator can turn this on."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:120
+#: assets/js/europarcel-app-settings.js:145
 msgid "Only on eawb.ro"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:120
+#: assets/js/europarcel-app-settings.js:145
 msgid "The orders come into your eAWB account and you make the AWBs there."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:134
+#: assets/js/europarcel-app-settings.js:159
 msgid "You make the AWB from the order, with the price on the button"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:134
+#: assets/js/europarcel-app-settings.js:159
 msgid "You print the labels, follow the parcels and cancel from one page"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:134
+#: assets/js/europarcel-app-settings.js:159
 msgid "The customer sees in your shop where the parcel is"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:145
+#: assets/js/europarcel-app-settings.js:170
 msgid "Send your orders from WooCommerce"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:145
+#: assets/js/europarcel-app-settings.js:170
 msgid "Tie the shop to your eAWB account"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:148
+#: assets/js/europarcel-app-settings.js:173
 msgid "Turn it on"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:148
+#: assets/js/europarcel-app-settings.js:173
 msgid "It costs nothing. You pay only the AWBs you make."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:149
+#: assets/js/europarcel-app-settings.js:174
 msgid "You pay nothing now. The couriers, the prices and the wallet are those of your account."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:152
+#: assets/js/europarcel-app-settings.js:177
 msgid "Connect in three steps"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:152
+#: assets/js/europarcel-app-settings.js:177
 msgid "No account yet?"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:152
+#: assets/js/europarcel-app-settings.js:177
 msgid "Make one for free on eawb.ro"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:184
+#: assets/js/europarcel-app-settings.js:209
 msgid "not used"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:207
+#: assets/js/europarcel-app-settings.js:232
 msgid "Open the shipping zones"
 msgstr ""
 
 #. translators: %s: names of shipping zones
-#: assets/js/europarcel-app-settings.js:209
-#: assets/js/europarcel-app-settings.js:213
+#: assets/js/europarcel-app-settings.js:234
+#: assets/js/europarcel-app-settings.js:238
 msgid "Your customers do not see eAWB at checkout yet"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:209
+#: assets/js/europarcel-app-settings.js:234
 msgid "Open the zone for Romania, press \"Add shipping method\" and choose eAWB. Check the prices and save."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:213
+#: assets/js/europarcel-app-settings.js:238
 #, js-format
 msgid "eAWB is added to %s, but no courier is saved there. Open the zone, edit eAWB, check the prices and save."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:215
+#: assets/js/europarcel-app-settings.js:240
 msgid "Prices, couriers and lockers are set for each shipping zone: open the zone and edit the eAWB method."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:268
-#: assets/js/europarcel-app-settings.js:269
+#: assets/js/europarcel-app-settings.js:293
+#: assets/js/europarcel-app-settings.js:294
 msgid "What the customer sees"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:269
+#: assets/js/europarcel-app-settings.js:294
 msgid "Product"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:269
+#: assets/js/europarcel-app-settings.js:294
 msgid "Cart"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:269
+#: assets/js/europarcel-app-settings.js:294
 msgid "Checkout"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:270
+#: assets/js/europarcel-app-settings.js:295
 msgid "This is how it looks with all of them turned on."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:276
+#: assets/js/europarcel-app-settings.js:301
 msgid "Nothing is shown here with these settings."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:284
-msgid "days"
-msgstr ""
+#: assets/js/europarcel-app-settings.js:309
+msgid "day"
+msgid_plural "days"
+msgstr[0] ""
+msgstr[1] ""
 
-#: assets/js/europarcel-app-settings.js:288
+#: assets/js/europarcel-app-settings.js:315
 msgid "Delivery at checkout"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:291
+#: assets/js/europarcel-app-settings.js:319
+msgid "Your checkout does not ask for the phone"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:319
+msgid "No courier takes a parcel without the phone of the customer. Turn the field on in the checkout settings of WooCommerce."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:320
+msgid "The phone is required at checkout"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:320
+msgid "No courier takes a parcel without it. Turned off, you may have to ask the customer for it after the order."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:324
 msgid "What makes the customer order"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:291
+#: assets/js/europarcel-app-settings.js:324
 msgid "Everything is off until you turn it on. The preview shows it before you save."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:292
+#: assets/js/europarcel-app-settings.js:325
 msgid "Delivery on the product page"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:292
+#: assets/js/europarcel-app-settings.js:325
 msgid "How the product arrives and what the delivery costs, under the button that adds it to the cart."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:293
+#: assets/js/europarcel-app-settings.js:326
 msgid "How much is left until free delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:293
+#: assets/js/europarcel-app-settings.js:326
 msgid "In the cart and at checkout, when the cart is close to the limit of the shipping zone."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:294
+#: assets/js/europarcel-app-settings.js:327
 msgid "Lockers in the checkout"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:294
-msgid "The closest lockers are listed there, with one already chosen. The customer can change it."
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:295
-msgid "Opening the parcel in front of the courier"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:295
-msgid "Shown only for delivery to an address. The option is turned on at your AWBs too. Some couriers charge for it."
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:298
-msgid "When the parcel arrives"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:298
-msgid "An estimated interval, on the product, at checkout and in the e-mail with the tracking."
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:303
-msgid "You prepare it in"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:303
-msgid "You prepare today the orders received until"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:304
-msgid "On the road, at least"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:304
-msgid "On the road, at most"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:305
-msgid "You also send on Saturday"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:306
-msgid "Before the holidays the couriers need more time: make the interval longer."
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:312
-#: assets/js/europarcel-app-settings.js:313
-msgid "Colour"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:312
-msgid "The colour of your shop, for the parts that eAWB draws in it."
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:313
-msgid "Take it from the theme"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:313
-msgid "Taken from the theme"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:325
-msgid "Where the parcel is"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:326
-msgid "Tracking in your shop"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:326
-msgid "A tracking page, \"Your delivery\" on the order, in My account and in the shop e-mails."
-msgstr ""
-
 #: assets/js/europarcel-app-settings.js:327
-msgid "Phone shown to the customer"
-msgstr ""
-
-#: assets/js/europarcel-app-settings.js:327
-msgid "E-mail shown to the customer"
+msgid "The closest lockers are listed there, and the customer picks one without opening the map."
 msgstr ""
 
 #: assets/js/europarcel-app-settings.js:328
+msgid "Opening the parcel in front of the courier"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:328
+msgid "Shown only for delivery to an address. The option is turned on at your AWBs too. Some couriers charge for it."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:331
+msgid "When the parcel arrives"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:331
+msgid "An estimated interval, on the product, at checkout and in the e-mail with the tracking."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:336
+msgid "You prepare it in"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:336
+msgid "You prepare today the orders received until"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:337
+msgid "On the road, at least"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:337
+msgid "On the road, at most"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:338
+msgid "You also send on Saturday"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:339
+msgid "Before the holidays the couriers need more time: make the interval longer."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:345
+#: assets/js/europarcel-app-settings.js:346
+msgid "Colour"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:345
+msgid "The colour of your shop, for the parts that eAWB draws in it."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:346
+msgid "Take it from the theme"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:346
+msgid "Taken from the theme"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:358
+msgid "Where the parcel is"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:359
+msgid "Tracking in your shop"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:359
+msgid "A tracking page, \"Your delivery\" on the order, in My account and in the shop e-mails."
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:360
+msgid "Phone shown to the customer"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:360
+msgid "E-mail shown to the customer"
+msgstr ""
+
+#: assets/js/europarcel-app-settings.js:361
 msgid "You can add the tracking page to the menu of your shop, from Pages."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:334
+#: assets/js/europarcel-app-settings.js:367
 msgid "Who writes to the customer when the parcel leaves?"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:338
+#: assets/js/europarcel-app-settings.js:371
 msgid "My shop"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:338
-msgid "When the parcel leaves, when the courier is on the way and when it waits in the locker. eAWB then stops its own e-mail for the AWBs made here."
+#: assets/js/europarcel-app-settings.js:371
+msgid "One e-mail with the look of your shop, when the courier takes the parcel. eAWB then stops its own e-mail for the AWBs made here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:339
+#: assets/js/europarcel-app-settings.js:372
 msgid "This e-mail is turned off in your eAWB account, so the customer gets none."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:339
+#: assets/js/europarcel-app-settings.js:372
 msgid "One e-mail with the tracking, sent by eAWB when the courier takes the parcel."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:342
+#: assets/js/europarcel-app-settings.js:375
 msgid "Change the texts of the e-mails"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:354
+#: assets/js/europarcel-app-settings.js:387
 msgid "The account has no sender address. Add it on eawb.ro, then open this page again."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:354
+#: assets/js/europarcel-app-settings.js:387
 msgid "The account has no billing address. Add it on eawb.ro, then open this page again."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:360
-#: assets/js/europarcel-app-settings.js:361
+#: assets/js/europarcel-app-settings.js:393
+#: assets/js/europarcel-app-settings.js:394
 msgid "How parcels leave you"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:360
+#: assets/js/europarcel-app-settings.js:393
 msgid "It can be changed at each order."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:361
+#: assets/js/europarcel-app-settings.js:394
 msgid "I take them to a locker"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:362
+#: assets/js/europarcel-app-settings.js:395
 msgid "Choose at least one locker below. Until then, the AWBs are made with the courier coming to you."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:363
+#: assets/js/europarcel-app-settings.js:396
 msgid "Sender address"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:363
+#: assets/js/europarcel-app-settings.js:396
 msgid "Billing address"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:365
+#: assets/js/europarcel-app-settings.js:398
 msgid "Lockers where you leave parcels"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:365
+#: assets/js/europarcel-app-settings.js:398
 msgid "Choose one only for the couriers where you leave parcels yourself. It is usually cheaper than calling the courier."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:368
+#: assets/js/europarcel-app-settings.js:401
 msgid "Couriers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:369
+#: assets/js/europarcel-app-settings.js:402
 msgid "Proposed first"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:369
+#: assets/js/europarcel-app-settings.js:402
 msgid "The cheapest"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:370
+#: assets/js/europarcel-app-settings.js:403
 msgid "Couriers you want to see"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:370
+#: assets/js/europarcel-app-settings.js:403
 msgid "With none ticked you see all of them."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:383
+#: assets/js/europarcel-app-settings.js:416
 msgid "Usual parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:383
+#: assets/js/europarcel-app-settings.js:416
 msgid "Weight and size come from the products. These values are used when a product has none."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:422
 msgid "Label size"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:422
 msgid "A6, for label printers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:422
 msgid "A4, for usual printers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:390
+#: assets/js/europarcel-app-settings.js:423
 msgid "Contents written on the label"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:390
+#: assets/js/europarcel-app-settings.js:423
 msgid "Names of the products"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:390
+#: assets/js/europarcel-app-settings.js:423
 msgid "Categories of the products"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:390
+#: assets/js/europarcel-app-settings.js:423
 msgid "The same text for all"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:391
+#: assets/js/europarcel-app-settings.js:424
 msgid "Text"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:395
+#: assets/js/europarcel-app-settings.js:428
 msgid "Cash on delivery and options"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:395
+#: assets/js/europarcel-app-settings.js:428
 msgid "Used at each new AWB. They can be changed at each order."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:396
+#: assets/js/europarcel-app-settings.js:429
 msgid "Payment methods paid at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:397
+#: assets/js/europarcel-app-settings.js:430
 msgid "Only for delivery to an address. Some couriers charge for it."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:398
+#: assets/js/europarcel-app-settings.js:431
 msgid "Free."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:399
+#: assets/js/europarcel-app-settings.js:432
 msgid "Insure the parcels for the value of the order"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:399
+#: assets/js/europarcel-app-settings.js:432
 msgid "It adds to the price of the AWB."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:406
+#: assets/js/europarcel-app-settings.js:439
 msgid "Stays the same"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:413
+#: assets/js/europarcel-app-settings.js:446
 msgid "AWB by itself"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:413
+#: assets/js/europarcel-app-settings.js:446
 msgid "Off by default. Turn it on after a few AWBs made by hand look right."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:416
+#: assets/js/europarcel-app-settings.js:449
 msgid "Make the AWB when an order becomes ready to ship"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:421
+#: assets/js/europarcel-app-settings.js:454
 msgid "Each AWB is paid from the wallet at once, without a click. Orders with something to correct wait for you in the list."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:422
+#: assets/js/europarcel-app-settings.js:455
 msgid "Only if the AWB costs at most"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:422
+#: assets/js/europarcel-app-settings.js:455
 msgid "Left empty, there is no limit."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:423
+#: assets/js/europarcel-app-settings.js:456
 msgid "Also for orders paid at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:423
+#: assets/js/europarcel-app-settings.js:456
 msgid "These are the ones customers refuse most often."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:429
+#: assets/js/europarcel-app-settings.js:462
 msgid "Order status"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:429
+#: assets/js/europarcel-app-settings.js:462
 msgid "The status is yours. eAWB changes it only if you ask for it here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:430
+#: assets/js/europarcel-app-settings.js:463
 msgid "Orders shown as ready to ship"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:431
+#: assets/js/europarcel-app-settings.js:464
 msgid "After the AWB is made"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:431
+#: assets/js/europarcel-app-settings.js:464
 msgid "After the courier takes the parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:431
+#: assets/js/europarcel-app-settings.js:464
 msgid "After the delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:432
+#: assets/js/europarcel-app-settings.js:465
 msgid "A new status can start other things in your shop: the invoice, e-mails to the customer, stock."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:450
+#: assets/js/europarcel-app-settings.js:483
 msgid "Other currencies"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:450
+#: assets/js/europarcel-app-settings.js:483
 msgid "The AWBs are paid in lei. This is the rate used to turn the order total into lei."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:451
+#: assets/js/europarcel-app-settings.js:484
 msgid "Rate"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:451
+#: assets/js/europarcel-app-settings.js:484
 msgid "National Bank of Romania, every day"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:451
+#: assets/js/europarcel-app-settings.js:484
 msgid "My own rate"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:456
+#: assets/js/europarcel-app-settings.js:489
 msgid "Outside the European Union the parcel needs a customs declaration. These values fill it in; the code of each product is written on the product, tab Shipping."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:457
+#: assets/js/europarcel-app-settings.js:490
 msgid "EORI number"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:457
+#: assets/js/europarcel-app-settings.js:490
 msgid "VAT number"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:457
+#: assets/js/europarcel-app-settings.js:490
 msgid "Customs code (HS) when the product has none"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:457
+#: assets/js/europarcel-app-settings.js:490
 msgid "Products usually made in"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:500
 msgid "Who can make AWBs"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:500
 msgid "Making an AWB spends money. Everybody who sees the orders can print labels and follow parcels."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:500
 msgid "Roles that can make and cancel AWBs"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:500
 msgid "Only an administrator can change this."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:468
+#: assets/js/europarcel-app-settings.js:501
 msgid "If you delete the plugin"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:468
+#: assets/js/europarcel-app-settings.js:501
 msgid "The API key is always deleted."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:468
+#: assets/js/europarcel-app-settings.js:501
 msgid "Delete all its data too"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:468
+#: assets/js/europarcel-app-settings.js:501
 msgid "Prices and names of the delivery methods, the list of AWBs and these settings. The AWBs stay in your eAWB account."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:474
+#: assets/js/europarcel-app-settings.js:507
 msgid "Account and place of work"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:475
+#: assets/js/europarcel-app-settings.js:508
 msgid "In the shop"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:476
+#: assets/js/europarcel-app-settings.js:509
 msgid "After the order"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:477
+#: assets/js/europarcel-app-settings.js:510
 msgid "Couriers and lockers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:478
+#: assets/js/europarcel-app-settings.js:511
 msgid "Parcels and labels"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:479
+#: assets/js/europarcel-app-settings.js:512
 msgid "Automatic"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:480
+#: assets/js/europarcel-app-settings.js:513
 msgid "Abroad"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:481
+#: assets/js/europarcel-app-settings.js:514
 msgid "Access and data"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:586
+#: assets/js/europarcel-app-settings.js:619
 msgid "You can see these settings, but not change them"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:586
+#: assets/js/europarcel-app-settings.js:619
 msgid "They decide what is paid from the eAWB wallet, and your role cannot make AWBs. Ask an administrator."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:590
+#: assets/js/europarcel-app-settings.js:623
 msgid "Copy of the shop. AWBs are stopped here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:590
+#: assets/js/europarcel-app-settings.js:623
 msgid "Turn AWBs on here"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:591
+#: assets/js/europarcel-app-settings.js:624
 msgid "The shop has another address than the one where you turned AWBs on. If this is a test copy, leave it like this. If you moved the shop to another domain, turn them on."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:606
+#: assets/js/europarcel-app-settings.js:639
 msgid "You have changes that are not saved."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:606
+#: assets/js/europarcel-app-settings.js:639
 msgid "Saved."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:608
+#: assets/js/europarcel-app-settings.js:641
 msgid "Save changes"
 msgstr ""
 
@@ -4755,7 +4849,7 @@ msgstr ""
 #. translators: 1: paid by customers, 2: paid by the shop
 #: assets/js/europarcel-app-shipments.js:231
 #, js-format
-msgid "The customers paid %1$s for delivery, the AWBs cost %2$s."
+msgid "The customers pay %1$s for delivery, the AWBs cost %2$s."
 msgstr ""
 
 #. translators: %s: amount
@@ -4767,7 +4861,7 @@ msgstr ""
 #. translators: %s: amount
 #: assets/js/europarcel-app-shipments.js:233
 #, js-format
-msgid "You paid the difference of %s."
+msgid "You pay the difference of %s."
 msgstr ""
 
 #. translators: 1: parcels with known prices, 2: all parcels
