@@ -1,0 +1,675 @@
+<?php
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/**
+ * REST routes behind the eAWB screens
+ *
+ * @link       https://eawb.ro
+ * @since      2.0.0
+ *
+ * @package    Europarcel
+ * @subpackage Europarcel/includes
+ */
+
+/**
+ * EuroParcel REST Class
+ *
+ * @since      2.0.0
+ * @package    Europarcel
+ * @subpackage Europarcel/includes
+ */
+class EuroParcelComWC_Rest {
+
+    const SPACE = 'europarcel-com/v1';
+
+    /** Orders older than this are not proposed for shipping: many shops never close them */
+    const READY_DAYS = 30;
+    const READY_LIMIT = 100;
+
+    /**
+     * Register the routes
+     *
+     * @since    2.0.0
+     */
+    public static function register() {
+        $order = '/orders/(?P<id>\d+)';
+        $shipment = '/shipments/(?P<id>\d+)';
+        $view = array('EuroParcelComWC_Access', 'can_view');
+        $ship = array('EuroParcelComWC_Access', 'can_ship');
+        $manage = array('EuroParcelComWC_Access', 'can_manage');
+        $routes = array(
+            array('POST', $order, 'order', $view),
+            array('POST', $order . '/save', 'save_order', $ship),
+            array('POST', $order . '/shipments', 'create', $ship),
+            array('POST', $order . '/link', 'link', $ship),
+            array('POST', $order . '/check', 'check', $ship),
+            array('POST', $order . '/not-made', 'not_made', $ship),
+            array('POST', $order . '/skip', 'skip', $ship),
+            array('POST', $order . '/run', 'run_queued', $ship),
+            array('POST', $shipment . '/cancel', 'cancel', $ship),
+            array('POST', $shipment . '/refresh', 'refresh', $view),
+            array('POST', $shipment . '/unlink', 'unlink', $ship),
+            array('POST', $shipment . '/email', 'email', $view),
+            array('GET', '/shipments', 'shipments', $view),
+            array('POST', '/shipments/labels', 'labels', $view),
+            array('GET', '/ready', 'ready', $view),
+            array('POST', '/queue', 'queue', $ship),
+            array('GET', '/account', 'account', $view),
+            array('GET', '/localities', 'localities', $ship),
+            array('GET', '/lockers', 'lockers', $ship),
+            array('GET', '/settings', 'settings', $manage),
+            array('POST', '/settings', 'save_settings', $manage),
+            array('POST', '/connect', 'connect', $manage),
+            array('POST', '/disconnect', 'disconnect', $manage),
+            array('POST', '/confirm-site', 'confirm_site', $manage),
+        );
+        foreach ($routes as $route) {
+            register_rest_route(self::SPACE, $route[1], array(
+                'methods' => $route[0],
+                'callback' => array(__CLASS__, $route[2]),
+                'permission_callback' => $route[3],
+            ));
+        }
+    }
+
+    /**
+     * The order of a request
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    Request
+     * @return   WC_Order|WP_Error
+     */
+    private static function find_order($request) {
+        $order = wc_get_order(absint($request['id']));
+        return $order instanceof WC_Order ? $order : new WP_Error('europarcelcomwc_no_order', __('The order does not exist any more.', 'europarcel-com'), array('status' => 404));
+    }
+
+    /**
+     * The shipment of a request
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    Request
+     * @return   array|WP_Error
+     */
+    private static function find_shipment($request) {
+        $shipment = EuroParcelComWC_Shipments::find(absint($request['id']));
+        return $shipment ? $shipment : new WP_Error('europarcelcomwc_no_shipment', __('The AWB is not in the shop any more.', 'europarcel-com'), array('status' => 404));
+    }
+
+    /**
+     * An order with its draft and offers; changes are tried without being saved
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id, changes, quotes
+     * @return   array|WP_Error
+     */
+    public static function order($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        $changes = (array) $request->get_param('changes');
+        // Opened for the first time: the AWB may already be made on eawb.ro
+        if (!$changes && !EuroParcelComWC_Shipments::for_order($order->get_id()) && EuroParcelComWC_Awb::discover(array($order))) {
+            $order = wc_get_order($order->get_id());
+        }
+        return EuroParcelComWC_Views::order($order, $changes, $request->get_param('quotes') !== false);
+    }
+
+    /**
+     * Keep the changes of the draft on the order
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id, changes
+     * @return   array|WP_Error
+     */
+    public static function save_order($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        EuroParcelComWC_Draft::save_changes($order, (array) $request->get_param('changes'));
+        if (EuroParcelComWC_Queue::state($order)) {
+            EuroParcelComWC_Queue::clear($order);
+        }
+        return EuroParcelComWC_Views::order(wc_get_order($order->get_id()));
+    }
+
+    /**
+     * Make the AWB of an order
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id, changes, offer, price, another
+     * @return   array|WP_Error
+     */
+    public static function create($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        $another = rest_sanitize_boolean($request->get_param('another'));
+        $price = $request->get_param('price');
+        $result = EuroParcelComWC_Awb::create($order, array(
+            'changes' => (array) $request->get_param('changes'),
+            'offer' => sanitize_text_field((string) $request->get_param('offer')),
+            'expected_price' => is_numeric($price) ? (float) $price : null,
+            'another' => $another,
+        ));
+        return is_wp_error($result) ? $result : self::after($order->get_id());
+    }
+
+    /**
+     * What the order box shows after something was done
+     *
+     * @since    2.0.0
+     * @param    int    $order_id    Order id
+     * @return   array
+     */
+    private static function after($order_id) {
+        $order = wc_get_order($order_id);
+        $view = EuroParcelComWC_Views::order($order, array(), !EuroParcelComWC_Shipments::for_order($order_id));
+        $view['account'] = self::account_view();
+        return $view;
+    }
+
+    /**
+     * Link an AWB made on eawb.ro
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id, awb
+     * @return   array|WP_Error
+     */
+    public static function link($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        $result = EuroParcelComWC_Awb::link($order, sanitize_text_field((string) $request->get_param('awb')));
+        return is_wp_error($result) ? $result : self::after($order->get_id());
+    }
+
+    /**
+     * Ask what happened to a request without an answer
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function check($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        $result = EuroParcelComWC_Awb::check_attempt($order);
+        return is_wp_error($result) ? $result : self::after($order->get_id());
+    }
+
+    /**
+     * The owner says that the AWB of an unanswered request was not made
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function not_made($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        EuroParcelComWC_Awb::drop_attempt($order);
+        return self::after($order->get_id());
+    }
+
+    /**
+     * Take an order out of the "to ship" list, or put it back
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id, skip
+     * @return   array|WP_Error
+     */
+    public static function skip($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        if (rest_sanitize_boolean($request->get_param('skip'))) {
+            $order->update_meta_data(EuroParcelComWC_Awb::SKIP_META, 'yes');
+            EuroParcelComWC_Queue::clear($order);
+        } else {
+            $order->delete_meta_data(EuroParcelComWC_Awb::SKIP_META);
+        }
+        $order->save_meta_data();
+        return array('ok' => true);
+    }
+
+    /**
+     * Cancel an AWB
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function cancel($request) {
+        $shipment = self::find_shipment($request);
+        if (is_wp_error($shipment)) {
+            return $shipment;
+        }
+        $result = EuroParcelComWC_Awb::cancel($shipment);
+        if (is_wp_error($result)) {
+            return $result;
+        }
+        return array('result' => $result['result'], 'price' => $shipment['price'], 'shipment' => EuroParcelComWC_Views::shipment($result['shipment'], self::order_of($shipment)), 'account' => self::account_view());
+    }
+
+    /**
+     * Read the status of a shipment now
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function refresh($request) {
+        $shipment = self::find_shipment($request);
+        if (is_wp_error($shipment)) {
+            return $shipment;
+        }
+        $refreshed = EuroParcelComWC_Tracking::refresh(array($shipment));
+        return array('shipment' => EuroParcelComWC_Views::shipment($refreshed[0], self::order_of($shipment)));
+    }
+
+    /**
+     * Send the tracking e-mail to the customer now
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function email($request) {
+        $shipment = self::find_shipment($request);
+        if (is_wp_error($shipment)) {
+            return $shipment;
+        }
+        $order = self::order_of($shipment);
+        $sent = $order ? EuroParcelComWC_Customer_Tracking::send_now($shipment, $order) : new WP_Error('europarcelcomwc_no_order', __('The order does not exist any more.', 'europarcel-com'), array('status' => 404));
+        return is_wp_error($sent) ? $sent : array('email' => $order->get_billing_email());
+    }
+
+    /**
+     * Forget an AWB linked by hand to the wrong order; the AWB itself is not touched
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function unlink($request) {
+        $shipment = self::find_shipment($request);
+        if (is_wp_error($shipment)) {
+            return $shipment;
+        }
+        if ($shipment['source'] !== 'eawb') {
+            return new WP_Error('europarcelcomwc_not_linked', __('Only an AWB made on eawb.ro can be taken off the order. Cancel this one instead.', 'europarcel-com'), array('status' => 400));
+        }
+        EuroParcelComWC_Fulfillments::cancelled($shipment);
+        EuroParcelComWC_Shipments::delete($shipment['id']);
+        $order = self::order_of($shipment);
+        if (!$order) {
+            return array('ok' => true);
+        }
+        EuroParcelComWC_Awb::write_awb_meta($order);
+        /* translators: %s: AWB number */
+        $order->add_order_note(sprintf(__('eAWB: the AWB %s was taken off this order.', 'europarcel-com'), $shipment['awb']), 0, true);
+        return self::after($order->get_id());
+    }
+
+    /**
+     * Order of a shipment, null when it was deleted
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment
+     * @return   WC_Order|null
+     */
+    private static function order_of($shipment) {
+        $order = wc_get_order($shipment['order_id']);
+        return $order instanceof WC_Order ? $order : null;
+    }
+
+    /**
+     * A page of shipments
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    group, search, page
+     * @return   array
+     */
+    public static function shipments($request) {
+        $groups = self::groups();
+        $group = (string) $request->get_param('group');
+        $found = EuroParcelComWC_Shipments::query(array(
+            'steps' => isset($groups[$group]) ? $groups[$group] : array(),
+            'search' => sanitize_text_field((string) $request->get_param('search')),
+            'page' => max(1, absint($request->get_param('page'))),
+            'per_page' => 25,
+        ));
+        $counts = EuroParcelComWC_Shipments::counts();
+        return array(
+            'items' => array_map(function ($shipment) {
+                return EuroParcelComWC_Views::shipment($shipment, self::order_of($shipment));
+            }, $found['items']),
+            'total' => $found['total'],
+            'pages' => (int) ceil($found['total'] / 25),
+            'counts' => array_map(function ($steps) use ($counts) {
+                return array_sum(array_intersect_key($counts, array_flip($steps)));
+            }, $groups),
+        );
+    }
+
+    /**
+     * How the shipments screen groups the steps
+     *
+     * @since    2.0.0
+     * @return   array    group => steps
+     */
+    private static function groups() {
+        return array(
+            'ready' => array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED),
+            'moving' => array(EuroParcelComWC_Status::PICKED, EuroParcelComWC_Status::TRANSIT, EuroParcelComWC_Status::DELIVERY, EuroParcelComWC_Status::LOCKER),
+            'attention' => array(EuroParcelComWC_Status::PROBLEM, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED, EuroParcelComWC_Status::CANCEL_ASKED),
+            'delivered' => array(EuroParcelComWC_Status::DELIVERED),
+            'cancelled' => array(EuroParcelComWC_Status::CANCELLED),
+        );
+    }
+
+    /**
+     * Link to one PDF with the labels of several orders or shipments
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    ids (shipments)
+     * @return   array|WP_Error
+     */
+    public static function labels($request) {
+        $printable = array_filter(EuroParcelComWC_Shipments::find_many(array_slice((array) $request->get_param('ids'), 0, 100)), array('EuroParcelComWC_Awb', 'is_printable'));
+        if (!$printable) {
+            return new WP_Error('europarcelcomwc_no_label', __('None of the chosen orders has a label to print.', 'europarcel-com'), array('status' => 404));
+        }
+        return array('url' => EuroParcelComWC_Views::label_url(wp_list_pluck($printable, 'id')), 'count' => count($printable));
+    }
+
+    /**
+     * Orders that wait for an AWB, without prices
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    ids (only these orders, when the user came from the orders list)
+     * @return   array
+     */
+    public static function ready($request) {
+        $chosen = array_filter(array_map('absint', explode(',', (string) $request->get_param('ids'))));
+        $args = array('type' => 'shop_order', 'limit' => self::READY_LIMIT + 1, 'orderby' => 'date', 'order' => 'DESC');
+        if ($chosen) {
+            $orders = array_filter(array_map('wc_get_order', array_slice($chosen, 0, self::READY_LIMIT)), function ($order) {
+                return $order instanceof WC_Order;
+            });
+        } else {
+            $args['status'] = (array) EuroParcelComWC_Settings::get('ready_statuses');
+            $args['date_created'] = '>' . (time() - self::READY_DAYS * DAY_IN_SECONDS);
+            $orders = $args['status'] ? wc_get_orders($args) : array();
+        }
+        $more = count($orders) > self::READY_LIMIT;
+        $order_ids = array_map(function ($order) {
+            return $order->get_id();
+        }, $orders);
+        $shipments = EuroParcelComWC_Shipments::for_orders($order_ids);
+        $without = array_filter($orders, function ($order) use ($shipments) {
+            return empty($shipments[$order->get_id()]);
+        });
+        if (EuroParcelComWC_Awb::discover($without)) {
+            $shipments = EuroParcelComWC_Shipments::for_orders($order_ids);
+        }
+        $rows = array();
+        $have_awb = 0;
+        foreach (array_slice($orders, 0, self::READY_LIMIT) as $order) {
+            $made = isset($shipments[$order->get_id()]) ? array_filter($shipments[$order->get_id()], array('EuroParcelComWC_Shipments', 'is_active')) : array();
+            if ($made) {
+                $have_awb++;
+                continue;
+            }
+            if ((!$chosen && $order->get_meta(EuroParcelComWC_Awb::SKIP_META)) || !EuroParcelComWC_Draft::needs_shipping($order)) {
+                continue;
+            }
+            $rows[] = EuroParcelComWC_Views::order($order, array(), false);
+        }
+        return array('orders' => $rows, 'more' => $more, 'have_awb' => $have_awb, 'account' => self::account_view());
+    }
+
+    /**
+     * Put several orders in line; the page then runs them one by one
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    orders: list of id, offer, price
+     * @return   array
+     */
+    public static function queue($request) {
+        $added = array();
+        foreach (array_slice((array) $request->get_param('orders'), 0, self::READY_LIMIT) as $place => $item) {
+            $order = isset($item['id']) ? wc_get_order(absint($item['id'])) : null;
+            if ($order instanceof WC_Order) {
+                EuroParcelComWC_Queue::add($order, sanitize_text_field(isset($item['offer']) ? (string) $item['offer'] : ''), isset($item['price']) && is_numeric($item['price']) ? (float) $item['price'] : null, (int) $place);
+                $added[] = $order->get_id();
+            }
+        }
+        return array('queued' => $added);
+    }
+
+    /**
+     * Make the AWB of an order that waits in line
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function run_queued($request) {
+        $order = self::find_order($request);
+        if (is_wp_error($order)) {
+            return $order;
+        }
+        $result = EuroParcelComWC_Queue::run($order->get_id());
+        return is_wp_error($result) ? $result : self::after($order->get_id());
+    }
+
+    /**
+     * The eAWB account
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    fresh
+     * @return   array
+     */
+    public static function account($request) {
+        return self::account_view(rest_sanitize_boolean($request->get_param('fresh')));
+    }
+
+    /**
+     * The eAWB account as the screens read it
+     *
+     * @since    2.0.0
+     * @param    bool    $fresh    Ask eAWB now
+     * @return   array
+     */
+    public static function account_view($fresh = false) {
+        if (EuroParcelComWC_Settings::api_key() === '') {
+            return array('connected' => false, 'error' => null);
+        }
+        $account = EuroParcelComWC_Account::get($fresh);
+        return is_wp_error($account) ? array('connected' => false, 'error' => EuroParcelComWC_Views::error($account)) : array('connected' => true, 'error' => null) + $account;
+    }
+
+    /**
+     * Towns of a county
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    county (code)
+     * @return   array|WP_Error    List of id, name
+     */
+    public static function localities($request) {
+        $county = strtoupper(sanitize_key((string) $request->get_param('county')));
+        if (!preg_match('/^[A-Z]{1,2}$/', $county)) {
+            return array();
+        }
+        $cache = 'europarcelcomwc_loc_' . $county;
+        $list = get_transient($cache);
+        if (!is_array($list)) {
+            $response = EuroParcelComWC_Api::get('locations/localities', array('country_code' => 'RO', 'county_code' => $county));
+            if (is_wp_error($response)) {
+                return $response;
+            }
+            $list = array();
+            foreach ($response as $locality) {
+                $list[] = array('id' => absint($locality['id']), 'name' => sanitize_text_field($locality['name']));
+            }
+            set_transient($cache, $list, WEEK_IN_SECONDS);
+        }
+        return $list;
+    }
+
+    /**
+     * Lockers of a courier in a county
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    carrier_id, county (code), dropoff (only those where the shop can leave parcels)
+     * @return   array|WP_Error    List of id, name, address, locality
+     */
+    public static function lockers($request) {
+        $states = WC()->countries->get_states('RO');
+        $county = strtoupper(sanitize_key((string) $request->get_param('county')));
+        $carrier_id = absint($request->get_param('carrier_id'));
+        if (!$carrier_id || !isset($states[$county])) {
+            return array();
+        }
+        $cache = 'europarcelcomwc_lck_' . $carrier_id . '_' . $county;
+        $list = get_transient($cache);
+        if (!is_array($list)) {
+            $response = EuroParcelComWC_Api::get('locations/fixedlocations/RO', array('carrier_id' => $carrier_id, 'county_name' => remove_accents(html_entity_decode($states[$county], ENT_QUOTES, 'UTF-8'))), 30);
+            if (is_wp_error($response)) {
+                return $response;
+            }
+            $list = array();
+            foreach ($response as $locker) {
+                if (!empty($locker['is_active'])) {
+                    $list[] = array(
+                        'id' => absint($locker['id']),
+                        'carrier_id' => $carrier_id,
+                        'name' => sanitize_text_field((string) $locker['name']),
+                        'address' => sanitize_text_field((string) $locker['address']),
+                        'locality' => sanitize_text_field((string) $locker['locality_name']),
+                        'dropoff' => !empty($locker['allows_drop_off']),
+                    );
+                }
+            }
+            set_transient($cache, $list, 12 * HOUR_IN_SECONDS);
+        }
+        return rest_sanitize_boolean($request->get_param('dropoff')) ? array_values(array_filter($list, function ($locker) {
+            return $locker['dropoff'];
+        })) : $list;
+    }
+
+    /**
+     * Settings with everything the screen offers as a choice
+     *
+     * @since    2.0.0
+     * @return   array
+     */
+    public static function settings() {
+        $account = self::account_view();
+        $addresses = array('shipping' => array(), 'billing' => array());
+        if ($account['connected']) {
+            foreach (array_keys($addresses) as $type) {
+                $list = EuroParcelComWC_Account::addresses($type);
+                $addresses[$type] = is_wp_error($list) ? array() : $list;
+            }
+        }
+        $statuses = array();
+        foreach (wc_get_order_statuses() as $status => $label) {
+            $statuses[] = array('value' => EuroParcelComWC_Settings::bare_status($status), 'label' => html_entity_decode($label, ENT_QUOTES, 'UTF-8'));
+        }
+        $gateways = array();
+        foreach (WC()->payment_gateways()->payment_gateways() as $gateway) {
+            if ($gateway->enabled === 'yes' || $gateway->id === 'cod') {
+                $gateways[] = array('value' => $gateway->id, 'label' => html_entity_decode(wp_strip_all_tags($gateway->get_title() !== '' ? $gateway->get_title() : $gateway->get_method_title()), ENT_QUOTES, 'UTF-8'));
+            }
+        }
+        $roles = array();
+        foreach (EuroParcelComWC_Access::roles() as $role => $name) {
+            $roles[] = array('value' => $role, 'label' => $name);
+        }
+        $key = EuroParcelComWC_Settings::api_key();
+        return array(
+            'settings' => EuroParcelComWC_Settings::all() + array('shop_writes' => EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Customer_Tracking::shop_writes()),
+            'account' => $account,
+            'addresses' => $addresses,
+            'used_addresses' => $account['connected'] ? array('shipping' => EuroParcelComWC_Account::address_id('shipping'), 'billing' => EuroParcelComWC_Account::address_id('billing')) : array('shipping' => 0, 'billing' => 0),
+            'statuses' => $statuses,
+            'gateways' => $gateways,
+            'roles' => $roles,
+            'key_hint' => $key !== '' ? substr($key, -4) : '',
+            'key_locked' => defined('EUROPARCELCOM_WC_API_KEY') && EUROPARCELCOM_WC_API_KEY,
+            'same_site' => EuroParcelComWC_Settings::is_same_site(),
+            'zones_url' => admin_url('admin.php?page=wc-settings&tab=shipping'),
+            'emails_url' => admin_url('admin.php?page=wc-settings&tab=email'),
+        );
+    }
+
+    /**
+     * Save settings
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    settings
+     * @return   array
+     */
+    public static function save_settings($request) {
+        $settings = (array) $request->get_param('settings');
+        EuroParcelComWC_Settings::update($settings);
+        if (isset($settings['shop_writes'])) {
+            EuroParcelComWC_Customer_Tracking::set_shop_writes(rest_sanitize_boolean($settings['shop_writes']));
+        }
+        return self::settings();
+    }
+
+    /**
+     * Check a key and connect the shop with it
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    key
+     * @return   array|WP_Error
+     */
+    public static function connect($request) {
+        $key = trim(sanitize_text_field((string) $request->get_param('key')));
+        $profile = $key === '' ? new WP_Error('europarcelcomwc_no_key', __('Paste the API key first.', 'europarcel-com'), array('status' => 400)) : EuroParcelComWC_Api::profile_of($key);
+        if (is_wp_error($profile)) {
+            return $profile;
+        }
+        EuroParcelComWC_Settings::set_api_key($key);
+        return self::settings();
+    }
+
+    /**
+     * Forget the key saved here
+     *
+     * @since    2.0.0
+     * @return   array
+     */
+    public static function disconnect() {
+        EuroParcelComWC_Settings::set_api_key('');
+        return self::settings();
+    }
+
+    /**
+     * The shop really moved to a new address
+     *
+     * @since    2.0.0
+     * @return   array
+     */
+    public static function confirm_site() {
+        EuroParcelComWC_Settings::confirm_site();
+        return self::settings();
+    }
+}

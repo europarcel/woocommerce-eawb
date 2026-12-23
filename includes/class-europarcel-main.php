@@ -73,19 +73,24 @@ class EuroParcelComWC_Main {
 
 		$this->load_dependencies();
 		$this->define_woocommerce_hooks();
+		$this->define_shipping_hooks();
 	}
 
 	/**
 	 * Load plugin dependencies
 	 *
-	 * Loads the checkout handler class required for
-	 * managing checkout functionality and locker selection.
+	 * Loads the checkout handler and the classes that make, follow
+	 * and show the AWBs of the shop.
 	 *
 	 * @since    1.0.9
 	 */
 	private function load_dependencies() {
+		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'rest', 'customer-tracking', 'privacy') as $class) {
+			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-' . $class . '.php';
+		}
 		require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-checkout.php';
 		if (is_admin()) {
+			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-admin.php';
 			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-admin-order.php';
 		}
 	}
@@ -126,6 +131,38 @@ class EuroParcelComWC_Main {
 		}
 
 		// Locker selection validation hooks are registered in europarcel-com.php for early loading compatibility
+	}
+
+	/**
+	 * Define the hooks for AWBs made in WooCommerce
+	 *
+	 * Nothing here changes the checkout, the orders or the menus of a shop
+	 * whose owner did not choose to make AWBs in WooCommerce.
+	 *
+	 * @since    2.0.0
+	 */
+	private function define_shipping_hooks() {
+		add_action('rest_api_init', array('EuroParcelComWC_Rest', 'register'));
+		if (is_admin()) {
+			add_action('init', array(new EuroParcelComWC_Admin(), 'register'));
+		}
+		EuroParcelComWC_Privacy::register();
+
+		if (EuroParcelComWC_Settings::get('mode') !== EuroParcelComWC_Settings::MODE_FULL) {
+			return;
+		}
+		add_action('init', array('EuroParcelComWC_Shipments', 'maybe_create_table'));
+		add_action('europarcelcomwc_shipment_created', array('EuroParcelComWC_Tracking', 'schedule'), 10, 0);
+		add_action(EuroParcelComWC_Tracking::SYNC_HOOK, array('EuroParcelComWC_Tracking', 'sync'));
+		add_action(EuroParcelComWC_Awb::CHECK_HOOK, array('EuroParcelComWC_Awb', 'run_check'));
+		add_action(EuroParcelComWC_Queue::RUN_HOOK, array('EuroParcelComWC_Queue', 'run'));
+		add_action(EuroParcelComWC_Queue::AUTO_HOOK, array('EuroParcelComWC_Queue', 'auto_create'));
+		add_action('woocommerce_order_status_changed', array('EuroParcelComWC_Queue', 'on_status'), 10, 3);
+		add_action('woocommerce_delete_order', array('EuroParcelComWC_Shipments', 'delete_for_order'));
+		add_action('before_delete_post', array('EuroParcelComWC_Shipments', 'delete_for_order'));
+		EuroParcelComWC_Product_Customs::register();
+		EuroParcelComWC_Fulfillments::register();
+		EuroParcelComWC_Customer_Tracking::register();
 	}
 
 	/**

@@ -1,0 +1,154 @@
+<?php
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/**
+ * The delivery steps a shop and its customers see, from the detailed eAWB statuses
+ *
+ * @link       https://eawb.ro
+ * @since      2.0.0
+ *
+ * @package    Europarcel
+ * @subpackage Europarcel/includes
+ */
+
+/**
+ * EuroParcel Status Class
+ *
+ * @since      2.0.0
+ * @package    Europarcel
+ * @subpackage Europarcel/includes
+ */
+class EuroParcelComWC_Status {
+
+    /** AWB asked for, number not received yet */
+    const PENDING = 'pending';
+    /** AWB made, the courier does not have the parcel */
+    const CREATED = 'created';
+    /** The courier has the parcel */
+    const PICKED = 'picked';
+    const TRANSIT = 'transit';
+    const DELIVERY = 'delivery';
+    /** The customer can take it from the locker or the courier office */
+    const LOCKER = 'locker';
+    /** Needs somebody's attention */
+    const PROBLEM = 'problem';
+    const DELIVERED = 'delivered';
+    const RETURNED = 'returned';
+    /** Lost, destroyed or paid back by the courier */
+    const LOST = 'lost';
+    /** The courier stopped answering about this AWB */
+    const EXPIRED = 'expired';
+    const CANCEL_ASKED = 'cancel_asked';
+    const CANCELLED = 'cancelled';
+
+    /**
+     * The step of an eAWB status
+     *
+     * @since    2.0.0
+     * @param    int    $status_id    eAWB status id
+     * @return   string
+     */
+    public static function from_eawb($status_id) {
+        $steps = array(
+            0 => self::PENDING, 1 => self::CREATED, 2 => self::PICKED, 3 => self::PICKED, 10 => self::TRANSIT, 20 => self::TRANSIT, 21 => self::TRANSIT, 22 => self::TRANSIT,
+            30 => self::DELIVERY, 34 => self::TRANSIT, 38 => self::TRANSIT, 39 => self::TRANSIT, 42 => self::TRANSIT, 43 => self::TRANSIT, 44 => self::LOCKER, 45 => self::LOCKER,
+            100 => self::DELIVERED, 103 => self::DELIVERED, 101 => self::LOST, 102 => self::LOST, 105 => self::LOST, 104 => self::RETURNED, 110 => self::RETURNED,
+            106 => self::CANCELLED, 107 => self::CANCELLED, 108 => self::CANCELLED, 109 => self::EXPIRED,
+        );
+        return isset($steps[(int) $status_id]) ? $steps[(int) $status_id] : ((int) $status_id >= 31 && (int) $status_id <= 49 ? self::PROBLEM : self::TRANSIT);
+    }
+
+    /**
+     * Name of a step for the shop owner
+     *
+     * @since    2.0.0
+     * @param    string    $step    Step
+     * @return   string
+     */
+    public static function label($step) {
+        $labels = self::labels();
+        return isset($labels[$step]) ? $labels[$step] : $labels[self::TRANSIT];
+    }
+
+    /**
+     * Names of all the steps for the shop owner
+     *
+     * @since    2.0.0
+     * @return   array
+     */
+    public static function labels() {
+        return array(
+            self::PENDING => __('Waiting for the AWB number', 'europarcel-com'),
+            self::CREATED => __('AWB ready', 'europarcel-com'),
+            self::PICKED => __('Picked up by the courier', 'europarcel-com'),
+            self::TRANSIT => __('On its way', 'europarcel-com'),
+            self::DELIVERY => __('Out for delivery', 'europarcel-com'),
+            self::LOCKER => __('Ready to be picked up', 'europarcel-com'),
+            self::PROBLEM => __('Needs attention', 'europarcel-com'),
+            self::DELIVERED => __('Delivered', 'europarcel-com'),
+            self::RETURNED => __('Returned', 'europarcel-com'),
+            self::LOST => __('Lost or damaged', 'europarcel-com'),
+            self::EXPIRED => __('No news from the courier', 'europarcel-com'),
+            self::CANCEL_ASKED => __('Cancellation requested', 'europarcel-com'),
+            self::CANCELLED => __('Cancelled', 'europarcel-com'),
+        );
+    }
+
+    /**
+     * What the customer reads for a step
+     *
+     * @since    2.0.0
+     * @param    string    $step         Step
+     * @param    bool      $to_locker    Whether the parcel goes to a locker
+     * @return   string
+     */
+    public static function customer_label($step, $to_locker = false) {
+        switch ($step) {
+            case self::PENDING:
+            case self::CREATED:
+            case self::CANCEL_ASKED:
+                return __('We are preparing your parcel', 'europarcel-com');
+            case self::PICKED:
+                return __('The courier has your parcel', 'europarcel-com');
+            case self::DELIVERY:
+                return $to_locker ? __('Your parcel is on its way to the locker', 'europarcel-com') : __('The courier is on the way to you', 'europarcel-com');
+            case self::LOCKER:
+                return $to_locker ? __('Your parcel is waiting in the locker', 'europarcel-com') : __('Your parcel is waiting for you at the courier', 'europarcel-com');
+            case self::PROBLEM:
+                return __('The courier could not deliver your parcel yet', 'europarcel-com');
+            case self::DELIVERED:
+                return __('Your parcel was delivered', 'europarcel-com');
+            case self::RETURNED:
+                return __('Your parcel is going back to the shop', 'europarcel-com');
+            case self::LOST:
+            case self::EXPIRED:
+                return __('Please contact the shop about this parcel', 'europarcel-com');
+        }
+        return __('Your parcel is on its way', 'europarcel-com');
+    }
+
+    /**
+     * Whether nothing more will happen to the parcel
+     *
+     * @since    2.0.0
+     * @param    string    $step    Step
+     * @return   bool
+     */
+    public static function is_final($step) {
+        return in_array($step, array(self::DELIVERED, self::RETURNED, self::LOST, self::EXPIRED, self::CANCELLED), true);
+    }
+
+    /**
+     * Whether the shop can still ask for the cancellation of the AWB
+     *
+     * @since    2.0.0
+     * @param    string    $step    Step
+     * @return   bool
+     */
+    public static function is_cancellable($step) {
+        return in_array($step, array(self::PENDING, self::CREATED), true);
+    }
+}

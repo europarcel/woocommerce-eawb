@@ -14,7 +14,7 @@
  * @wordpress-plugin
  * Plugin Name:       eAWB for WooCommerce
  * Description:       Connect your WooCommerce store with eAWB shipping platform
- * Version:           1.5.0
+ * Version:           2.0.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -24,8 +24,8 @@
  * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain:       europarcel-com
  * Domain Path:       /languages
- * WC requires at least: 5.0
- * WC tested up to:      11.3
+ * WC requires at least: 8.2
+ * WC tested up to:      11.4
  */
 
 // If this file is called directly, abort.
@@ -33,12 +33,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('EUROPARCELCOM_WC_VERSION', '1.5.0');
+define('EUROPARCELCOM_WC_VERSION', '2.0.0');
 
 /**
  * Plugin constants
  */
-define('EUROPARCELCOM_WC_API_URL', 'https://api.europarcel.com/api/');
+if (!defined('EUROPARCELCOM_WC_API_URL')) {
+    define('EUROPARCELCOM_WC_API_URL', 'https://api.europarcel.com/api/');
+}
 define('EUROPARCELCOM_WC_ROOT_PATH', dirname(__FILE__));
 
 /**
