@@ -1058,20 +1058,20 @@
 			Fragment,
 			null,
 			h(
-				'header',
+				'div',
 				{ className: 'ea-top' },
 				h( 'a', { className: 'ea-top__logo', href: app.pageUrl, onClick: ( event ) => { event.preventDefault(); go( 'today' ); } }, h( 'img', { src: app.logoUrl, alt: 'eAWB', width: 112, height: 40 } ) ),
 				nav( 'top' ),
 				h(
 					'div',
 					{ className: 'ea-top__tools' },
-					h( 'button', { type: 'button', className: 'ea-search', onClick: () => setFinding( true ) }, h( Icon, { name: 'search' } ), h( 'span', null, __( 'Search order, AWB', 'europarcel-com' ) ), h( 'kbd', { 'aria-hidden': true }, '/' ) ),
+					h( 'button', { type: 'button', className: 'ea-search', 'aria-label': __( 'Search order, AWB', 'europarcel-com' ), onClick: () => setFinding( true ) }, h( Icon, { name: 'search' } ), h( 'span', { 'aria-hidden': true }, __( 'Search order, AWB', 'europarcel-com' ) ), h( 'kbd', { 'aria-hidden': true }, '/' ) ),
 					h( Wallet, { account } ),
 					app.canManage && link( 'settings', h( Icon, { name: 'settings', size: 22 } ), { className: 'ea-icon', 'aria-label': __( 'Settings', 'europarcel-com' ), title: __( 'Settings', 'europarcel-com' ) } )
 				)
 			),
 			h(
-				'main',
+				'div',
 				{ className: 'ea-main ea-main--' + tab, ref: main, tabIndex: -1 },
 				tab === 'today' && h( Today, { store, account, setAccount, go, open: setShipment, write: setWriting, turn } ),
 				tab === 'ready' && h( Ready, { store, account, setAccount, go, start } ),
@@ -1104,8 +1104,8 @@
 		return h(
 			Fragment,
 			null,
-			h( 'header', { className: 'ea-top' }, h( 'span', { className: 'ea-top__logo' }, h( 'img', { src: app.logoUrl, alt: 'eAWB', width: 112, height: 40 } ) ), h( 'div', { className: 'ea-top__tools' }, h( Wallet, { account } ) ) ),
-			h( 'main', { className: 'ea-main ea-main--settings' }, h( Settings, { setAccount, before: Start } ) )
+			h( 'div', { className: 'ea-top' }, h( 'span', { className: 'ea-top__logo' }, h( 'img', { src: app.logoUrl, alt: 'eAWB', width: 112, height: 40 } ) ), h( 'div', { className: 'ea-top__tools' }, h( Wallet, { account } ) ) ),
+			h( 'div', { className: 'ea-main ea-main--settings' }, h( Settings, { setAccount, before: Start } ) )
 		);
 	}
 

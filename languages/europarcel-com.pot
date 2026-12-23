@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T08:31:02+00:00\n"
+"POT-Creation-Date: 2026-12-23T08:42:11+00:00\n"
 "Project-Id-Version: eAWB for WooCommerce 2.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woocommerce-eawb\n"
 "X-Domain: europarcel-com\n"
@@ -33,7 +33,7 @@ msgstr ""
 #: europarcel-com.php:22
 #: includes/class-europarcel-shipping.php:42
 #: includes/class-europarcel-shipping.php:96
-#: assets/js/europarcel-app-settings.js:338
+#: assets/js/europarcel-app-settings.js:339
 msgid "eAWB"
 msgstr ""
 
@@ -76,8 +76,8 @@ msgstr ""
 
 #: includes/class-europarcel-admin.php:158
 #: assets/js/europarcel-app-page.js:1070
-#: assets/js/europarcel-app-settings.js:519
-#: assets/js/europarcel-app-settings.js:592
+#: assets/js/europarcel-app-settings.js:520
+#: assets/js/europarcel-app-settings.js:593
 msgid "Settings"
 msgstr ""
 
@@ -2312,7 +2312,7 @@ msgid "Insurance"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:264
-#: assets/js/europarcel-app-settings.js:455
+#: assets/js/europarcel-app-settings.js:456
 msgid "Customs"
 msgstr ""
 
@@ -2336,7 +2336,7 @@ msgstr ""
 #: assets/js/europarcel-app-order.js:515
 #: assets/js/europarcel-app-order.js:849
 #: assets/js/europarcel-app-order.js:1081
-#: assets/js/europarcel-app-settings.js:184
+#: assets/js/europarcel-app-settings.js:176
 msgid "Change"
 msgstr ""
 
@@ -2364,27 +2364,27 @@ msgid "Parcel %d"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:303
-#: assets/js/europarcel-app-settings.js:185
+#: assets/js/europarcel-app-settings.js:186
 msgid "Remove"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:307
-#: assets/js/europarcel-app-settings.js:383
+#: assets/js/europarcel-app-settings.js:384
 msgid "Weight"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:308
-#: assets/js/europarcel-app-settings.js:383
+#: assets/js/europarcel-app-settings.js:384
 msgid "Length"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:309
-#: assets/js/europarcel-app-settings.js:383
+#: assets/js/europarcel-app-settings.js:384
 msgid "Width"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:310
-#: assets/js/europarcel-app-settings.js:383
+#: assets/js/europarcel-app-settings.js:384
 msgid "Height"
 msgstr ""
 
@@ -2422,9 +2422,9 @@ msgstr ""
 
 #: assets/js/europarcel-app-order.js:352
 #: assets/js/europarcel-app-order.js:555
-#: assets/js/europarcel-app-settings.js:184
+#: assets/js/europarcel-app-settings.js:176
 #: assets/js/europarcel-app-shipments.js:115
-#: assets/js/europarcel-app.js:580
+#: assets/js/europarcel-app.js:581
 #: assets/js/europarcel-lockers.js:343
 msgid "Close"
 msgstr ""
@@ -2446,7 +2446,7 @@ msgid "Made in"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:374
-#: assets/js/europarcel-app-settings.js:184
+#: assets/js/europarcel-app-settings.js:176
 msgid "Choose"
 msgstr ""
 
@@ -2490,7 +2490,7 @@ msgid "How does the parcel leave you?"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:453
-#: assets/js/europarcel-app-settings.js:360
+#: assets/js/europarcel-app-settings.js:361
 msgid "The courier comes to me"
 msgstr ""
 
@@ -2503,12 +2503,12 @@ msgid "Choose the lockers you use"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:463
-#: assets/js/europarcel-app-settings.js:396
+#: assets/js/europarcel-app-settings.js:397
 msgid "The customer may open the parcel before paying"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:464
-#: assets/js/europarcel-app-settings.js:397
+#: assets/js/europarcel-app-settings.js:398
 msgid "SMS to the customer when the courier takes the parcel"
 msgstr ""
 
@@ -2733,7 +2733,7 @@ msgid "Check now"
 msgstr ""
 
 #: assets/js/europarcel-app-order.js:716
-#: assets/js/europarcel-app-settings.js:387
+#: assets/js/europarcel-app-settings.js:388
 msgid "Label"
 msgstr ""
 
@@ -2852,7 +2852,7 @@ msgstr ""
 #: assets/js/europarcel-app-page.js:313
 #: assets/js/europarcel-app-page.js:541
 #: assets/js/europarcel-app-settings.js:81
-#: assets/js/europarcel-app-settings.js:521
+#: assets/js/europarcel-app-settings.js:522
 #: assets/js/europarcel-app-shipments.js:144
 #: assets/js/europarcel-app-shipments.js:271
 #: assets/js/europarcel-app.js:404
@@ -3700,7 +3700,7 @@ msgstr ""
 
 #: assets/js/europarcel-app-settings.js:47
 #: assets/js/europarcel-app-settings.js:80
-#: assets/js/europarcel-app-settings.js:353
+#: assets/js/europarcel-app-settings.js:354
 msgid "Open eawb.ro"
 msgstr ""
 
@@ -3721,7 +3721,7 @@ msgid "Connect"
 msgstr ""
 
 #: assets/js/europarcel-app-settings.js:50
-#: assets/js/europarcel-app-settings.js:602
+#: assets/js/europarcel-app-settings.js:603
 msgid "Give up"
 msgstr ""
 
@@ -3878,529 +3878,529 @@ msgstr ""
 msgid "Make one for free on eawb.ro"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:183
+#: assets/js/europarcel-app-settings.js:184
 msgid "not used"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:206
+#: assets/js/europarcel-app-settings.js:207
 msgid "Open the shipping zones"
 msgstr ""
 
 #. translators: %s: names of shipping zones
-#: assets/js/europarcel-app-settings.js:208
-#: assets/js/europarcel-app-settings.js:212
+#: assets/js/europarcel-app-settings.js:209
+#: assets/js/europarcel-app-settings.js:213
 msgid "Your customers do not see eAWB at checkout yet"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:208
+#: assets/js/europarcel-app-settings.js:209
 msgid "Open the zone for Romania, press \"Add shipping method\" and choose eAWB. Check the prices and save."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:212
+#: assets/js/europarcel-app-settings.js:213
 #, js-format
 msgid "eAWB is added to %s, but no courier is saved there. Open the zone, edit eAWB, check the prices and save."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:214
+#: assets/js/europarcel-app-settings.js:215
 msgid "Prices, couriers and lockers are set for each shipping zone: open the zone and edit the eAWB method."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:267
 #: assets/js/europarcel-app-settings.js:268
+#: assets/js/europarcel-app-settings.js:269
 msgid "What the customer sees"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:268
+#: assets/js/europarcel-app-settings.js:269
 msgid "Product"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:268
+#: assets/js/europarcel-app-settings.js:269
 msgid "Cart"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:268
+#: assets/js/europarcel-app-settings.js:269
 msgid "Checkout"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:269
+#: assets/js/europarcel-app-settings.js:270
 msgid "This is how it looks with all of them turned on."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:275
+#: assets/js/europarcel-app-settings.js:276
 msgid "Nothing is shown here with these settings."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:283
+#: assets/js/europarcel-app-settings.js:284
 msgid "days"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:287
+#: assets/js/europarcel-app-settings.js:288
 msgid "Delivery at checkout"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:290
+#: assets/js/europarcel-app-settings.js:291
 msgid "What makes the customer order"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:290
+#: assets/js/europarcel-app-settings.js:291
 msgid "Everything is off until you turn it on. The preview shows it before you save."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:291
+#: assets/js/europarcel-app-settings.js:292
 msgid "Delivery on the product page"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:291
+#: assets/js/europarcel-app-settings.js:292
 msgid "How the product arrives and what the delivery costs, under the button that adds it to the cart."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:292
+#: assets/js/europarcel-app-settings.js:293
 msgid "How much is left until free delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:292
+#: assets/js/europarcel-app-settings.js:293
 msgid "In the cart and at checkout, when the cart is close to the limit of the shipping zone."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:293
+#: assets/js/europarcel-app-settings.js:294
 msgid "Lockers in the checkout"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:293
+#: assets/js/europarcel-app-settings.js:294
 msgid "The closest lockers are listed there, with one already chosen. The customer can change it."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:294
+#: assets/js/europarcel-app-settings.js:295
 msgid "Opening the parcel in front of the courier"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:294
+#: assets/js/europarcel-app-settings.js:295
 msgid "It is told only for home delivery. It also turns the option on at your AWBs; some couriers charge for it."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:297
+#: assets/js/europarcel-app-settings.js:298
 msgid "When the parcel arrives"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:297
+#: assets/js/europarcel-app-settings.js:298
 msgid "An estimated interval, on the product, at checkout and in the e-mail with the tracking."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:302
+#: assets/js/europarcel-app-settings.js:303
 msgid "You prepare it in"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:302
+#: assets/js/europarcel-app-settings.js:303
 msgid "Orders until this hour count today"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:303
+#: assets/js/europarcel-app-settings.js:304
 msgid "On the road, at least"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:303
+#: assets/js/europarcel-app-settings.js:304
 msgid "On the road, at most"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:304
+#: assets/js/europarcel-app-settings.js:305
 msgid "You also send on Saturday"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:305
+#: assets/js/europarcel-app-settings.js:306
 msgid "Before the holidays the couriers need more time: make the interval longer."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:311
 #: assets/js/europarcel-app-settings.js:312
+#: assets/js/europarcel-app-settings.js:313
 msgid "Colour"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:311
+#: assets/js/europarcel-app-settings.js:312
 msgid "The colour of your shop, for the parts that eAWB draws in it."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:312
+#: assets/js/europarcel-app-settings.js:313
 msgid "Take it from the theme"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:312
+#: assets/js/europarcel-app-settings.js:313
 msgid "Taken from the theme"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:324
+#: assets/js/europarcel-app-settings.js:325
 msgid "Where the parcel is"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:325
+#: assets/js/europarcel-app-settings.js:326
 msgid "Tracking in your shop"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:325
+#: assets/js/europarcel-app-settings.js:326
 msgid "A tracking page, \"Your delivery\" on the order, in My account and in the shop e-mails."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:326
+#: assets/js/europarcel-app-settings.js:327
 msgid "Phone shown to the customer"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:326
+#: assets/js/europarcel-app-settings.js:327
 msgid "E-mail shown to the customer"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:327
+#: assets/js/europarcel-app-settings.js:328
 msgid "You can add the tracking page to the menu of your shop, from Pages."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:333
+#: assets/js/europarcel-app-settings.js:334
 msgid "Who writes to the customer when the parcel leaves?"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:337
+#: assets/js/europarcel-app-settings.js:338
 msgid "My shop"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:337
+#: assets/js/europarcel-app-settings.js:338
 msgid "When the parcel leaves, when the courier is on the way and when it waits in the locker. eAWB then stops its own e-mail for the AWBs made here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:338
+#: assets/js/europarcel-app-settings.js:339
 msgid "This e-mail is turned off in your eAWB account, so the customer gets none."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:338
+#: assets/js/europarcel-app-settings.js:339
 msgid "One e-mail with the tracking, sent by eAWB when the courier takes the parcel."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:341
+#: assets/js/europarcel-app-settings.js:342
 msgid "Change the texts of the e-mails"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:353
+#: assets/js/europarcel-app-settings.js:354
 msgid "The account has no sender address. Add it on eawb.ro, then open this page again."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:353
+#: assets/js/europarcel-app-settings.js:354
 msgid "The account has no billing address. Add it on eawb.ro, then open this page again."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:359
 #: assets/js/europarcel-app-settings.js:360
+#: assets/js/europarcel-app-settings.js:361
 msgid "How parcels leave you"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:359
+#: assets/js/europarcel-app-settings.js:360
 msgid "It can be changed at each order."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:360
+#: assets/js/europarcel-app-settings.js:361
 msgid "I take them to a locker"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:361
+#: assets/js/europarcel-app-settings.js:362
 msgid "Choose at least one locker below. Until then, the AWBs are made with the courier coming to you."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:362
+#: assets/js/europarcel-app-settings.js:363
 msgid "Sender address"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:362
+#: assets/js/europarcel-app-settings.js:363
 msgid "Billing address"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:364
+#: assets/js/europarcel-app-settings.js:365
 msgid "Lockers where you leave parcels"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:364
+#: assets/js/europarcel-app-settings.js:365
 msgid "Choose one only for the couriers where you leave parcels yourself. It is usually cheaper than calling the courier."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:367
+#: assets/js/europarcel-app-settings.js:368
 msgid "Couriers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:368
+#: assets/js/europarcel-app-settings.js:369
 msgid "Proposed first"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:368
+#: assets/js/europarcel-app-settings.js:369
 msgid "The cheapest"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:369
+#: assets/js/europarcel-app-settings.js:370
 msgid "Couriers you want to see"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:369
+#: assets/js/europarcel-app-settings.js:370
 msgid "With none ticked you see all of them."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:382
+#: assets/js/europarcel-app-settings.js:383
 msgid "Usual parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:382
+#: assets/js/europarcel-app-settings.js:383
 msgid "Weight and size come from the products. These values are used when a product has none."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:388
+#: assets/js/europarcel-app-settings.js:389
 msgid "Label size"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:388
+#: assets/js/europarcel-app-settings.js:389
 msgid "A6, for label printers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:388
+#: assets/js/europarcel-app-settings.js:389
 msgid "A4, for usual printers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:390
 msgid "Contents written on the label"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:390
 msgid "Names of the products"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:390
 msgid "Categories of the products"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:389
+#: assets/js/europarcel-app-settings.js:390
 msgid "The same text for all"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:390
+#: assets/js/europarcel-app-settings.js:391
 msgid "Text"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:394
+#: assets/js/europarcel-app-settings.js:395
 msgid "Cash on delivery and options"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:394
+#: assets/js/europarcel-app-settings.js:395
 msgid "Used at each new AWB. They can be changed at each order."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:395
+#: assets/js/europarcel-app-settings.js:396
 msgid "Payment methods paid at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:396
+#: assets/js/europarcel-app-settings.js:397
 msgid "Only at home delivery. Some couriers charge for it."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:397
+#: assets/js/europarcel-app-settings.js:398
 msgid "Free."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:398
+#: assets/js/europarcel-app-settings.js:399
 msgid "Insure the parcels for the value of the order"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:398
+#: assets/js/europarcel-app-settings.js:399
 msgid "It adds to the price of the AWB."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:405
+#: assets/js/europarcel-app-settings.js:406
 msgid "Do not change it"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:412
+#: assets/js/europarcel-app-settings.js:413
 msgid "AWB by itself"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:412
+#: assets/js/europarcel-app-settings.js:413
 msgid "Off by default. Turn it on after a few AWBs made by hand look right."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:415
+#: assets/js/europarcel-app-settings.js:416
 msgid "Make the AWB when an order becomes ready to ship"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:420
+#: assets/js/europarcel-app-settings.js:421
 msgid "Each AWB is paid from the wallet at once, without a click. Orders with something to correct wait for you in the list."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:421
+#: assets/js/europarcel-app-settings.js:422
 msgid "Only if the AWB costs at most"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:421
+#: assets/js/europarcel-app-settings.js:422
 msgid "Left empty, there is no limit."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:422
+#: assets/js/europarcel-app-settings.js:423
 msgid "Also for orders paid at delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:422
+#: assets/js/europarcel-app-settings.js:423
 msgid "These are the ones customers refuse most often."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:428
+#: assets/js/europarcel-app-settings.js:429
 msgid "Order status"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:428
+#: assets/js/europarcel-app-settings.js:429
 msgid "The status is yours. eAWB changes it only if you ask for it here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:429
+#: assets/js/europarcel-app-settings.js:430
 msgid "Orders shown as ready to ship"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:430
+#: assets/js/europarcel-app-settings.js:431
 msgid "After the AWB is made"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:430
+#: assets/js/europarcel-app-settings.js:431
 msgid "After the courier takes the parcel"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:430
+#: assets/js/europarcel-app-settings.js:431
 msgid "After the delivery"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:431
+#: assets/js/europarcel-app-settings.js:432
 msgid "A new status can start other things in your shop: the invoice, e-mails to the customer, stock."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:449
+#: assets/js/europarcel-app-settings.js:450
 msgid "Other currencies"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:449
+#: assets/js/europarcel-app-settings.js:450
 msgid "The AWBs are paid in lei. This is the rate used to turn the order total into lei."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:450
+#: assets/js/europarcel-app-settings.js:451
 msgid "Rate"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:450
+#: assets/js/europarcel-app-settings.js:451
 msgid "National Bank of Romania, every day"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:450
+#: assets/js/europarcel-app-settings.js:451
 msgid "My own rate"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:455
+#: assets/js/europarcel-app-settings.js:456
 msgid "Outside the European Union the parcel needs a customs declaration. These values fill it in; the code of each product is written on the product, tab Shipping."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:456
+#: assets/js/europarcel-app-settings.js:457
 msgid "EORI number"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:456
+#: assets/js/europarcel-app-settings.js:457
 msgid "VAT number"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:456
+#: assets/js/europarcel-app-settings.js:457
 msgid "Usual customs code (HS)"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:456
+#: assets/js/europarcel-app-settings.js:457
 msgid "Products usually made in"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:466
+#: assets/js/europarcel-app-settings.js:467
 msgid "Who can make AWBs"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:466
+#: assets/js/europarcel-app-settings.js:467
 msgid "Making an AWB spends money. Everybody who sees the orders can print labels and follow parcels."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:466
+#: assets/js/europarcel-app-settings.js:467
 msgid "Roles that can make and cancel AWBs"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:466
+#: assets/js/europarcel-app-settings.js:467
 msgid "Only an administrator can change this."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:468
 msgid "If you delete the plugin"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:468
 msgid "The API key is always deleted."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:468
 msgid "Delete all its data too"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:467
+#: assets/js/europarcel-app-settings.js:468
 msgid "Prices and names of the delivery methods, the list of AWBs and these settings. The AWBs stay in your eAWB account."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:473
+#: assets/js/europarcel-app-settings.js:474
 msgid "Account and place of work"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:474
+#: assets/js/europarcel-app-settings.js:475
 msgid "In the shop"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:475
+#: assets/js/europarcel-app-settings.js:476
 msgid "After the order"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:476
+#: assets/js/europarcel-app-settings.js:477
 msgid "Couriers and lockers"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:477
+#: assets/js/europarcel-app-settings.js:478
 msgid "Parcels and labels"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:478
+#: assets/js/europarcel-app-settings.js:479
 msgid "Automatic"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:479
+#: assets/js/europarcel-app-settings.js:480
 msgid "Abroad"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:480
+#: assets/js/europarcel-app-settings.js:481
 msgid "Access and data"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:581
+#: assets/js/europarcel-app-settings.js:582
 msgid "You can see these settings, but not change them"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:581
+#: assets/js/europarcel-app-settings.js:582
 msgid "They decide what is paid from the eAWB wallet, and your role cannot make AWBs. Ask an administrator."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:585
+#: assets/js/europarcel-app-settings.js:586
 msgid "Copy of the shop. AWBs are stopped here."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:585
+#: assets/js/europarcel-app-settings.js:586
 msgid "Turn AWBs on here"
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:586
+#: assets/js/europarcel-app-settings.js:587
 msgid "The shop has another address than the one where you turned AWBs on. If this is a test copy, leave it like this. If the shop moved to a new address, turn them on."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:601
+#: assets/js/europarcel-app-settings.js:602
 msgid "You have changes that are not saved."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:601
+#: assets/js/europarcel-app-settings.js:602
 msgid "Saved."
 msgstr ""
 
-#: assets/js/europarcel-app-settings.js:603
+#: assets/js/europarcel-app-settings.js:604
 msgid "Save changes"
 msgstr ""
 
@@ -4729,7 +4729,7 @@ msgstr ""
 msgid "This courier has no such lockers in this county."
 msgstr ""
 
-#: assets/js/europarcel-app.js:595
+#: assets/js/europarcel-app.js:596
 msgid "No, go back"
 msgstr ""
 

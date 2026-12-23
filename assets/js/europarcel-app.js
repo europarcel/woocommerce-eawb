@@ -8,7 +8,7 @@
 ( function ( wp ) {
 	'use strict';
 
-	const { createElement: h, Fragment, forwardRef, useState, useEffect, useRef, useCallback, useMemo } = wp.element;
+	const { createElement: h, Fragment, forwardRef, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } = wp.element;
 	const { __, sprintf } = wp.i18n;
 	const { ComboboxControl } = wp.components;
 	const app = window.europarcelApp;
@@ -528,7 +528,8 @@
 	function Dialog( { title, sub, look = 'usual', locked, onClose, back, top, children, className } ) {
 		const place = useRef( null );
 		const id = useMemo( newName, [] );
-		useEffect( () => {
+		// Closed while it is still in the page: only then the browser gives the keyboard back to the button that opened it
+		useLayoutEffect( () => {
 			const dialog = place.current;
 			dialog.showModal();
 			// The title has the keyboard, so that a screen reader starts from it; a window made for one field gives it to the field
@@ -573,7 +574,7 @@
 					'div',
 					{ className: 'ea-dialog__top' },
 					h(
-						'header',
+						'div',
 						{ className: 'ea-dialog__head' },
 						back && h( Btn, { kind: 'quiet', icon: 'arrow-left', onClick: onClose, className: 'ea-dialog__back' }, back ),
 						h( 'div', null, h( 'h2', { id, tabIndex: -1, autoFocus: true }, title ), sub && h( 'p', { className: 'ea-sub' }, sub ) ),

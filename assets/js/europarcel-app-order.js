@@ -689,7 +689,7 @@
 			shipment.order_changed && h( Message, { type: 'warning' }, __( 'The order was changed after this AWB was made. The label keeps the old data.', 'europarcel-com' ) ),
 			said && h( Message, { key: said.text, type: said.type, focus: said.focus }, said.text ),
 			! cancelled && buttons.length > 0 && h( 'div', { className: 'ea-acts ea-acts--even' }, buttons ),
-			shipment.next.length > 0 && h( 'div', { className: 'ea-next' }, h( 'h4', null, __( 'What to do now', 'europarcel-com' ) ), h( 'ol', null, shipment.next.map( ( text, i ) => h( 'li', { key: i }, text ) ) ) ),
+			shipment.next.length > 0 && h( 'div', { className: 'ea-next' }, h( 'h3', null, __( 'What to do now', 'europarcel-com' ) ), h( 'ol', null, shipment.next.map( ( text, i ) => h( 'li', { key: i }, text ) ) ) ),
 			look !== 'side' && shipment.status_text && ! cancelled && h( 'p', { className: 'ea-sub' }, shipment.status_at, ': ', shipment.status_text ),
 			open &&
 				h(
@@ -846,7 +846,7 @@
 
 	/** A part of the order with the word that changes it. */
 	function Pane( { title, onChange, children, icon } ) {
-		return h( 'div', { className: 'ea-pane' }, h( 'h4', null, icon && h( Icon, { name: icon, size: 17 } ), title, onChange && h( Act, { onClick: onChange, 'aria-label': __( 'Change', 'europarcel-com' ) + ': ' + title }, __( 'Change', 'europarcel-com' ) ) ), children );
+		return h( 'div', { className: 'ea-pane' }, h( 'h3', null, icon && h( Icon, { name: icon, size: 17 } ), title, onChange && h( Act, { onClick: onChange, 'aria-label': __( 'Change', 'europarcel-com' ) + ': ' + title }, __( 'Change', 'europarcel-com' ) ) ), children );
 	}
 
 	/** Where the buyer gets the parcel. */
@@ -971,7 +971,7 @@
 		const head =
 			( look === 'panel' || look === 'quick' ) &&
 			h(
-				'header',
+				'div',
 				{ className: 'ea-who' },
 				h( 'div', null, h( 'h2', null, draft.address.contact || __( 'No name', 'europarcel-com' ) ), h( 'p', { className: 'ea-sub' }, orderLine( order ) ) ),
 				h( 'div', { className: 'ea-who__acts' }, draft.address.phone && h( 'a', { className: 'ea-icon', href: 'tel:' + draft.address.phone, 'aria-label': __( 'Call the customer', 'europarcel-com' ), title: draft.address.phone }, h( Icon, { name: 'phone' } ) ), draft.address.email && h( 'a', { className: 'ea-icon', href: 'mailto:' + draft.address.email, 'aria-label': __( 'E-mail', 'europarcel-com' ), title: draft.address.email }, h( Icon, { name: 'mail' } ) ), h( 'a', { className: 'ea-icon', href: order.url, 'aria-label': __( 'Open the order', 'europarcel-com' ), title: __( 'Open the order', 'europarcel-com' ) }, h( Icon, { name: 'external-link' } ) ) )

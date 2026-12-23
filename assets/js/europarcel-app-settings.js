@@ -173,6 +173,7 @@
 				.map( ( carrier ) => {
 					const chosen = value[ carrier.id ];
 					const isOpen = open === carrier.id;
+					const word = isOpen ? __( 'Close', 'europarcel-com' ) : chosen ? __( 'Change', 'europarcel-com' ) : __( 'Choose', 'europarcel-com' );
 					return h(
 						'div',
 						{ key: carrier.id, className: 'ea-drop' },
@@ -181,7 +182,7 @@
 							{ className: 'ea-drop__row' },
 							h( Logo, { carrier: carrier.id } ),
 							h( 'div', null, h( 'b', null, carrier.locker ), h( 'span', { className: 'ea-sub' }, chosen ? [ chosen.name, chosen.address ].filter( Boolean ).join( ', ' ) : __( 'not used', 'europarcel-com' ) ) ),
-							h( Act, { 'aria-expanded': isOpen, 'aria-label': carrier.locker + ': ' + ( isOpen ? __( 'Close', 'europarcel-com' ) : __( 'Choose', 'europarcel-com' ) ), onClick: () => setOpen( isOpen ? 0 : carrier.id ) }, isOpen ? __( 'Close', 'europarcel-com' ) : chosen ? __( 'Change', 'europarcel-com' ) : __( 'Choose', 'europarcel-com' ) ),
+							h( Act, { 'aria-expanded': isOpen, 'aria-label': carrier.locker + ': ' + word, onClick: () => setOpen( isOpen ? 0 : carrier.id ) }, word ),
 							chosen && h( Act, { danger: true, 'aria-label': carrier.locker + ': ' + __( 'Remove', 'europarcel-com' ), onClick: () => remove( carrier.id ) }, __( 'Remove', 'europarcel-com' ) )
 						),
 						isOpen &&
