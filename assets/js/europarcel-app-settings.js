@@ -410,8 +410,8 @@
 				),
 			h( Account, { data, setData, reload: load } ),
 			h( Place, { data, save, busy } ),
-			full && data.account.connected && h( Making, { data, now, set } ),
 			h( Section, { id: 'zones', title: __( 'Delivery at checkout', 'europarcel-com' ), help: __( 'Prices, couriers and lockers for your customers.', 'europarcel-com' ) }, h( Checkout, { checkout: data.checkout } ), h( 'a', { href: data.zones_url }, __( 'Open the shipping zones', 'europarcel-com' ) ) ),
+			full && data.account.connected && h( Making, { data, now, set } ),
 			h(
 				Section,
 				{ id: 'removal', title: __( 'If you delete the plugin', 'europarcel-com' ), help: __( 'The API key is always deleted.', 'europarcel-com' ) },

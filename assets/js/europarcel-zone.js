@@ -1,5 +1,6 @@
 /**
- * Shipping zone settings: what is added to the eAWB price is seen only when the customer pays that price.
+ * Shipping zone settings: what is added to the eAWB price is seen only when the customer pays that price,
+ * and a method that was never saved can be saved as it is.
  *
  * @package Europarcel
  * @since   2.0.0
@@ -17,4 +18,11 @@
 	} );
 	mode.addEventListener( 'change', show );
 	show();
+
+	// WooCommerce keeps the button off until a field changes, also when the proposed values are fine
+	if ( document.querySelector( '.europarcel-never-saved' ) ) {
+		document.querySelectorAll( '.woocommerce-save-button' ).forEach( ( button ) => {
+			button.disabled = false;
+		} );
+	}
 } )();

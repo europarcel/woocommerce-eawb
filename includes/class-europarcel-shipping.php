@@ -54,7 +54,7 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
      */
     public function admin_options() {
         if (!EuroParcelComWC_Lockers::home_carriers($this->instance_id) && !EuroParcelComWC_Lockers::networks($this->instance_id)) {
-            echo '<div class="notice notice-warning inline"><p>' . esc_html__('Customers of this zone do not see eAWB at checkout yet. Check the couriers and the prices below, then save.', 'europarcel-com') . '</p></div>';
+            echo '<div class="notice notice-warning inline europarcel-never-saved"><p>' . esc_html__('Customers of this zone do not see eAWB at checkout yet. Check the couriers and the prices below, then save.', 'europarcel-com') . '</p></div>';
         }
         wp_enqueue_script('europarcel-zone', plugins_url('assets/js/europarcel-zone.js', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(), EUROPARCELCOM_WC_VERSION, true);
         parent::admin_options();

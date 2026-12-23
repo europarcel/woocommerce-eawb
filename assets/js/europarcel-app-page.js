@@ -234,6 +234,7 @@
 					setPicked( {} );
 					setRun( null );
 					setResults( done );
+					window.scrollTo( { top: 0 } );
 					// A price or an address may be what stopped them
 					done.filter( ( item ) => item.group === 'failed' ).forEach( ( item ) => request( 'POST', 'orders/' + item.row.order.id ).then( ( view ) => change( item.row.order.id, { ...view, failed: item.error ? item.error.message : '' } ), () => {} ) );
 				},
@@ -368,10 +369,10 @@
 				'tr',
 				{ className: 'europarcel-ready' + ( picked ? ' is-picked' : '' ) },
 				app.canShip && h( 'th', { scope: 'row', className: 'check-column' }, ! stop && ! made && h( Tick, { /* translators: %s: order number */ label: sprintf( __( 'Choose the order %s', 'europarcel-com' ), order.number ), checked: picked, disabled: busy, onChange: onPick } ) ),
-				h( 'td', { 'data-label': __( 'Order', 'europarcel-com' ) }, h( 'a', { href: order.url, className: 'row-title' }, '#' + order.number, ' ', draft.address.contact ), h( 'div', { className: 'europarcel-muted' }, order.date, ', ', order.total ) ),
-				h( 'td', { 'data-label': __( 'Goes to', 'europarcel-com' ) }, locker ? h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: locker.carrier_id } ), h( 'div', null, lockerName( locker ), h( 'div', { className: 'europarcel-muted' }, locker.address ) ) ) : addressLine( draft.address ) ),
-				h( 'td', { 'data-label': __( 'Parcel', 'europarcel-com' ) }, weightLine( draft ), guess && h( 'div', { className: 'europarcel-muted' }, __( 'weight from the settings', 'europarcel-com' ) ), draft.cod_amount > 0 && h( 'div', null, /* translators: %s: amount */ sprintf( __( 'Cash on delivery %s', 'europarcel-com' ), money( draft.cod_amount ) ) ) ),
-				h( 'td', { 'data-label': __( 'Courier and price', 'europarcel-com' ) }, failed && h( 'div', { className: 'europarcel-warning' }, failed ), courier ),
+				h( 'td', null, h( 'a', { href: order.url, className: 'row-title' }, '#' + order.number, ' ', draft.address.contact ), h( 'div', { className: 'europarcel-muted' }, order.date, ', ', order.total ) ),
+				h( 'td', null, locker ? h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: locker.carrier_id } ), h( 'div', null, lockerName( locker ), h( 'div', { className: 'europarcel-muted' }, locker.address ) ) ) : addressLine( draft.address ) ),
+				h( 'td', null, weightLine( draft ), guess && h( 'div', { className: 'europarcel-muted' }, __( 'weight from the settings', 'europarcel-com' ) ), draft.cod_amount > 0 && h( 'div', null, /* translators: %s: amount */ sprintf( __( 'Cash on delivery %s', 'europarcel-com' ), money( draft.cod_amount ) ) ) ),
+				h( 'td', null, failed && h( 'div', { className: 'europarcel-warning' }, failed ), courier ),
 				h(
 					'td',
 					{ className: 'europarcel-table__more' },
@@ -532,7 +533,7 @@
 				{ className: 'europarcel-filters' },
 				h( 'ul', { className: 'subsubsub' }, groups.map( ( [ name, label ], i ) => {
 					const count = data ? ( name ? data.counts[ name ] : Object.values( data.counts ).reduce( ( sum, value ) => sum + value, 0 ) ) : 0;
-					return h( 'li', { key: name }, h( 'button', { type: 'button', className: 'button-link' + ( group === name ? ' current' : '' ), 'aria-current': group === name ? 'page' : undefined, onClick: () => go( () => setGroup( name ) ) }, label, count > 0 && h( 'span', { className: 'count' }, ' (' + count + ')' ) ), i < groups.length - 1 && ' | ' );
+					return h( 'li', { key: name }, h( 'button', { type: 'button', className: 'button-link' + ( group === name ? ' current' : '' ), 'aria-current': group === name ? 'page' : undefined, onClick: () => go( () => setGroup( name ) ) }, label, count > 0 && h( 'span', { className: 'count' }, ' (' + count + ')' ) ), i < groups.length - 1 && ' |' );
 				} ) ),
 				h( 'form', { className: 'europarcel-search', onSubmit: ( event ) => { event.preventDefault(); go( () => setSearch( typed.trim() ) ); } }, h( TextControl, { label: __( 'Search by AWB, order number or customer', 'europarcel-com' ), hideLabelFromVision: true, type: 'search', placeholder: __( 'AWB, order or customer', 'europarcel-com' ), value: typed, onChange: ( value ) => { setTyped( value ); if ( ! value ) { go( () => setSearch( '' ) ); } }, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ), h( Button, { type: 'submit', variant: 'secondary', __next40pxDefaultSize: true }, __( 'Search', 'europarcel-com' ) ) )
 			),
@@ -565,10 +566,12 @@
 								'tr',
 								{ key: item.id, className: picked[ item.id ] ? 'is-picked' : '' },
 								h( 'th', { scope: 'row', className: 'check-column' }, item.can_print && h( Tick, { /* translators: %s: AWB number */ label: sprintf( __( 'Choose the AWB %s', 'europarcel-com' ), item.awb ), checked: !! picked[ item.id ], onChange: ( on ) => setPicked( { ...picked, [ item.id ]: on } ) } ) ),
-								h( 'td', { 'data-label': __( 'AWB', 'europarcel-com' ) }, h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: item.carrier_id } ), h( 'div', null, h( 'button', { type: 'button', className: 'button-link row-title', onClick: () => setOpen( item ) }, item.awb || item.carrier_name ), h( 'div', { className: 'europarcel-muted' }, item.created_at, item.awb && ' ', item.awb && h( Copy, { text: item.awb } ) ) ) ) ),
-								h( 'td', { 'data-label': __( 'Order', 'europarcel-com' ) }, item.order ? h( Fragment, null, h( 'a', { href: item.order.url }, '#' + item.order.number ), h( 'div', { className: 'europarcel-muted' }, item.order.customer ) ) : __( 'deleted', 'europarcel-com' ) ),
-								h( 'td', { 'data-label': __( 'State', 'europarcel-com' ) }, h( State, { step: item.step, label: item.label } ), item.status_text && h( 'div', { className: 'europarcel-muted' }, item.status_at, ': ', item.status_text ) ),
-								h( 'td', { 'data-label': __( 'Cash on delivery', 'europarcel-com' ) }, item.cod_amount > 0 ? money( item.cod_amount ) : h( 'span', { 'aria-hidden': true }, '–' ) ),
+								h( 'td', null, h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: item.carrier_id } ), h( 'div', null, h( 'button', { type: 'button', className: 'button-link row-title', onClick: () => setOpen( item ) }, item.awb || item.carrier_name ), h( 'div', { className: 'europarcel-muted' }, item.created_at, item.awb && ' ', item.awb && h( Copy, { text: item.awb } ) ) ) ) ),
+								h( 'td', null, item.order ? h( Fragment, null, h( 'a', { href: item.order.url }, '#' + item.order.number ), h( 'div', { className: 'europarcel-muted' }, item.order.customer ) ) : __( 'deleted', 'europarcel-com' ) ),
+								h( 'td', null, h( State, { step: item.step, label: item.label } ), item.status_text && h( 'div', { className: 'europarcel-muted' }, item.status_at, ': ', item.status_text ) ),
+								item.cod_amount > 0
+									? h( 'td', { 'data-label': __( 'Cash on delivery', 'europarcel-com' ) }, money( item.cod_amount ) )
+									: h( 'td', { className: 'is-empty' }, h( 'span', { 'aria-hidden': true }, '–' ) ),
 								h( 'td', { className: 'europarcel-table__buttons' }, item.can_print && h( Button, { variant: 'secondary', size: 'compact', href: item.label_url, target: '_blank' }, __( 'Label', 'europarcel-com' ) ), h( Button, { variant: 'tertiary', size: 'compact', onClick: () => setOpen( item ) }, __( 'Details', 'europarcel-com' ) ) )
 							)
 						)

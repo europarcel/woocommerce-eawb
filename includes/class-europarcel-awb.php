@@ -7,9 +7,8 @@ if (!defined('ABSPATH')) {
 /**
  * Makes, cancels, prints and links the AWBs of WooCommerce orders
  *
- * An AWB is paid from the eAWB wallet when it is made and the API has no protection against
- * sending the same request twice, so everything here is built around one rule: a request that
- * may have worked is never sent again before eAWB was asked what happened to it.
+ * An AWB is paid from the eAWB wallet when it is made, so everything here is built around one
+ * rule: a request that may have worked is never sent again before eAWB was asked what happened to it.
  *
  * @link       https://eawb.ro
  * @since      2.0.0

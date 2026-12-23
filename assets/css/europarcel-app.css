@@ -88,6 +88,7 @@
 .europarcel-links {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: baseline;
 	gap: 4px 16px;
 }
 
@@ -274,6 +275,16 @@
 .europarcel-fields--parcel {
 	grid-template-columns: repeat(4, 1fr) auto;
 	align-items: end;
+}
+
+.europarcel-fields--customs {
+	grid-template-columns: 1fr 1fr;
+	padding-bottom: 16px;
+}
+
+.europarcel-fields--customs + .europarcel-fields--customs {
+	padding-top: 16px;
+	border-top: 1px solid #f0f0f1;
 }
 
 .europarcel-asis {
@@ -641,6 +652,10 @@
 	margin: 0;
 }
 
+.europarcel-filters .subsubsub li {
+	margin-right: 6px;
+}
+
 .europarcel-filters .button-link.current {
 	color: #1e1e1e;
 	font-weight: 600;
@@ -737,10 +752,13 @@
 		padding: 0 !important;
 	}
 
-	.europarcel-table__more {
+	/* WordPress places the cells of its lists with a stronger rule */
+	#europarcel-page .europarcel-table__more {
 		position: absolute;
-		top: 4px;
+		top: 6px;
 		right: 4px;
+		width: auto !important;
+		padding: 0;
 	}
 
 	.europarcel-table__buttons {
@@ -751,11 +769,19 @@
 		padding-left: 12px;
 	}
 
-	.europarcel-table td:not(:nth-child(2))[data-label]::before {
-		content: attr(data-label);
-		display: block;
-		color: #646970;
-		font-size: 12px;
+	#europarcel-page .europarcel-table td::before {
+		content: none;
+	}
+
+	#europarcel-page .europarcel-table td[data-label]::before {
+		content: attr(data-label) ": ";
+		position: static;
+		display: inline;
+		padding: 0;
+	}
+
+	#europarcel-page .europarcel-table td.is-empty {
+		display: none !important;
 	}
 
 	.europarcel-table select {

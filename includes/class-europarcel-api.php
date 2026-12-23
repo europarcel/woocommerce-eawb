@@ -7,8 +7,7 @@ if (!defined('ABSPATH')) {
 /**
  * eAWB public API client for everything the shop does with its AWBs
  *
- * Unlike the older request class used by the checkout rates, this one speaks JSON, knows
- * DELETE and files, and answers a WP_Error that keeps the API's code and field errors.
+ * Speaks JSON and files, and answers a WP_Error that keeps the API's code and field errors.
  *
  * @link       https://eawb.ro
  * @since      2.0.0
