@@ -8,12 +8,14 @@
 	'use strict';
 
 	const { createElement: h, Fragment, useEffect, useRef, useState } = wp.element;
-	const { __ } = wp.i18n;
+	const { __, sprintf } = wp.i18n;
 	const { useDispatch, useSelect } = wp.data;
 	const { ExperimentalOrderMeta, ExperimentalOrderShippingPackages, extensionCartUpdate } = wc.blocksCheckout;
 	const SPACE = 'europarcel-com';
 	const ERROR = 'europarcel-locker';
 	const { codGateways } = wc.wcSettings.getSetting( SPACE + '_data', { codGateways: [] } );
+
+	const NONE = __( 'Please select a delivery locker before placing your order.', 'europarcel-com' );
 
 	const update = ( data ) => extensionCartUpdate( { namespace: SPACE, data } );
 
@@ -22,15 +24,10 @@
 		return h( 'div', { className: 'europarcel-chosen' }, locker.logo && h( 'img', { src: locker.logo, alt: locker.network, width: 48, height: 24 } ), h( 'div', null, h( 'strong', null, locker.name ), h( 'span', null, locker.address ) ) );
 	}
 
-	function Locker( { view } ) {
-		const [ busy, setBusy ] = useState( false );
-		const [ refused, setRefused ] = useState( '' );
-		const missing = ! view.locker ? __( 'Please select a delivery locker before placing your order.', 'europarcel-com' ) : view.question;
-		const box = useRef( null );
+	/** Stops the order in the browser, with the message next to what is missing; the server checks again. Returns the message once the customer tried. */
+	function useStop( missing, box, field ) {
 		const { setValidationErrors, clearValidationError } = useDispatch( 'wc/store/validation' );
 		const error = useSelect( ( select ) => select( 'wc/store/validation' ).getValidationError( ERROR ), [] );
-
-		// The order is stopped in the browser with the message next to the button; the server checks again
 		useEffect( () => {
 			if ( ! missing ) {
 				return undefined;
@@ -40,7 +37,7 @@
 			const placed = ( event ) => {
 				if ( event.target.closest( '.wc-block-components-checkout-place-order-button' ) ) {
 					setTimeout( () => {
-						const button = box.current && box.current.querySelector( 'button' );
+						const button = box.current && box.current.querySelector( field );
 						if ( button && ! document.querySelector( '.wc-block-checkout .has-error input, .wc-block-checkout .has-error select' ) ) {
 							box.current.scrollIntoView( { block: 'center' } );
 							button.focus( { preventScroll: true } );
@@ -53,7 +50,16 @@
 				document.removeEventListener( 'click', placed, true );
 				clearValidationError( ERROR );
 			};
-		}, [ missing ] );
+		}, [ missing, field ] );
+
+		return error && ! error.hidden ? error.message : '';
+	}
+
+	function Locker( { view } ) {
+		const [ busy, setBusy ] = useState( false );
+		const [ refused, setRefused ] = useState( '' );
+		const box = useRef( null );
+		const stopped = useStop( ! view.locker ? NONE : view.question, box, 'button' );
 
 		const keep = () => {
 			setBusy( true );
@@ -75,7 +81,7 @@
 		};
 		const open = () => window.europarcelLockers.open( view, ( locker ) => update( { action: 'choose', ...locker } ) );
 		const button = ( label, onClick, first ) => h( 'button', { type: 'button', className: 'wc-block-components-button wp-element-button europarcel-button' + ( first ? ' contained' : ' outlined' ), onClick, disabled: busy, id: first ? ERROR : undefined }, h( 'span', { className: 'wc-block-components-button__text' }, label ) );
-		const shown = refused || ( error && ! error.hidden && ! view.question ? error.message : '' );
+		const shown = refused || ( view.question ? '' : stopped );
 		return h(
 			'div',
 			{ className: 'europarcel-locker-box' + ( shown ? ' has-error' : '' ), ref: box },
@@ -86,6 +92,83 @@
 				? h( 'div', { className: 'europarcel-buttons' }, button( __( 'Keep the locker', 'europarcel-com' ), keep ), button( __( 'Choose another', 'europarcel-com' ), open, true ) )
 				: button( view.locker ? __( 'Change the locker', 'europarcel-com' ) : __( 'Choose the locker', 'europarcel-com' ), open, ! view.locker )
 		);
+	}
+
+	/** The lockers near the customer, the question about an address that moved and the phone where the code comes. */
+	function Near( { view } ) {
+		const box = useRef( null );
+		const list = useRef( null );
+		const [ busy, setBusy ] = useState( false );
+		const [ refused, setRefused ] = useState( '' );
+		const { setShippingAddress, setBillingAddress } = useDispatch( 'wc/store/cart' );
+		const phones = useSelect( ( select ) => {
+			const { shippingAddress, billingAddress } = select( 'wc/store/cart' ).getCustomerData();
+			return [ ( shippingAddress && shippingAddress.phone ) || '', ( billingAddress && billingAddress.phone ) || '' ];
+		}, [] );
+		const phone = phones[ 0 ] || phones[ 1 ];
+		const hasPhone = phone.replace( /\D/g, '' ).length > 8;
+		// Asked for here once, the field stays, or it would go away while the customer types in it
+		const [ asked, setAsked ] = useState( ! hasPhone );
+		useEffect( () => {
+			if ( ! hasPhone ) {
+				setAsked( true );
+			}
+		}, [ hasPhone ] );
+		const missing = ( ! view.locker && NONE ) || view.question || ( ! hasPhone && __( 'Write your mobile phone number: the code that opens the locker comes there.', 'europarcel-com' ) ) || '';
+		const stopped = useStop( missing, box, view.locker && ! view.question ? 'input[type="tel"]' : 'input' );
+
+		useEffect( () => {
+			window.europarcelLockers.near( list.current, view, ( locker ) => {
+				setRefused( '' );
+				return update( { action: 'choose', ...locker } );
+			} );
+		}, [ JSON.stringify( view ) ] );
+
+		const keep = () => {
+			setBusy( true );
+			setRefused( '' );
+			update( { action: 'keep' } ).then( () => setBusy( false ), ( answer ) => {
+				setBusy( false );
+				setRefused( answer.message );
+			} );
+		};
+		const write = ( event ) => {
+			setShippingAddress( { phone: event.target.value } );
+			if ( phones[ 1 ] === '' || phones[ 1 ] === phones[ 0 ] ) {
+				setBillingAddress( { phone: event.target.value } );
+			}
+		};
+		const isPhone = view.locker && ! view.question && ! hasPhone;
+		const message = refused || ( view.question ? '' : stopped );
+		return h(
+			'div',
+			{ className: 'eawb-near-all', ref: box },
+			h( 'div', { ref: list } ),
+			( view.question || message ) && h(
+				'div',
+				{ className: 'eawb-near' },
+				h( 'div', { className: 'eawb-near__ask' + ( view.question && ! refused ? '' : ' is-error' ), role: 'alert' }, h( 'p', null, refused || view.question || message ), view.question && h( 'button', { type: 'button', className: 'eawb-near__link', onClick: keep, disabled: busy }, __( 'Keep the locker', 'europarcel-com' ) ) )
+			),
+			h(
+				'div',
+				{ className: 'eawb-near' },
+				asked
+					? h( 'div', { className: 'eawb-near__phone' }, h( 'label', { htmlFor: 'eawb-phone' }, __( 'Mobile phone', 'europarcel-com' ) ), h( 'input', { id: 'eawb-phone', type: 'tel', autoComplete: 'tel', value: phone, onChange: write, required: true, 'aria-describedby': 'eawb-phone-why', 'aria-invalid': Boolean( isPhone && stopped ) } ), h( 'small', { id: 'eawb-phone-why' }, __( 'The code that opens the locker comes here.', 'europarcel-com' ) ) )
+					/* translators: %s: phone number */
+					: h( 'p', { className: 'eawb-near__code' }, h( Icon, { name: 'smartphone', size: 18 } ), sprintf( __( 'The code that opens the locker comes to %s.', 'europarcel-com' ), phone ) )
+			)
+		);
+	}
+
+	function Icon( { name, size } ) {
+		const holder = useRef( null );
+		useEffect( () => holder.current.replaceChildren( window.europarcelLockers.icon( name, size ) ), [ name ] );
+		return h( 'span', { ref: holder } );
+	}
+
+	/** How much is left until free delivery. */
+	function Free( { free } ) {
+		return h( 'div', { className: 'eawb-b' }, h( 'div', { className: 'eawb-free' + ( free.done ? ' is-done' : '' ) }, h( 'p', null, free.text ), h( 'div', { className: 'eawb-free__bar', 'aria-hidden': true }, h( 'i', { style: { width: free.percent + '%' } } ) ) ) );
 	}
 
 	/** With the eAWB price at checkout, payment at delivery has another price. */
@@ -108,13 +191,16 @@
 			return null;
 		}
 		const view = extensions && extensions[ SPACE ];
-		return h( Fragment, null, view && codGateways.length > 0 && h( Payment, { priced: view.cod } ), view && view.instance > 0 && h( Locker, { view } ) );
+		return h( Fragment, null, view && codGateways.length > 0 && h( Payment, { priced: view.cod } ), view && view.instance > 0 && h( view.near ? Near : Locker, { view } ), view && view.free && h( Free, { free: view.free } ) );
 	}
 
-	/** Under the total of the cart: the locker chosen before, only to be seen. */
+	/** Under the total of the cart: free delivery and the locker chosen before, only to be seen. */
 	function Cart( { extensions, context } ) {
 		const view = extensions && extensions[ SPACE ];
-		return context === 'woocommerce/cart' && view && view.locker ? h( 'div', { className: 'europarcel-locker-box' }, h( Chosen, { locker: view.locker } ) ) : null;
+		if ( context !== 'woocommerce/cart' || ! view ) {
+			return null;
+		}
+		return h( Fragment, null, view.free && h( Free, { free: view.free } ), view.locker && h( 'div', { className: 'europarcel-locker-box' }, h( Chosen, { locker: view.locker } ) ) );
 	}
 
 	wp.plugins.registerPlugin( 'europarcel-com', {

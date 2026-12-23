@@ -37,7 +37,7 @@ class EuroParcelComWC_Settings {
     const MODE_FULL = 'full';
 
     /** Settings that say nothing about how AWBs are made and paid */
-    const FREE = array('mode', 'delete_data');
+    const FREE = array('mode', 'delete_data', 'customer_tracking', 'buyer_product', 'buyer_free', 'buyer_estimate', 'buyer_near', 'buyer_open', 'accent', 'prep_days', 'cutoff', 'transit_min', 'transit_max', 'works_saturday', 'contact_phone', 'contact_email');
 
     /**
      * Default settings
@@ -81,6 +81,23 @@ class EuroParcelComWC_Settings {
             'vat_number' => '',
             'default_hs_code' => '',
             'default_origin' => 'RO',
+            // What the customer sees before buying; nothing of it is on until the owner turns it on
+            'buyer_product' => false,
+            'buyer_free' => false,
+            'buyer_estimate' => false,
+            'buyer_near' => false,
+            'buyer_open' => false,
+            'accent' => '',
+            // When an order arrives: days to prepare it, the hour until it leaves the same day, days on the road
+            'prep_days' => 1,
+            'cutoff' => '14:00',
+            'transit_min' => 1,
+            'transit_max' => 2,
+            'works_saturday' => false,
+            // The tracking page of the shop and how the customer reaches the shop from it
+            'tracking_page_id' => 0,
+            'contact_phone' => '',
+            'contact_email' => '',
         );
     }
 
@@ -129,6 +146,7 @@ class EuroParcelComWC_Settings {
         }
         $was_full = self::get('mode') === self::MODE_FULL;
         $settings = array_merge(self::all(), $changes);
+        $settings['transit_max'] = max($settings['transit_min'], $settings['transit_max']);
         update_option(self::OPTION, $settings);
         if (isset($changes['mode']) && $changes['mode'] === self::MODE_FULL) {
             self::confirm_site();
@@ -293,12 +311,35 @@ class EuroParcelComWC_Settings {
                 case 'auto_skip_cod':
                 case 'delete_data':
                 case 'customer_tracking':
+                case 'buyer_product':
+                case 'buyer_free':
+                case 'buyer_estimate':
+                case 'buyer_near':
+                case 'buyer_open':
+                case 'works_saturday':
                     $clean[$key] = rest_sanitize_boolean($value);
                     break;
                 case 'sender_address_id':
                 case 'billing_address_id':
                 case 'preferred_carrier':
+                case 'tracking_page_id':
                     $clean[$key] = absint($value);
+                    break;
+                case 'prep_days':
+                case 'transit_min':
+                case 'transit_max':
+                    $clean[$key] = min($key === 'prep_days' ? 30 : 15, max($key === 'prep_days' ? 0 : 1, absint($value)));
+                    break;
+                case 'cutoff':
+                    if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $value)) {
+                        $clean[$key] = (string) $value;
+                    }
+                    break;
+                case 'accent':
+                    $clean[$key] = (string) sanitize_hex_color((string) $value);
+                    break;
+                case 'contact_email':
+                    $clean[$key] = sanitize_email((string) $value);
                     break;
                 case 'default_weight':
                 case 'default_length':

@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
  * @package    Europarcel
  * @subpackage Europarcel/includes/emails
  */
-class EuroParcelComWC_Email_Parcel extends WC_Email {
+abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
 
     const TYPES = array('shipped', 'delivery', 'locker');
 
@@ -101,7 +101,7 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
         }
         $subjects = array(
             'shipped' => __('Your order {order_number} from {site_title} is on its way', 'europarcel-com'),
-            'delivery' => __('Your order {order_number} from {site_title} arrives today', 'europarcel-com'),
+            'delivery' => __('The courier is on the way with your order {order_number} from {site_title}', 'europarcel-com'),
             'locker' => __('Your order {order_number} from {site_title} waits in the locker', 'europarcel-com'),
         );
         return $subjects[$this->type];
@@ -160,13 +160,57 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
     }
 
     /**
+     * Answers of the customers go to the address the shop shows them
+     *
+     * @since    2.0.0
+     * @return   string
+     */
+    public function get_headers() {
+        $headers = parent::get_headers();
+        $email = (string) EuroParcelComWC_Settings::get('contact_email');
+        // An address for answers from WooCommerce > Settings > Emails stays the first
+        if (!is_email($email) || (is_callable(array($this, 'get_reply_to_enabled')) && $this->get_reply_to_enabled())) {
+            return $headers;
+        }
+        $name = trim(preg_replace('/[\r\n<>"]+/', ' ', $this->get_from_name()));
+        return preg_replace('/^Reply-to:.*\r?\n/mi', '', $headers) . 'Reply-to: ' . $name . ' <' . $email . ">\r\n";
+    }
+
+    /**
+     * What the inbox shows after the subject, until the owner writes another text
+     *
+     * @since    2.0.0
+     * @param    array    $view    Data of the templates
+     * @return   string
+     */
+    private function preview_line($view) {
+        $own = is_callable(array($this, 'get_preheader')) ? (string) $this->get_preheader() : '';
+        if ($own !== '') {
+            return $own;
+        }
+        if ($this->type !== 'shipped') {
+            return $view['line'];
+        }
+        return $view['locker'] === null
+            /* translators: %s: courier name */
+            ? sprintf(__('With %s, to your address.', 'europarcel-com'), $view['courier'])
+            /* translators: 1: courier name, 2: locker name */
+            : sprintf(__('With %1$s, to %2$s.', 'europarcel-com'), $view['courier'], $view['locker'][0]);
+    }
+
+    /**
      * HTML version
      *
      * @since    2.0.0
      * @return   string
      */
     public function get_content_html() {
-        return wc_get_template_html($this->template_html, $this->template_args(false), '', $this->template_base);
+        $args = $this->template_args(false);
+        // Hidden without display:none, because WooCommerce takes such elements out of its e-mails.
+        $preview = '<div style="max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;mso-hide:all;">' . esc_html($this->preview_line($args['view'])) . str_repeat('&#8199;&#847; ', 40) . '</div>';
+        return preg_replace_callback('/<body\b[^>]*>/', function ($body) use ($preview) {
+            return $body[0] . $preview;
+        }, wc_get_template_html($this->template_html, $args, '', $this->template_base), 1);
     }
 
     /**
@@ -190,12 +234,90 @@ class EuroParcelComWC_Email_Parcel extends WC_Email {
         return array(
             'order' => $this->object,
             'type' => $this->type,
+            'view' => $this->view(),
             'shipment' => $this->shipment,
             'email_heading' => $this->get_heading(),
             'additional_content' => $this->get_additional_content(),
             'sent_to_admin' => false,
             'plain_text' => $plain_text,
             'email' => $this,
+        );
+    }
+
+    /**
+     * Everything the e-mail says about the parcel
+     *
+     * @since    2.0.0
+     * @return   array    hello, line, code, steps, locker (name, address), map_url, courier, awb, to_pay, track_url, products, shop, english
+     */
+    private function view() {
+        $order = $this->object;
+        $shipment = $this->shipment ? $this->shipment : $this->sample();
+        $locker = $shipment['to_locker'] && $shipment['locker'] !== '' ? $shipment['locker'] : '';
+        $parcel = EuroParcelComWC_Customer_Tracking::parcel($shipment, $order);
+        $products = array();
+        foreach ($order->get_items() as $item) {
+            $product = is_callable(array($item, 'get_product')) ? $item->get_product() : null;
+            $image = $product && $product->get_image_id() ? wp_get_attachment_image_url($product->get_image_id(), 'thumbnail') : '';
+            $products[] = array('name' => wp_strip_all_tags($item->get_name()), 'quantity' => $item->get_quantity(), 'image' => $image ? $image : '');
+        }
+        return array(
+            /* translators: %s: first name of the customer */
+            'hello' => $order->get_billing_first_name() !== '' ? sprintf(__('Hi %s,', 'europarcel-com'), $order->get_billing_first_name()) : __('Hi,', 'europarcel-com'),
+            'line' => $this->line($shipment),
+            /* translators: %s: courier name */
+            'code' => $locker !== '' && $this->type === 'shipped' ? sprintf(__('The code that opens the locker comes from %s, not from us.', 'europarcel-com'), $shipment['carrier_name']) : '',
+            'steps' => $parcel['steps'],
+            'locker' => $locker === '' ? null : EuroParcelComWC_Parcel::locker_parts($locker),
+            'map_url' => $locker === '' ? '' : EuroParcelComWC_Parcel::map_url($locker),
+            'courier' => $shipment['carrier_name'],
+            'awb' => $shipment['awb'],
+            'to_pay' => $shipment['cod_amount'] > 0 ? EuroParcelComWC_Awb::ron($shipment['cod_amount']) : '',
+            'track_url' => $parcel['url'],
+            'products' => $products,
+            'shop' => EuroParcelComWC_Parcel::shop(),
+            'english' => $this->shipment === null ? null : EuroParcelComWC_Parcel::in_english($order, function () use ($shipment, $order) {
+                $state = EuroParcelComWC_Parcel::state($shipment, $order);
+                return $state['title'] . '. ' . $this->line($shipment);
+            }),
+        );
+    }
+
+    /**
+     * The first sentence, about this e-mail
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment
+     * @return   string
+     */
+    private function line($shipment) {
+        if ($this->is_early()) {
+            /* translators: %s: courier name */
+            return sprintf(__('Your parcel is ready and waits for %s to take it.', 'europarcel-com'), $shipment['carrier_name']);
+        }
+        if ($this->type !== 'shipped') {
+            $state = EuroParcelComWC_Parcel::state($shipment, $this->object);
+            return $state['line'];
+        }
+        $country = $this->object->get_shipping_country() ? $this->object->get_shipping_country() : $this->object->get_billing_country();
+        /* translators: %s: courier name */
+        $taken = sprintf(__('%s took your parcel from us.', 'europarcel-com'), $shipment['carrier_name']);
+        return $this->shipment === null || in_array($country, array('', 'RO'), true) ? $taken . ' ' . EuroParcelComWC_Parcel::usually() : $taken;
+    }
+
+    /**
+     * A parcel for the preview of WooCommerce
+     *
+     * @since    2.0.0
+     * @return   array
+     */
+    private function sample() {
+        $steps = array('shipped' => array(EuroParcelComWC_Status::PICKED, 2), 'delivery' => array(EuroParcelComWC_Status::DELIVERY, 30), 'locker' => array(EuroParcelComWC_Status::LOCKER, 45));
+        $now = gmdate('Y-m-d H:i:s');
+        return array(
+            'awb' => '1ONB24951485410', 'carrier_id' => 6, 'carrier_name' => 'Sameday', 'to_locker' => $this->type !== 'delivery', 'locker' => $this->type === 'delivery' ? '' : 'easybox Memorandumului, Str. Memorandumului 28, Cluj-Napoca',
+            'step' => $steps[$this->type][0], 'status_id' => $steps[$this->type][1], 'status_at' => $now, 'cod_amount' => null, 'track_url' => '', 'notified' => '', 'created_at' => $now,
+            'history' => array(array('at' => $now, 'step' => $steps[$this->type][0], 'text' => '', 'place' => '')),
         );
     }
 }

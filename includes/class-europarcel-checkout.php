@@ -30,7 +30,8 @@ class EuroParcelComWC_Checkout {
 
     const SPACE = 'europarcel-com';
     const NONCE = 'europarcel_locker_nonce';
-    const MAP_URL = 'https://maps.europarcel.com/';
+    /** Map images, unless the shop chooses others with the filter europarcelcomwc_map_tiles */
+    const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
     /**
      * Register the hooks
@@ -66,18 +67,42 @@ class EuroParcelComWC_Checkout {
             return;
         }
         $plugin = EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php';
-        wp_register_style('europarcel-lockers', plugins_url('assets/css/europarcel-lockers.css', $plugin), array(), EUROPARCELCOM_WC_VERSION);
+        EuroParcelComWC_Buyer::register_style();
+        wp_register_style('europarcel-lockers', plugins_url('assets/css/europarcel-lockers.css', $plugin), array(EuroParcelComWC_Buyer::STYLE), EUROPARCELCOM_WC_VERSION);
         wp_register_script('europarcel-lockers', plugins_url('assets/js/europarcel-lockers.js', $plugin), array('wp-i18n'), EUROPARCELCOM_WC_VERSION, true);
         wp_set_script_translations('europarcel-lockers', 'europarcel-com', EUROPARCELCOM_WC_ROOT_PATH . '/languages');
         $counties = array();
         foreach ((array) WC()->countries->get_states('RO') as $code => $name) {
             $counties[] = array($code, html_entity_decode($name, ENT_QUOTES, 'UTF-8'));
         }
+        /**
+         * Filters where the map of the lockers takes its images from.
+         *
+         * @since 2.0.0
+         * @param array $tiles url (with {z}, {x} and {y}), attribution (HTML), max (last zoom). An empty url leaves only the list.
+         */
+        $tiles = (array) apply_filters('europarcelcomwc_map_tiles', array(
+            'url' => self::TILES,
+            'attribution' => '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+            'max' => 19,
+        ));
         wp_localize_script('europarcel-lockers', 'europarcelLockersData', array(
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce(self::NONCE),
-            'mapUrl' => self::MAP_URL,
             'counties' => $counties,
+            'tiles' => array(
+                'url' => isset($tiles['url']) ? (string) $tiles['url'] : '',
+                'attribution' => isset($tiles['attribution']) ? wp_kses($tiles['attribution'], array('a' => array('href' => array(), 'target' => array(), 'rel' => array()))) : '',
+                'max' => isset($tiles['max']) ? (int) $tiles['max'] : 19,
+            ),
+            // Loaded only when the customer opens the map
+            'map' => array(
+                'scripts' => array(plugins_url('assets/vendor/leaflet/leaflet.js?ver=1.9.4', $plugin), plugins_url('assets/js/europarcel-map.js?ver=' . EUROPARCELCOM_WC_VERSION, $plugin)),
+                'style' => plugins_url('assets/vendor/leaflet/leaflet.css?ver=1.9.4', $plugin),
+            ),
+            'icons' => EuroParcelComWC_Icons::paths(array('search', 'locate-fixed', 'x', 'map', 'list', 'smartphone')),
+            // Changes with what the list of lockers says, so the browser does not keep an old one
+            'version' => EUROPARCELCOM_WC_VERSION . '-' . get_locale(),
         ));
     }
 
@@ -151,8 +176,12 @@ class EuroParcelComWC_Checkout {
             'networks' => $field('Locker networks the customer can choose from.', 'array'),
             'county' => $field('County of the address.', 'string'),
             'town' => $field('Town of the address.', 'string'),
+            'street' => $field('Street of the address.', 'string'),
             'locker' => $field('Chosen locker.', array('object', 'null')),
             'question' => $field('Question about a locker that is far from the address.', 'string'),
+            'near' => $field('Whether some lockers are shown in the checkout.', 'boolean'),
+            'phone' => $field('Phone where the code of the locker comes.', 'string'),
+            'free' => $field('How much is left until free delivery.', array('object', 'null')),
             'cod' => $field('Whether the prices are for payment at delivery.', 'boolean'),
         );
     }
@@ -242,7 +271,10 @@ class EuroParcelComWC_Checkout {
     }
 
     /**
-     * AJAX: lockers of a county for the list next to the map, the same for everybody
+     * AJAX: lockers of a county, the same for everybody
+     *
+     * Each one is a list without names, because a big town has over a thousand: id, courier, name,
+     * address, town, latitude, longitude, opening hours, card payment.
      *
      * @since    2.0.0
      */
@@ -271,7 +303,15 @@ class EuroParcelComWC_Checkout {
         if (!$list && $refused) {
             wp_send_json_error(array('message' => __('The list of lockers did not load.', 'europarcel-com')), 503);
         }
-        wp_send_json_success($list);
+        // The customer opens the list many times; it changes a few times in a week
+        header('Cache-Control: private, max-age=' . ($refused ? 0 : 1800));
+        header_remove('Expires');
+        $texts = array();
+        wp_send_json_success(array_map(function ($locker) use (&$texts) {
+            $key = wp_json_encode($locker['hours']);
+            $texts[$key] = isset($texts[$key]) ? $texts[$key] : EuroParcelComWC_Lockers::hours_text($locker['hours']);
+            return array($locker['id'], $locker['carrier_id'], $locker['name'], $locker['address'], $locker['locality'], $locker['lat'], $locker['lng'], $texts[$key], $locker['card'] ? 1 : 0);
+        }, $list));
     }
 
     /**
@@ -316,6 +356,6 @@ class EuroParcelComWC_Checkout {
         if (!$view['instance']) {
             return;
         }
-        wc_get_template('checkout/europarcel-locker.php', array('view' => $view), '', EUROPARCELCOM_WC_ROOT_PATH . '/templates/');
+        wc_get_template($view['near'] ? 'checkout/europarcel-lockers-near.php' : 'checkout/europarcel-locker.php', array('view' => $view), '', EUROPARCELCOM_WC_ROOT_PATH . '/templates/');
     }
 }

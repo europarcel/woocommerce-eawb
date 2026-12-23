@@ -1,6 +1,6 @@
 <?php
 /**
- * Parcel of the order, shown to the customer
+ * Parcel of the order, on the order page of the customer
  *
  * This template can be overridden by copying it to yourtheme/woocommerce/order/europarcel-tracking.php.
  *
@@ -8,62 +8,59 @@
  * @version 2.0.0
  *
  * @var WC_Order $order
- * @var array    $parcels awb, carrier, logo, step, progress (0 to 4), text, help, events (at, text, place), url
+ * @var array    $parcels awb, carrier, logo, step, tone (going, stopped, done), text, help, steps (label, day, state), locker, cod_amount, url, in_shop
  */
 
 defined('ABSPATH') || exit;
 
-$europarcelcomwc_places = array(
-    __('Prepared', 'europarcel-com'),
-    __('At the courier', 'europarcel-com'),
-    __('Close to you', 'europarcel-com'),
-    __('Received', 'europarcel-com'),
+$europarcelcomwc_step_names = array(
+    'done' => __('Done', 'europarcel-com'),
+    'now' => __('Now', 'europarcel-com'),
+    'next' => __('Next', 'europarcel-com'),
 );
 ?>
-<section class="europarcel-tracking">
-    <h2 class="europarcel-tracking__title"><?php esc_html_e('Your delivery', 'europarcel-com'); ?></h2>
+<section class="eawb-t eawb-t--order">
+    <h2 class="eawb-t__name"><?php esc_html_e('Your delivery', 'europarcel-com'); ?></h2>
     <?php foreach ($parcels as $europarcelcomwc_parcel) : ?>
-        <div class="europarcel-parcel">
-            <div class="europarcel-parcel__head">
-                <?php if ($europarcelcomwc_parcel['logo'] !== '') : ?>
-                    <img class="europarcel-parcel__logo" src="<?php echo esc_url($europarcelcomwc_parcel['logo']); ?>" alt="" width="64" height="32" />
-                <?php endif; ?>
-                <div>
-                    <p class="europarcel-parcel__text"><?php echo esc_html($europarcelcomwc_parcel['text']); ?></p>
-                    <p class="europarcel-parcel__awb">
-                        <?php
-                        /* translators: 1: courier name, 2: AWB number */
-                        echo esc_html(sprintf(__('%1$s, AWB %2$s', 'europarcel-com'), $europarcelcomwc_parcel['carrier'], $europarcelcomwc_parcel['awb']));
-                        ?>
-                    </p>
-                </div>
-            </div>
-            <?php if ($europarcelcomwc_parcel['progress']) : ?>
-                <ol class="europarcel-parcel__steps">
-                    <?php foreach ($europarcelcomwc_places as $europarcelcomwc_index => $europarcelcomwc_place) : ?>
-                        <li class="<?php echo $europarcelcomwc_index < $europarcelcomwc_parcel['progress'] ? 'is-done' : ''; ?>"<?php echo $europarcelcomwc_index + 1 === $europarcelcomwc_parcel['progress'] ? ' aria-current="step"' : ''; ?>><?php echo esc_html($europarcelcomwc_place); ?></li>
+        <div class="eawb-t__card is-<?php echo esc_attr($europarcelcomwc_parcel['tone']); ?>">
+            <h3 class="eawb-t__state"><?php echo esc_html($europarcelcomwc_parcel['text']); ?></h3>
+            <?php if ($europarcelcomwc_parcel['help'] !== '') : ?>
+                <p class="eawb-t__line"><?php echo esc_html($europarcelcomwc_parcel['help']); ?></p>
+            <?php endif; ?>
+            <?php if ($europarcelcomwc_parcel['steps']) : ?>
+                <ol class="eawb-t__steps">
+                    <?php foreach ($europarcelcomwc_parcel['steps'] as $europarcelcomwc_step) : ?>
+                        <li class="is-<?php echo esc_attr($europarcelcomwc_step['state']); ?>"<?php echo $europarcelcomwc_step['state'] === 'now' ? ' aria-current="step"' : ''; ?>>
+                            <span class="eawb-hide"><?php echo esc_html($europarcelcomwc_step_names[$europarcelcomwc_step['state']]); ?>:</span>
+                            <b><?php echo esc_html($europarcelcomwc_step['label']); ?></b>
+                            <small><?php echo esc_html($europarcelcomwc_step['day']); ?></small>
+                        </li>
                     <?php endforeach; ?>
                 </ol>
             <?php endif; ?>
             <?php if ($europarcelcomwc_parcel['locker'] !== '') : ?>
-                <p class="europarcel-parcel__help"><?php echo esc_html__('Locker:', 'europarcel-com') . ' ' . esc_html($europarcelcomwc_parcel['locker']); ?></p>
+                <p class="eawb-t__row"><?php EuroParcelComWC_Icons::show('map-pin', 19); ?><a class="eawb-t__link" href="<?php echo esc_url(EuroParcelComWC_Parcel::map_url($europarcelcomwc_parcel['locker'])); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($europarcelcomwc_parcel['locker']); ?></a></p>
             <?php endif; ?>
-            <?php if ($europarcelcomwc_parcel['help'] !== '') : ?>
-                <p class="europarcel-parcel__help"><?php echo esc_html($europarcelcomwc_parcel['help']); ?></p>
+            <?php if ($europarcelcomwc_parcel['cod_amount'] > 0) : ?>
+                <p class="eawb-t__row">
+                    <?php EuroParcelComWC_Icons::show('banknote', 19); ?>
+                    <span>
+                        <?php
+                        /* translators: %s: amount to pay */
+                        echo esc_html(sprintf(__('To pay when you receive it: %s', 'europarcel-com'), EuroParcelComWC_Awb::ron($europarcelcomwc_parcel['cod_amount'])));
+                        ?>
+                    </span>
+                </p>
             <?php endif; ?>
-            <?php if ($europarcelcomwc_parcel['events']) : ?>
-                <ul class="europarcel-parcel__events">
-                    <?php foreach ($europarcelcomwc_parcel['events'] as $europarcelcomwc_event) : ?>
-                        <li>
-                            <span class="europarcel-parcel__at"><?php echo esc_html($europarcelcomwc_event['at']); ?></span>
-                            <span><?php echo esc_html($europarcelcomwc_event['text'] . ($europarcelcomwc_event['place'] !== '' ? ' (' . $europarcelcomwc_event['place'] . ')' : '')); ?></span>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-            <p class="europarcel-parcel__action">
-                <a class="button wp-element-button" href="<?php echo esc_url($europarcelcomwc_parcel['url']); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Track the parcel', 'europarcel-com'); ?></a>
-            </p>
+            <div class="eawb-t__end">
+                <a class="eawb-t__btn" href="<?php echo esc_url($europarcelcomwc_parcel['url']); ?>"<?php echo $europarcelcomwc_parcel['in_shop'] ? '' : ' target="_blank" rel="noopener noreferrer"'; ?>><?php esc_html_e('Track the parcel', 'europarcel-com'); ?></a>
+                <span class="eawb-t__awb">
+                    <?php if ($europarcelcomwc_parcel['logo'] !== '') : ?>
+                        <img src="<?php echo esc_url($europarcelcomwc_parcel['logo']); ?>" alt="" width="64" height="32" />
+                    <?php endif; ?>
+                    <span><small><?php echo esc_html($europarcelcomwc_parcel['carrier']); ?></small><b><?php echo esc_html($europarcelcomwc_parcel['awb']); ?></b></span>
+                </span>
+            </div>
         </div>
     <?php endforeach; ?>
 </section>

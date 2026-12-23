@@ -311,12 +311,12 @@ class EuroParcelComWC_Lockers {
      * Everything the checkout shows for the chosen locker rate
      *
      * @since    2.0.0
-     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, locker, question, cod
+     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, street, locker, question, near, phone, free, cod
      */
     public static function view() {
         $instance_id = self::chosen_instance();
         // cod tells the script which payment method the prices were made for
-        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'locker' => null, 'question' => '', 'cod' => EuroParcelComWC_Live_Price::is_cod());
+        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'street' => '', 'locker' => null, 'question' => '', 'near' => (bool) EuroParcelComWC_Settings::get('buyer_near'), 'phone' => '', 'free' => EuroParcelComWC_Buyer::cart_state(), 'cod' => EuroParcelComWC_Live_Price::is_cod());
         if (!$instance_id) {
             return $view;
         }
@@ -329,15 +329,22 @@ class EuroParcelComWC_Lockers {
         }
         $view['county'] = $address['country'] === 'RO' ? $address['state'] : '';
         $view['town'] = $address['city'];
+        // The lockers on the customer's own street come first
+        $view['street'] = $address['country'] === 'RO' && WC()->customer ? (string) WC()->customer->get_shipping_address_1() : '';
+        $view['phone'] = self::phone();
         $locker = self::current($instance_id);
         if ($locker) {
+            $now = WC()->session ? WC()->session->get(self::SESSION) : null;
             $logo = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_locker_logo($locker['carrier_id']);
             $view['locker'] = array(
                 'id' => (string) $locker['locker_id'],
+                'carrier' => (int) $locker['carrier_id'],
                 'name' => $locker['locker_name'],
                 'address' => implode(', ', array_filter(array($locker['locker_address'], $locker['locker_locality']), 'strlen')),
                 'logo' => $logo ? $logo['url'] : '',
                 'network' => $carriers[(int) $locker['carrier_id']]['locker'],
+                // Remembered from another order, not chosen now
+                'last' => !is_array($now) || empty($now['locker_id']) || (string) $now['locker_id'] !== (string) $locker['locker_id'],
             );
             $view['question'] = self::question($locker);
         }
@@ -360,7 +367,26 @@ class EuroParcelComWC_Lockers {
             return __('Please select a delivery locker before placing your order.', 'europarcel-com');
         }
         $question = self::question($locker);
-        return $question !== '' ? $question : null;
+        if ($question !== '') {
+            return $question;
+        }
+        // Asked for together with the lockers in the checkout, so a shop that only updates the plugin loses no order
+        if (EuroParcelComWC_Settings::get('buyer_near') && strlen(preg_replace('/\D/', '', self::phone())) < 9) {
+            return __('Write your mobile phone number: the code that opens the locker comes there.', 'europarcel-com');
+        }
+        return null;
+    }
+
+    /**
+     * Phone where the courier sends the code of the locker
+     *
+     * @since    2.0.0
+     * @return   string
+     */
+    private static function phone() {
+        $customer = WC()->customer;
+        $phone = $customer ? trim((string) $customer->get_shipping_phone()) : '';
+        return $phone === '' && $customer ? trim((string) $customer->get_billing_phone()) : $phone;
     }
 
     /**
@@ -369,14 +395,15 @@ class EuroParcelComWC_Lockers {
      * @since    2.0.0
      * @param    int       $carrier_id    Courier
      * @param    string    $county        County code of WooCommerce, like CJ
-     * @return   array|WP_Error    List of id, carrier_id, name, address, locality, dropoff
+     * @return   array|WP_Error    List of id, carrier_id, name, address, locality, dropoff, lat, lng (0 when not known), hours, card
      */
     public static function in_county($carrier_id, $county) {
         $states = WC()->countries->get_states('RO');
         if (!$carrier_id || !isset($states[$county])) {
             return array();
         }
-        $cache = 'europarcelcomwc_lck_' . $carrier_id . '_' . $county;
+        // The number changes together with what is kept for each locker
+        $cache = 'europarcelcomwc_lck2_' . $carrier_id . '_' . $county;
         $list = get_transient($cache);
         if (is_array($list)) {
             return $list;
@@ -401,10 +428,74 @@ class EuroParcelComWC_Lockers {
                     'address' => sanitize_text_field((string) $locker['address']),
                     'locality' => sanitize_text_field((string) $locker['locality_name']),
                     'dropoff' => !empty($locker['allows_drop_off']),
+                    'lat' => isset($locker['coordinates']['lat']) ? round((float) $locker['coordinates']['lat'], 5) : 0.0,
+                    'lng' => isset($locker['coordinates']['long']) ? round((float) $locker['coordinates']['long'], 5) : 0.0,
+                    'hours' => self::hours(isset($locker['schedule']) ? $locker['schedule'] : null),
+                    'card' => isset($locker['payment_type']) && is_string($locker['payment_type']) && stripos($locker['payment_type'], 'card') !== false,
                 );
             }
         }
         set_transient($cache, $list, 12 * HOUR_IN_SECONDS);
         return $list;
+    }
+
+    /**
+     * Opening hours, days with the same hours together
+     *
+     * @since    2.0.0
+     * @param    mixed    $schedule    List of day (1 Monday to 7 Sunday), openingHour, closingHour
+     * @return   array    List of first day, last day, from, to; empty when they are not known for every day given
+     */
+    private static function hours($schedule) {
+        $schedule = is_string($schedule) ? json_decode($schedule, true) : $schedule;
+        $days = array();
+        foreach (is_array($schedule) ? $schedule : array() as $line) {
+            $day = isset($line['day']) ? (int) $line['day'] : 0;
+            $from = isset($line['openingHour']) ? substr((string) $line['openingHour'], 0, 5) : '';
+            $to = isset($line['closingHour']) ? substr((string) $line['closingHour'], 0, 5) : '';
+            if ($day < 1 || $day > 7 || !preg_match('/^\d\d:\d\d$/', $from) || !preg_match('/^\d\d:\d\d$/', $to)) {
+                return array();
+            }
+            $days[$day] = array($from, $to);
+        }
+        ksort($days);
+        $groups = array();
+        foreach ($days as $day => $hours) {
+            $last = count($groups) - 1;
+            if ($last >= 0 && $groups[$last][1] === $day - 1 && array_slice($groups[$last], 2) === $hours) {
+                $groups[$last][1] = $day;
+            } else {
+                $groups[] = array($day, $day, $hours[0], $hours[1]);
+            }
+        }
+        return $groups;
+    }
+
+    /**
+     * Opening hours in the language of the customer
+     *
+     * @since    2.0.0
+     * @param    array    $groups    Hours kept for a locker
+     * @return   string   Empty when they are not known
+     */
+    public static function hours_text($groups) {
+        global $wp_locale;
+        $texts = array();
+        foreach ((array) $groups as $group) {
+            list($first, $last, $from, $to) = $group;
+            if ($from === '00:00' && in_array($to, array('00:00', '23:59', '24:00'), true)) {
+                $hours = __('open day and night', 'europarcel-com');
+            } else {
+                $hours = $from . ' – ' . $to;
+            }
+            if ($first === 1 && $last === 7) {
+                return $hours;
+            }
+            $names = array_map(function ($day) use ($wp_locale) {
+                return $wp_locale->get_weekday_abbrev($wp_locale->get_weekday($day % 7));
+            }, $first === $last ? array($first) : array($first, $last));
+            $texts[] = implode(' – ', $names) . ' ' . $hours;
+        }
+        return implode(', ', $texts);
     }
 }

@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-parcel.php';
+
 /**
  * What the customer sees about the parcel: on the order page, in My account and in the shop e-mails
  *
@@ -44,6 +46,22 @@ class EuroParcelComWC_Customer_Tracking {
         add_action('woocommerce_order_details_before_order_table', array(__CLASS__, 'render'));
         add_action('woocommerce_email_after_order_table', array(__CLASS__, 'render_in_email'), 10, 4);
         add_filter('woocommerce_my_account_my_orders_actions', array(__CLASS__, 'add_order_action'), 10, 2);
+        add_filter('woocommerce_order_details_status', array(__CLASS__, 'order_sentence'), 10, 2);
+    }
+
+    /**
+     * Shipments of an order that tell the customer something, newest first
+     *
+     * An AWB that may still be cancelled or has no number is left out.
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   array
+     */
+    public static function shipments($order) {
+        return array_values(array_filter(EuroParcelComWC_Shipments::for_order($order->get_id()), function ($shipment) {
+            return $shipment['awb'] !== '' && !in_array($shipment['step'], array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED), true);
+        }));
     }
 
     /**
@@ -54,33 +72,9 @@ class EuroParcelComWC_Customer_Tracking {
      * @return   array
      */
     public static function parcels($order) {
-        $carriers = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers();
-        $parcels = array();
-        foreach (EuroParcelComWC_Shipments::for_order($order->get_id()) as $shipment) {
-            // An AWB that may still be cancelled or has no number tells the customer nothing
-            if ($shipment['awb'] === '' || in_array($shipment['step'], array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED), true)) {
-                continue;
-            }
-            $network = isset($carriers[$shipment['carrier_id']]) ? $carriers[$shipment['carrier_id']] : array('logo' => '', 'locker' => '');
-            $events = array();
-            foreach (array_slice($shipment['history'], 0, 4) as $event) {
-                $events[] = array('at' => EuroParcelComWC_Views::moment($event['at']), 'text' => $event['text'], 'place' => $event['place']);
-            }
-            $parcels[] = array(
-                'awb' => $shipment['awb'],
-                'carrier' => $shipment['carrier_name'],
-                'logo' => $network['logo'],
-                'step' => $shipment['step'],
-                'progress' => self::progress($shipment['step']),
-                'text' => EuroParcelComWC_Status::customer_label($shipment['step'], $shipment['to_locker']),
-                'help' => self::help($shipment, $network['locker']),
-                'to_locker' => $shipment['to_locker'],
-                'locker' => $shipment['to_locker'] ? $shipment['locker'] : '',
-                'cod_amount' => $shipment['cod_amount'],
-                'events' => $events,
-                'url' => $shipment['track_url'] !== '' ? $shipment['track_url'] : EuroParcelComWC_Tracking::url($shipment['awb']),
-            );
-        }
+        $parcels = array_map(function ($shipment) use ($order) {
+            return self::parcel($shipment, $order);
+        }, self::shipments($order));
         /**
          * Filters the parcels shown to the customer.
          *
@@ -92,43 +86,44 @@ class EuroParcelComWC_Customer_Tracking {
     }
 
     /**
-     * How far the parcel is: 1 prepared, 2 at the courier, 3 close to the customer, 4 received; 0 when the bar would lie
+     * One parcel as the customer sees it
      *
      * @since    2.0.0
-     * @param    string    $step    Step
-     * @return   int
+     * @param    array       $shipment    Shipment
+     * @param    WC_Order    $order       Order
+     * @return   array
      */
-    private static function progress($step) {
-        $places = array(
-            EuroParcelComWC_Status::PENDING => 1,
-            EuroParcelComWC_Status::CREATED => 1,
-            EuroParcelComWC_Status::PICKED => 2,
-            EuroParcelComWC_Status::TRANSIT => 2,
-            EuroParcelComWC_Status::PROBLEM => 2,
-            EuroParcelComWC_Status::DELIVERY => 3,
-            EuroParcelComWC_Status::LOCKER => 3,
-            EuroParcelComWC_Status::DELIVERED => 4,
+    public static function parcel($shipment, $order) {
+        $carriers = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers();
+        $state = EuroParcelComWC_Parcel::state($shipment, $order);
+        $own_page = EuroParcelComWC_Tracking_Page::url($order, $shipment['awb']);
+        $courier_page = $shipment['track_url'] !== '' ? $shipment['track_url'] : EuroParcelComWC_Tracking::url($shipment['awb']);
+        return array(
+            'awb' => $shipment['awb'],
+            'carrier' => $shipment['carrier_name'],
+            'logo' => isset($carriers[$shipment['carrier_id']]) ? $carriers[$shipment['carrier_id']]['logo'] : '',
+            'step' => $shipment['step'],
+            'tone' => $state['tone'],
+            'text' => $state['title'],
+            'help' => $state['line'],
+            'steps' => EuroParcelComWC_Parcel::steps($shipment),
+            'to_locker' => $shipment['to_locker'],
+            'locker' => $shipment['to_locker'] ? $shipment['locker'] : '',
+            'cod_amount' => $shipment['step'] === EuroParcelComWC_Status::DELIVERED ? null : $shipment['cod_amount'],
+            'url' => $own_page !== '' ? $own_page : $courier_page,
+            'in_shop' => $own_page !== '',
         );
-        return isset($places[$step]) ? $places[$step] : 0;
     }
 
     /**
-     * What the customer can do now, when there is something to do
+     * Whether an e-mail tells the customer that the parcel left: from the shop or from eAWB
      *
      * @since    2.0.0
-     * @param    array     $shipment    Shipment
-     * @param    string    $network     Locker network name
-     * @return   string
+     * @param    array    $shipment    Shipment
+     * @return   bool
      */
-    private static function help($shipment, $network) {
-        if ($shipment['step'] === EuroParcelComWC_Status::LOCKER && $shipment['to_locker']) {
-            /* translators: 1: locker network, 2: courier name */
-            return sprintf(__('The code to open the %1$s locker comes from %2$s, not from the shop. If you did not get it, call %2$s.', 'europarcel-com'), $network, $shipment['carrier_name']);
-        }
-        if ($shipment['step'] === EuroParcelComWC_Status::PROBLEM) {
-            return __('Check that your phone is on, or contact the shop.', 'europarcel-com');
-        }
-        return '';
+    public static function customer_gets_mail($shipment) {
+        return self::shop_writes() || in_array(self::EAWB_WRITES, explode(',', $shipment['notified']), true);
     }
 
     /**
@@ -142,8 +137,34 @@ class EuroParcelComWC_Customer_Tracking {
         if (!$parcels) {
             return;
         }
-        wp_enqueue_style('europarcel-tracking', plugins_url('assets/css/europarcel-tracking.css', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(), EUROPARCELCOM_WC_VERSION);
+        self::style();
         wc_get_template('order/europarcel-tracking.php', array('order' => $order, 'parcels' => $parcels), '', EUROPARCELCOM_WC_ROOT_PATH . '/templates/');
+    }
+
+    /**
+     * Load the style of the tracking box and of the tracking page
+     *
+     * @since    2.0.0
+     */
+    public static function style() {
+        EuroParcelComWC_Buyer::style();
+        wp_enqueue_style('europarcel-tracking', plugins_url('assets/css/europarcel-tracking.css', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(EuroParcelComWC_Buyer::STYLE), EUROPARCELCOM_WC_VERSION);
+    }
+
+    /**
+     * The first sentence of an order in My account, without "Processing" above a parcel that is already on its way
+     *
+     * @since    2.0.0
+     * @param    string           $text     Sentence of WooCommerce
+     * @param    WC_Order|null    $order    Order
+     * @return   string
+     */
+    public static function order_sentence($text, $order = null) {
+        if (!$order instanceof WC_Order || !$order->get_date_created() || !$order->has_status(wc_get_is_paid_statuses()) || !self::shipments($order)) {
+            return $text;
+        }
+        /* translators: 1: order number, 2: date */
+        return sprintf(esc_html__('Order %1$s was placed on %2$s.', 'europarcel-com'), '<mark class="order-number">' . esc_html($order->get_order_number()) . '</mark>', '<mark class="order-date">' . esc_html(wc_format_datetime($order->get_date_created())) . '</mark>');
     }
 
     /**
@@ -216,7 +237,9 @@ class EuroParcelComWC_Customer_Tracking {
     public static function add_emails($emails) {
         require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/emails/class-europarcel-email-parcel.php';
         foreach (EuroParcelComWC_Email_Parcel::TYPES as $type) {
-            $emails['EuroParcelComWC_Email_' . ucfirst($type)] = new EuroParcelComWC_Email_Parcel($type);
+            require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/emails/class-europarcel-email-' . $type . '.php';
+            $class = 'EuroParcelComWC_Email_' . ucfirst($type);
+            $emails[$class] = new $class();
         }
         return $emails;
     }
@@ -319,13 +342,13 @@ class EuroParcelComWC_Customer_Tracking {
     }
 
     /**
-     * Turn the e-mails about parcels on or off together; each can still be changed in WooCommerce > Settings > Emails
+     * The shop writes one e-mail about a parcel, when it leaves; the other two are turned on only in WooCommerce > Settings > Emails
      *
      * @since    2.0.0
      * @param    bool    $on    On or off
      */
     public static function set_shop_writes($on) {
-        foreach (array('shipped', 'delivery', 'locker') as $type) {
+        foreach ($on ? array('shipped') : array('shipped', 'delivery', 'locker') as $type) {
             $email = self::email($type);
             if ($email) {
                 // Only the switch is written: the texts keep following the language of the shop until the owner writes others

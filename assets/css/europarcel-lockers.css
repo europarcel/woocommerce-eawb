@@ -1,300 +1,567 @@
-/* Locker choice at checkout. Letters and buttons come from the theme. */
-.europarcel-lockers-open {
+/* The window with all the lockers: always light, in the letters of the shop. */
+.eawb-pk-open {
 	overflow: hidden;
 }
 
-.europarcel-lockers {
+.eawb-pk {
+	--line: #dcdfe3;
+	--tint: #f3f5f7;
+	--soft: #56606b;
+	--mark: var(--a);
+
 	box-sizing: border-box;
-	width: min(1100px, calc(100vw - 32px));
+	width: min(1140px, calc(100vw - 48px));
 	max-width: none;
-	height: min(760px, calc(100vh - 32px));
+	height: min(740px, calc(100vh - 48px));
 	max-height: none;
 	margin: auto;
 	padding: 0;
-	border: 0;
-	border-radius: 8px;
 	overflow: hidden;
+	border: 0;
+	border-radius: 18px;
 	background: #fff;
-	color: #1e1e1e;
-	font-size: 16px;
-	line-height: 1.4;
+	box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+	color: #1c232b;
+	color-scheme: light;
+	font-size: 15px;
+	line-height: 1.45;
+	text-align: left;
 }
 
-.europarcel-lockers[open] {
-	display: flex;
-	flex-direction: column;
+@supports (color: color-mix(in srgb, red, blue)) {
+	.eawb-pk {
+		--tint: color-mix(in srgb, var(--a) 8%, #fff);
+	}
 }
 
-.europarcel-lockers::backdrop {
-	background: rgba(0, 0, 0, 0.55);
+.eawb-pk[open] {
+	display: grid;
+	grid-template: "head map" auto "list map" minmax(0, 1fr) "foot map" auto / 420px minmax(0, 1fr);
 }
 
-.europarcel-lockers *,
-.europarcel-lockers *::before {
+.eawb-pk::backdrop {
+	background: rgba(15, 20, 26, 0.55);
+}
+
+.eawb-pk * {
 	box-sizing: border-box;
 }
 
-.europarcel-lockers.is-busy .europarcel-lockers__body {
-	opacity: 0.5;
+.eawb-pk :where(p, h2) {
+	margin: 0;
+	padding: 0;
+}
+
+.eawb-pk button {
+	margin: 0;
+	border: 0;
+	box-shadow: none;
+	cursor: pointer;
+	font: inherit;
+	letter-spacing: 0;
+	text-decoration: none;
+	text-transform: none;
+}
+
+.eawb-pk button:focus-visible,
+.eawb-pk select:focus-visible {
+	outline: 3px solid var(--a);
+	outline-offset: 2px;
+}
+
+.eawb-pk.is-busy .eawb-pk__list,
+.eawb-pk.is-busy .eawb-pk__map {
+	opacity: 0.6;
 	pointer-events: none;
 }
 
-.europarcel-lockers__head {
+.eawb-pk__head {
+	padding: 20px 22px 12px;
+	border-bottom: 1px solid var(--line);
+	grid-area: head;
+}
+
+.eawb-pk__title {
 	display: flex;
-	flex: none;
+	gap: 12px;
 	align-items: center;
-	gap: 16px;
-	padding: 12px 16px;
-	border-bottom: 1px solid #ddd;
+	justify-content: space-between;
+	margin-bottom: 12px;
 }
 
-.europarcel-lockers__head h2 {
-	flex: 1;
-	margin: 0;
-	padding: 0;
+.eawb-pk .eawb-pk__title h2 {
 	color: inherit;
-	font-size: 20px;
-	line-height: 1.3;
-}
-
-.europarcel-lockers button.europarcel-lockers__close,
-.europarcel-lockers button.europarcel-lockers__more,
-.europarcel-lockers button.europarcel-lockers__tab {
-	min-height: 44px;
-	margin: 0;
-	padding: 0 16px;
-	border: 1px solid #767676;
-	border-radius: 4px;
-	background: #fff;
-	color: #1e1e1e;
-	font: inherit;
+	font-family: inherit;
+	font-size: 22px;
 	font-weight: 600;
-	cursor: pointer;
+	letter-spacing: -0.01em;
+	line-height: 1.25;
+	text-transform: none;
 }
 
-.europarcel-lockers__head h2:focus {
+.eawb-pk__title h2:focus {
 	outline: none;
 }
 
-.europarcel-lockers__tabs {
-	display: none;
-}
-
-.europarcel-lockers button.europarcel-lockers__tab[aria-pressed="true"] {
-	border-color: #1e1e1e;
-	background: #1e1e1e;
-	color: #fff;
-}
-
-.europarcel-lockers button:focus-visible,
-.europarcel-lockers input:focus-visible,
-.europarcel-lockers select:focus-visible {
-	outline: 3px solid #1a5fb4;
-	outline-offset: 1px;
-}
-
-.europarcel-lockers__error:empty {
-	display: none;
-}
-
-.europarcel-lockers .europarcel-lockers__error {
-	flex: none;
-	margin: 0;
-	padding: 12px 16px;
-	background: #fcf0f1;
-	color: #8a1f11;
-}
-
-.europarcel-lockers__body {
+.eawb-pk button.eawb-pk__close {
 	display: grid;
-	flex: 1;
-	grid-template-columns: 380px minmax(0, 1fr);
-	min-height: 0;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	margin-right: -8px;
+	padding: 0;
+	border-radius: 12px;
+	background: none;
+	color: inherit;
+	place-items: center;
 }
 
-.europarcel-lockers__side {
+.eawb-pk button.eawb-pk__close:hover,
+.eawb-pk button.eawb-pk__me:hover {
+	background: var(--tint);
+}
+
+.eawb-pk__search {
 	display: flex;
-	flex-direction: column;
-	min-height: 0;
-	border-right: 1px solid #ddd;
+	gap: 10px;
+	align-items: center;
+	height: 50px;
+	padding: 0 3px 0 14px;
+	border: 1.5px solid #7b8590;
+	border-radius: max(var(--r), 6px);
+	background: #fff;
 }
 
-.europarcel-lockers__fields {
-	display: grid;
-	flex: none;
-	grid-template-columns: 1fr 1fr;
-	gap: 12px;
-	padding: 16px 16px 8px;
+.eawb-pk__search:focus-within {
+	border-color: var(--a);
+	box-shadow: 0 0 0 4px var(--tint), 0 0 0 1px var(--a);
 }
 
-.europarcel-lockers__fields p {
-	margin: 0;
-}
-
-.europarcel-lockers__fields label {
-	display: block;
-	margin: 0 0 4px;
-	font-size: 14px;
-	font-weight: 600;
-}
-
-/* Next to the list the prices are on each locker; the map alone needs them */
-.europarcel-lockers .europarcel-lockers__prices {
-	display: none;
-	flex: none;
-	flex-wrap: wrap;
-	gap: 4px 20px;
-	margin: 0;
-	padding: 8px 16px;
-	border-bottom: 1px solid #ddd;
-	font-size: 14px;
-}
-
-.europarcel-lockers .europarcel-lockers__fields select,
-.europarcel-lockers .europarcel-lockers__fields input[type="search"] {
-	width: 100%;
+.eawb-pk .eawb-pk__search input[type="search"] {
+	flex: 1;
+	width: auto;
+	min-width: 0;
 	height: 44px;
 	margin: 0;
-	padding: 0 10px;
-	border: 1px solid #767676;
-	border-radius: 4px;
-	background-color: #fff;
-	color: #1e1e1e;
-	font: inherit;
-}
-
-.europarcel-lockers .europarcel-lockers__status {
-	flex: none;
-	margin: 0;
-	padding: 4px 16px 8px;
-	color: #595959;
-	font-size: 14px;
-}
-
-.europarcel-lockers .europarcel-lockers__list {
-	flex: 1;
-	margin: 0;
 	padding: 0;
-	overflow-y: auto;
-	list-style: none;
-}
-
-.europarcel-lockers__list li {
-	margin: 0;
-	padding: 0;
-	border-top: 1px solid #e6e6e6;
-	list-style: none;
-}
-
-.europarcel-lockers button.europarcel-lockers__pick {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	width: 100%;
-	margin: 0;
-	padding: 12px 16px;
 	border: 0;
-	border-radius: 0;
+	appearance: none;
 	background: none;
 	box-shadow: none;
 	color: inherit;
 	font: inherit;
-	text-align: left;
-	text-transform: none;
-	white-space: normal;
+	font-size: 16px;
+	outline: none;
+	text-overflow: ellipsis;
+}
+
+.eawb-pk__search input::-webkit-search-cancel-button {
 	cursor: pointer;
+	filter: grayscale(1) brightness(0.6);
 }
 
-.europarcel-lockers button.europarcel-lockers__pick:hover {
-	background: #f3f6fb;
+.eawb-pk__search input::placeholder {
+	color: var(--soft);
+	opacity: 1;
 }
 
-.europarcel-lockers button.europarcel-lockers__pick:focus-visible {
-	outline-offset: -3px;
-}
-
-.europarcel-lockers__pick img {
+.eawb-pk button.eawb-pk__me {
+	display: grid;
 	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border-radius: 10px;
+	background: none;
+	color: var(--a);
+	place-items: center;
+}
+
+.eawb-pk__chips {
+	display: flex;
+	gap: 8px;
+	margin: 6px -22px 0;
+	padding: 4px 22px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.eawb-pk__chips::-webkit-scrollbar {
+	display: none;
+}
+
+.eawb-pk .eawb-pk__chips button {
+	flex: none;
+	min-height: 44px;
+	padding: 0 15px;
+	border: 1px solid #8a939d;
+	border-radius: 99px;
+	background: #fff;
+	color: inherit;
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.eawb-pk .eawb-pk__chips button[aria-pressed="true"] {
+	border-color: var(--a);
+	background: var(--a);
+	color: #fff;
+}
+
+.eawb-pk__chips b {
+	font-weight: 600;
+}
+
+.eawb-pk .eawb-pk__count {
+	margin-top: 8px;
+	color: var(--soft);
+	font-size: 14px;
+}
+
+.eawb-pk .eawb-pk__error {
+	margin-top: 8px;
+	padding: 10px 14px;
+	border-radius: 10px;
+	background: #fdf1ef;
+	color: #8f1d14;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.eawb-pk .eawb-pk__error:empty {
+	display: none;
+}
+
+.eawb-pk__list {
+	overflow: hidden auto;
+	grid-area: list;
+	overscroll-behavior: contain;
+}
+
+.eawb-pk label.eawb-l {
+	grid-template-columns: 56px minmax(0, 1fr) auto;
+	min-height: 70px;
+	padding: 12px 22px;
+}
+
+.eawb-pk .eawb-l b {
+	font-weight: 600;
+}
+
+.eawb-pk .eawb-l small,
+.eawb-pk__about small {
+	color: var(--soft);
+	font-size: 14px;
+}
+
+.eawb-pk .eawb-l:has(input:checked) {
+	box-shadow: inset 4px 0 0 var(--a);
+}
+
+.eawb-pk .eawb-l input[type="radio"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
+.eawb-pk button.eawb-pk__more {
+	display: block;
+	min-height: 44px;
+	margin: 14px auto;
+	padding: 0 20px;
+	border: 1px solid #8a939d;
+	border-radius: var(--r);
+	background: #fff;
+	color: inherit;
+	font-weight: 600;
+}
+
+.eawb-pk__else {
+	padding: 18px 22px;
+}
+
+.eawb-pk .eawb-pk__else .eawb-pk__more {
+	margin: 0 0 18px;
+	border-color: var(--a);
+	background: var(--a);
+	color: #fff;
+}
+
+.eawb-pk__else label {
+	display: block;
+	margin: 0;
+	color: inherit;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.eawb-pk .eawb-pk__else select {
+	display: block;
+	width: 100%;
+	height: 50px;
+	margin: 8px 0 0;
+	padding: 0 12px;
+	border: 1px solid #7b8590;
+	border-radius: var(--r);
+	background-color: #fff;
+	color: inherit;
+	font: inherit;
+	font-size: 16px;
+}
+
+.eawb-pk__foot {
+	padding: 14px 22px 16px;
+	border-top: 1px solid var(--line);
+	grid-area: foot;
+}
+
+.eawb-pk__about {
+	display: none;
+	grid-template-columns: 56px minmax(0, 1fr);
+	gap: 12px;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.eawb-pk__about:empty {
+	margin: 0;
+}
+
+.eawb-pk__about img {
+	width: 56px;
+	height: 28px;
+	object-fit: contain;
+}
+
+.eawb-pk button.eawb-pk__take {
+	width: 100%;
+	min-height: 52px;
+	padding: 8px 20px;
+	border-radius: var(--r);
+	background: var(--a);
+	color: #fff;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.eawb-pk button.eawb-pk__take:hover {
+	filter: brightness(0.92);
+}
+
+.eawb-pk button.eawb-pk__take:disabled {
+	background: #e6e9ec;
+	color: #56606b;
+	cursor: default;
+	filter: none;
+}
+
+.eawb-pk__map {
+	position: relative;
+	overflow: hidden;
+	border-left: 1px solid var(--line);
+	background: #e9edf0;
+	grid-area: map;
+}
+
+.eawb-pk__canvas {
+	position: absolute;
+	z-index: 0;
+	inset: 0;
+	font-family: inherit;
+}
+
+.eawb-pk .eawb-pk__lost {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: max-content;
+	max-width: 80%;
+	padding: 16px 22px;
+	border-radius: 12px;
+	background: #fff;
+	font-weight: 600;
+	transform: translate(-50%, -50%);
+}
+
+.eawb-pk__lost[hidden],
+.eawb-pk__flip[hidden] {
+	display: none;
+}
+
+.eawb-pk__map:has(.eawb-pk__lost:not([hidden])) .eawb-pk__canvas {
+	visibility: hidden;
+}
+
+.eawb-pk button.eawb-pk__flip {
+	display: none;
+}
+
+/* Pins */
+.eawb-pk .leaflet-container .eawb-pin {
+	display: grid;
+	border: 1px solid rgba(20, 28, 36, 0.28);
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 2px 7px rgba(20, 28, 36, 0.28);
+	cursor: pointer;
+	place-items: center;
+}
+
+.eawb-pk .leaflet-container .eawb-pin::after {
+	position: absolute;
+	bottom: -6px;
+	left: 50%;
+	width: 10px;
+	height: 10px;
+	border: solid rgba(20, 28, 36, 0.28);
+	border-width: 0 1px 1px 0;
+	background: #fff;
+	content: "";
+	transform: translateX(-50%) rotate(45deg);
+}
+
+.eawb-pk .leaflet-container .eawb-pin img {
+	position: relative;
+	z-index: 1;
 	width: 48px;
 	height: 24px;
 	object-fit: contain;
 }
 
-.europarcel-lockers__pick strong,
-.europarcel-lockers__pick span span {
-	display: block;
+.eawb-pk .leaflet-container .eawb-pin.is-on {
+	border: 3px solid var(--a);
 }
 
-.europarcel-lockers__pick span span {
-	color: #595959;
-	font-size: 14px;
+.eawb-pk .leaflet-container .eawb-pin.is-on::after {
+	bottom: -8px;
+	border-color: var(--a);
+	border-width: 0 3px 3px 0;
 }
 
-.europarcel-lockers__pick .europarcel-lockers__price {
-	margin-left: auto;
+.eawb-pk .leaflet-container .eawb-pins {
+	display: grid;
+	border: 3px solid #fff;
+	border-radius: 50%;
+	background: var(--a);
+	box-shadow: 0 2px 8px rgba(20, 28, 36, 0.35);
+	color: #fff;
+	cursor: pointer;
+	font-size: 15px;
 	font-weight: 600;
-	white-space: nowrap;
+	place-items: center;
 }
 
-.europarcel-lockers button.europarcel-lockers__more {
-	margin: 12px 16px;
+.eawb-pk .leaflet-container .eawb-me {
+	border: 4px solid #fff;
+	border-radius: 50%;
+	background: #1668dc;
+	box-shadow: 0 0 0 6px rgba(22, 104, 220, 0.22), 0 1px 5px rgba(0, 0, 0, 0.35);
 }
 
-.europarcel-lockers__map {
-	min-height: 0;
+.eawb-pk .leaflet-container {
+	background: #e9edf0;
+	font-size: 12px;
 }
 
-.europarcel-lockers__map iframe {
-	display: block;
-	width: 100%;
-	height: 100%;
+.eawb-pk .leaflet-container .leaflet-bar {
 	border: 0;
+	box-shadow: 0 2px 8px rgba(20, 28, 36, 0.28);
 }
 
-.europarcel-lockers__nomap {
-	padding: 48px 24px;
-	text-align: center;
+.eawb-pk .leaflet-container .leaflet-bar a {
+	width: 44px;
+	height: 44px;
+	color: #1c232b;
+	font-size: 22px;
+	line-height: 44px;
+	text-decoration: none;
+}
+
+.eawb-pk .leaflet-container .leaflet-control-attribution {
+	padding: 1px 12px 1px 8px;
+	border-radius: 8px 0 0;
+	background: rgba(255, 255, 255, 0.88);
+}
+
+.eawb-pk .leaflet-control-attribution a {
+	color: #1c4f8f;
 }
 
 @media (max-width: 782px) {
-	.europarcel-lockers {
+	.eawb-pk {
 		width: 100vw;
 		height: 100vh;
 		height: 100dvh;
 		border-radius: 0;
 	}
 
-	.europarcel-lockers__head {
-		flex-wrap: wrap;
-		gap: 8px;
-		padding: 8px 12px;
+	.eawb-pk[open] {
+		grid-template: "head" auto "list" minmax(0, 1fr) "foot" auto / minmax(0, 1fr);
 	}
 
-	.europarcel-lockers__tabs {
-		display: grid;
-		flex: 1 0 100%;
-		order: 3;
-		grid-template-columns: 1fr 1fr;
-		gap: 8px;
+	.eawb-pk__head {
+		padding: 10px 16px;
 	}
 
-	.europarcel-lockers__body {
-		display: block;
+	.eawb-pk__title {
+		margin-bottom: 6px;
 	}
 
-	.europarcel-lockers__side,
-	.europarcel-lockers__map {
-		height: 100%;
+	.eawb-pk .eawb-pk__title h2 {
+		font-size: 20px;
+	}
+
+	.eawb-pk__chips {
+		margin: 4px -16px 0;
+		padding: 4px 16px;
+	}
+
+	.eawb-pk label.eawb-l {
+		padding: 12px 16px;
+	}
+
+	.eawb-pk__list {
+		padding-bottom: 64px;
+	}
+
+	.eawb-pk__map {
 		border: 0;
+		grid-area: list;
 	}
 
-	.europarcel-lockers[data-view="map"] .europarcel-lockers__prices {
-		display: flex;
+	.eawb-pk[data-view="list"] .eawb-pk__map,
+	.eawb-pk[data-view="map"] .eawb-pk__list {
+		visibility: hidden;
 	}
 
-	.europarcel-lockers[data-view="map"] .europarcel-lockers__side,
-	.europarcel-lockers[data-view="list"] .europarcel-lockers__map {
-		display: none;
+	.eawb-pk[data-view="map"] .eawb-pk__about:not(:empty) {
+		display: grid;
+	}
+
+	.eawb-pk__foot {
+		padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+	}
+
+	.eawb-pk button.eawb-pk__flip:not([hidden]) {
+		z-index: 2;
+		display: inline-flex;
+		gap: 8px;
+		align-items: center;
+		align-self: end;
+		justify-self: center;
+		min-height: 46px;
+		margin-bottom: 12px;
+		padding: 0 20px;
+		border-radius: 99px;
+		background: #1c232b;
+		box-shadow: 0 4px 16px rgba(20, 28, 36, 0.35);
+		color: #fff;
+		font-weight: 600;
+		grid-area: list;
 	}
 }
 

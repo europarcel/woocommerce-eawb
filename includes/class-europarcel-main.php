@@ -85,7 +85,7 @@ class EuroParcelComWC_Main {
 	 * @since    1.0.9
 	 */
 	private function load_dependencies() {
-		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'lockers', 'live-price', 'rest', 'customer-tracking', 'privacy') as $class) {
+		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'icons', 'estimate', 'buyer', 'lockers', 'live-price', 'rest', 'customer-tracking', 'tracking-page', 'privacy') as $class) {
 			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-' . $class . '.php';
 		}
 		require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-checkout.php';
@@ -106,6 +106,8 @@ class EuroParcelComWC_Main {
 	private function define_woocommerce_hooks() {
 		$this->checkout_handler = new EuroParcelComWC_Checkout();
 		$this->checkout_handler->register();
+		EuroParcelComWC_Buyer::register();
+		EuroParcelComWC_Tracking_Page::register();
 
 		// Buyer order views and emails: locker row after shipping in the order totals
 		add_filter('woocommerce_get_order_item_totals', array(new EuroParcelComWC_Order_Locker(), 'add_order_item_totals_row'), 10, 3);

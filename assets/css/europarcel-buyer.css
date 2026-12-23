@@ -1,0 +1,522 @@
+/* What the customer sees: letters come from the shop, --eawb-a is its colour, set by the plugin. */
+.eawb-b,
+.eawb-t,
+.eawb-near,
+.eawb-pk {
+	--a: var(--eawb-a, #26313d);
+	--r: var(--eawb-r, 8px);
+	--line: rgba(128, 128, 128, 0.35);
+	--tint: rgba(128, 128, 128, 0.1);
+	--soft: inherit;
+	--mark: currentcolor;
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+	/* Mixed with the colour of the text, so they stay visible on dark themes too */
+	.eawb-b,
+	.eawb-t,
+	.eawb-near,
+	.eawb-pk {
+		--line: color-mix(in srgb, currentcolor 18%, transparent);
+		--tint: color-mix(in srgb, var(--a) 9%, transparent);
+		--soft: color-mix(in srgb, currentcolor 76%, transparent);
+		--mark: color-mix(in srgb, var(--a) 72%, currentcolor);
+	}
+}
+
+.eawb-b,
+.eawb-near {
+	box-sizing: border-box;
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1.45;
+	text-align: left;
+}
+
+.eawb-b *,
+.eawb-near * {
+	box-sizing: border-box;
+}
+
+div.eawb-b.eawb-b--product {
+	clear: both;
+	margin: 24px 0;
+	padding: 0;
+}
+
+.eawb-b--cart {
+	margin: 0 0 16px;
+}
+
+.eawb-b :where(p, ul, li, h3),
+.eawb-near :where(p, ul, li, h3) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.eawb-b :where(b),
+.eawb-near :where(b) {
+	font-weight: 600;
+}
+
+.eawb-b :where(small),
+.eawb-near :where(small) {
+	display: block;
+	color: var(--soft);
+	font-size: 14px;
+}
+
+.eawb-i {
+	display: block;
+	flex: none;
+}
+
+.eawb-box {
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--r);
+}
+
+/* Ways of delivery on the product page */
+.eawb-way {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto;
+	gap: 14px;
+	align-items: center;
+	padding: 15px 18px;
+}
+
+.eawb-way + .eawb-way {
+	border-top: 1px solid var(--line);
+}
+
+.eawb-way__i {
+	display: grid;
+	width: 44px;
+	height: 44px;
+	border-radius: var(--r);
+	background: var(--tint);
+	color: var(--mark);
+	place-items: center;
+}
+
+.eawb-way__p {
+	font-size: 16px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* How much is left until free delivery */
+.eawb-free {
+	padding: 14px 18px 16px;
+	background: var(--tint);
+}
+
+.eawb-ways + .eawb-free {
+	border-top: 1px solid var(--line);
+}
+
+.eawb-b > .eawb-free {
+	border-radius: var(--r);
+}
+
+.eawb-b .eawb-free p {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 0;
+	font-weight: 600;
+}
+
+.eawb-free .eawb-i {
+	color: var(--mark);
+}
+
+.eawb-free__bar {
+	overflow: hidden;
+	height: 6px;
+	margin-top: 10px;
+	border-radius: 9px;
+	background: var(--line);
+}
+
+.eawb-free__bar i {
+	display: block;
+	height: 100%;
+	border-radius: 9px;
+	background: var(--mark);
+	transition: width 0.4s ease;
+}
+
+.eawb-notes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+}
+
+.eawb-b .eawb-notes {
+	margin-top: 14px;
+}
+
+.eawb-notes li {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	font-size: 14px;
+}
+
+.eawb-notes .eawb-i {
+	color: var(--mark);
+}
+
+/* Days under a delivery method of the classic cart and checkout */
+small.eawb-rate {
+	display: block;
+	margin: 2px 0 8px;
+	color: inherit;
+	color: color-mix(in srgb, currentcolor 78%, transparent);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1.4;
+	opacity: 1;
+}
+
+.europarcel-free-row td {
+	text-align: left;
+}
+
+/* Lockers under the delivery methods */
+.eawb-near {
+	margin: 18px 0 8px;
+}
+
+.eawb-near__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 12px;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 44px;
+}
+
+.eawb-near .eawb-near__head h3 {
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.4;
+	text-transform: none;
+}
+
+.eawb-near button.eawb-near__me,
+.eawb-near button.eawb-near__all,
+.eawb-near button.eawb-near__link {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	margin: 0;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	box-shadow: none;
+	color: var(--mark);
+	cursor: pointer;
+	font: inherit;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.3;
+	text-align: left;
+	text-decoration: none;
+	text-transform: none;
+}
+
+.eawb-near button.eawb-near__me:hover,
+.eawb-near button.eawb-near__link:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.eawb-near button.eawb-near__all {
+	width: 100%;
+	min-height: 50px;
+	padding: 0 16px;
+	border-top: 1px solid var(--line);
+	border-radius: 0;
+	color: inherit;
+}
+
+.eawb-near button.eawb-near__all:hover {
+	background: var(--tint);
+}
+
+.eawb-near button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.eawb-near button:focus-visible,
+.eawb-near a:focus-visible,
+.eawb-near input[type="tel"]:focus-visible {
+	outline: 3px solid var(--mark);
+	outline-offset: 2px;
+}
+
+.eawb-near button.eawb-near__all:focus-visible {
+	outline-offset: -3px;
+}
+
+/* Three lockers always take the same place, so nothing below them moves while they load */
+.eawb-near__list {
+	min-height: 201px;
+}
+
+.eawb-near.is-empty .eawb-near__list {
+	min-height: 0;
+}
+
+.eawb-near.is-busy .eawb-near__list {
+	opacity: 0.6;
+}
+
+.eawb-near .eawb-l,
+.eawb-pk .eawb-l,
+.eawb-l {
+	position: relative;
+	display: grid;
+	grid-template-columns: 20px 56px minmax(0, 1fr) auto;
+	gap: 12px;
+	align-items: center;
+	min-height: 67px;
+	margin: 0;
+	padding: 12px 16px;
+	color: inherit;
+	cursor: pointer;
+	font-weight: 400;
+}
+
+.eawb-l + .eawb-l {
+	border-top: 1px solid var(--line);
+}
+
+.eawb-l:hover {
+	background: var(--tint);
+}
+
+.eawb-l:has(input:checked),
+.eawb-l.is-on {
+	background: var(--tint);
+}
+
+.eawb-l img {
+	width: 56px;
+	height: 28px;
+	margin: 0;
+	padding: 2px;
+	border-radius: 5px;
+	background: #fff;
+	object-fit: contain;
+}
+
+.eawb-l__t b,
+.eawb-l__t small {
+	display: block;
+	overflow-wrap: anywhere;
+	line-height: 1.4;
+}
+
+.eawb-l__d {
+	font-size: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.eawb-l__last {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 1px 7px;
+	border-radius: 99px;
+	background: var(--tint);
+	color: var(--mark);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+/* The circle of a choice, drawn the same in every theme */
+.eawb-l input[type="radio"],
+.eawb-dot {
+	display: block;
+	width: 20px;
+	height: 20px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 1.5px solid var(--soft);
+	color: inherit;
+	border-radius: 50%;
+	appearance: none;
+	background: none;
+	box-shadow: none;
+	cursor: pointer;
+	transition: border-width 0.12s ease;
+}
+
+.eawb-l input[type="radio"]::before,
+.eawb-l input[type="radio"]::after {
+	content: none;
+}
+
+.eawb-l input[type="radio"]:checked,
+.is-on > .eawb-dot {
+	border: 6px solid var(--mark);
+	background: none;
+}
+
+.eawb-l input[type="radio"]:focus {
+	box-shadow: none;
+	outline: none;
+}
+
+.eawb-l:has(input:focus-visible) {
+	outline: 3px solid var(--mark);
+	outline-offset: -3px;
+}
+
+.eawb-l.is-blank {
+	cursor: default;
+}
+
+.eawb-l.is-blank i {
+	display: block;
+	height: 12px;
+	border-radius: 6px;
+	background: var(--line);
+	opacity: 0.6;
+}
+
+.eawb-near__note {
+	padding: 14px 16px;
+}
+
+.eawb-near__note + .eawb-near__all {
+	border-top: 1px solid var(--line);
+}
+
+/* A question or what stops the order */
+.eawb-near .eawb-near__ask {
+	margin-top: 10px;
+	padding: 12px 16px;
+	border: 1px solid var(--line);
+	border-left: 4px solid #b26a00;
+	border-radius: var(--r);
+}
+
+.eawb-near .eawb-near__ask.is-error {
+	border-left-color: #c62828;
+}
+
+.eawb-near__ask p {
+	font-weight: 600;
+}
+
+.eawb-near .eawb-near__phone,
+.eawb-near .eawb-near__code {
+	margin-top: 14px;
+}
+
+.eawb-near .eawb-near__code {
+	display: flex;
+	gap: 9px;
+	align-items: flex-start;
+	font-size: 14px;
+}
+
+.eawb-near__code .eawb-i {
+	margin-top: 1px;
+	color: var(--mark);
+}
+
+.eawb-near__phone label {
+	display: block;
+	margin: 0 0 6px;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.eawb-near .eawb-near__phone input[type="tel"] {
+	display: block;
+	width: 100%;
+	height: 50px;
+	margin: 0 0 6px;
+	padding: 0 14px;
+	border: 1px solid var(--soft);
+	border-radius: var(--r);
+	background: #fff;
+	color: #1e1e1e;
+	font: inherit;
+	font-size: 16px;
+}
+
+/* Delivery methods in the preview of the settings page */
+.eawb-methods .eawb-method {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr) auto;
+	gap: 12px;
+	align-items: center;
+	padding: 13px 16px;
+	border: 1px solid var(--line);
+}
+
+.eawb-methods .eawb-method + .eawb-method {
+	border-top: 0;
+}
+
+.eawb-method.is-on {
+	box-shadow: inset 0 0 0 1.5px currentcolor;
+}
+
+.eawb-b--checkout > .eawb-free {
+	margin-top: 14px;
+}
+
+.eawb-hide {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+	.eawb-way {
+		gap: 12px;
+		padding: 14px;
+	}
+
+	.eawb-l {
+		gap: 10px;
+		padding: 11px 12px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.eawb-free__bar i,
+	.eawb-l input[type="radio"] {
+		transition: none;
+	}
+}
