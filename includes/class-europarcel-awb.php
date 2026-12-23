@@ -33,6 +33,8 @@ class EuroParcelComWC_Awb {
     const AWB_META = '_europarcelcomwc_awb';
     /** Order meta: the owner took the order out of the "to ship" list */
     const SKIP_META = '_europarcelcomwc_skip';
+    /** How many keys of requests belong to AWBs cancelled before the shop heard of them */
+    const SPENT_META = '_europarcelcomwc_spent';
 
     /** Transient: the API cannot tell yet which AWBs were made on eawb.ro for the shop */
     const NO_DISCOVER = 'europarcelcomwc_no_by_store';
@@ -191,6 +193,12 @@ class EuroParcelComWC_Awb {
         }
 
         $made = isset($response['data']) ? (array) $response['data'] : array();
+        if (isset($made['order_status']) && $made['order_status'] === 'refunded') {
+            // The key belongs to an AWB cancelled on eawb.ro before the shop heard of it: nothing was paid now, so ask with another key
+            $order->update_meta_data(self::SPENT_META, (int) $order->get_meta(self::SPENT_META) + 1);
+            self::end_attempt($order);
+            return self::create_locked($order, $args);
+        }
         $shipment = self::add($order, array(
             'eawb_order_id' => absint(isset($made['order_id']) ? $made['order_id'] : 0),
             'awb' => self::awb_number(isset($made['awb_number']) ? $made['awb_number'] : ''),
@@ -286,10 +294,11 @@ class EuroParcelComWC_Awb {
      */
     private static function next_key($order) {
         $last = 0;
+        $spent = (int) $order->get_meta(self::SPENT_META);
         foreach (EuroParcelComWC_Shipments::for_order($order->get_id()) as $shipment) {
             $last = max($last, $shipment['id']);
         }
-        return 'woo-' . substr(md5(home_url() . EuroParcelComWC_Shipments::salt()), 0, 10) . '-' . $order->get_id() . '-' . $last;
+        return 'woo-' . substr(md5(home_url() . EuroParcelComWC_Shipments::salt()), 0, 10) . '-' . $order->get_id() . '-' . $last . ($spent ? '-' . $spent : '');
     }
 
     /**
