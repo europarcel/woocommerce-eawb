@@ -37,7 +37,7 @@ class EuroParcelComWC_Views {
         $draft = EuroParcelComWC_Draft::for_order($order, EuroParcelComWC_Draft::next_parcel($order, $changes));
         $attempt = EuroParcelComWC_Awb::attempt($order);
         $view = array(
-            'order' => self::order_head($order),
+            'order' => self::order_head($order) + array('came_back' => $with_quotes ? self::came_back($order) : ''),
             'draft' => $draft,
             'shipments' => array_map(function ($shipment) use ($order) {
                 return self::shipment($shipment, $order);
@@ -90,12 +90,59 @@ class EuroParcelComWC_Views {
             'currency' => $order->get_currency(),
             'payment' => $order->get_payment_method_title(),
             'is_cod' => EuroParcelComWC_Draft::is_cod($order),
+            'total_ron' => EuroParcelComWC_Draft::total_ron($order),
+            // What the customer paid for the delivery, next to what it costs
+            'shipping_ron' => EuroParcelComWC_Draft::shipping_ron($order),
             'unpaid' => $order->has_status(array('pending', 'on-hold')) && !$order->get_date_paid() && !EuroParcelComWC_Draft::is_cod($order),
             'items' => $items,
             'needs_shipping' => EuroParcelComWC_Draft::needs_shipping($order),
             // As the customer wrote it, next to the fields that have to be fixed
             'written' => implode(', ', array_filter(array_map('trim', array($address['address_1'], $address['address_2'], $address['city'], $address['state'], $address['postcode'])), 'strlen')),
         );
+    }
+
+    /**
+     * When a parcel of the same customer came back to the shop, found by phone or e-mail among the last returned ones
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   string    Month and year, empty when none did
+     */
+    private static function came_back($order) {
+        $phone = substr((string) preg_replace('/\D/', '', $order->get_billing_phone()), -9);
+        $email = strtolower($order->get_billing_email());
+        if (strlen($phone) < 9 && $email === '') {
+            return '';
+        }
+        $returned = array_filter(EuroParcelComWC_Shipments::where(array('step = %s' => EuroParcelComWC_Status::RETURNED), 200), function ($shipment) use ($order) {
+            return $shipment['order_id'] !== $order->get_id();
+        });
+        if (!$returned) {
+            return '';
+        }
+        $orders = array();
+        foreach (wc_get_orders(array('limit' => 200, 'type' => 'shop_order', 'post__in' => array_values(array_unique(wp_list_pluck($returned, 'order_id'))), 'status' => array_keys(wc_get_order_statuses()))) as $other) {
+            $orders[$other->get_id()] = $other;
+        }
+        foreach ($returned as $shipment) {
+            $other = isset($orders[$shipment['order_id']]) ? $orders[$shipment['order_id']] : null;
+            if ($other && ((strlen($phone) === 9 && substr((string) preg_replace('/\D/', '', $other->get_billing_phone()), -9) === $phone) || ($email !== '' && strtolower($other->get_billing_email()) === $email))) {
+                return wp_date('F Y', (int) strtotime(($shipment['status_at'] ? $shipment['status_at'] : $shipment['created_at']) . ' UTC'));
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Name of the person who made an AWB
+     *
+     * @since    2.0.0
+     * @param    int    $user_id    User id, 0 when it was made by itself
+     * @return   string
+     */
+    private static function person($user_id) {
+        $user = $user_id ? get_userdata($user_id) : false;
+        return $user ? $user->display_name : '';
     }
 
     /**
@@ -113,6 +160,9 @@ class EuroParcelComWC_Views {
             $history[] = array('at' => self::moment($event['at']), 'text' => $event['text'], 'place' => $event['place'], 'step' => $event['step']);
         }
         $can_print = EuroParcelComWC_Awb::is_printable($shipment);
+        // The prices are for those who can spend the money of the wallet
+        $can_ship = EuroParcelComWC_Access::can_ship();
+        $address = $order ? array_filter($order->get_address('shipping'), 'strlen') + $order->get_address('billing') : array();
         return array(
             'id' => $shipment['id'],
             'awb' => $shipment['awb'],
@@ -124,13 +174,19 @@ class EuroParcelComWC_Views {
             'service_id' => $shipment['service_id'],
             'handover' => $shipment['service_id'] >= 3 ? 'locker' : 'door',
             'to_locker' => $shipment['to_locker'],
-            'price' => $shipment['price'],
+            'locker' => $shipment['locker'],
+            'price' => $can_ship ? $shipment['price'] : null,
+            'buyer_paid' => $can_ship ? $shipment['buyer_paid'] : null,
+            'made_by' => $shipment['source'] === 'shop' ? self::person($shipment['created_by']) : '',
             'cod_amount' => $shipment['cod_amount'],
+            'cod_state' => $shipment['cod_state'],
             'step' => $shipment['step'],
-            'label' => EuroParcelComWC_Status::label($shipment['step']),
+            'label' => EuroParcelComWC_Status::label($shipment['step'], $shipment['status_id']),
             'status_text' => $shipment['status_text'],
             'status_at' => $shipment['status_at'] ? self::moment($shipment['status_at']) : '',
             'track_url' => $shipment['track_url'] !== '' ? $shipment['track_url'] : ($shipment['awb'] !== '' ? EuroParcelComWC_Tracking::url($shipment['awb']) : ''),
+            // The page of the shop when the customer has one, else the one of eAWB
+            'customer_url' => $order && $shipment['awb'] !== '' && EuroParcelComWC_Tracking_Page::is_ready() ? EuroParcelComWC_Tracking_Page::url($order, $shipment['awb']) : '',
             'pickup_date' => self::day($shipment['pickup_date']),
             'delivery_date' => self::day($shipment['delivery_date']),
             'created_at' => self::moment($shipment['created_at']),
@@ -149,6 +205,10 @@ class EuroParcelComWC_Views {
                 'number' => $order->get_order_number(),
                 'url' => $order->get_edit_order_url(),
                 'email' => $order->get_billing_email(),
+                'phone' => isset($address['phone']) ? $address['phone'] : '',
+                'first_name' => isset($address['first_name']) ? $address['first_name'] : '',
+                'town' => isset($address['city']) ? $address['city'] : '',
+                'date' => $order->get_date_created() ? $order->get_date_created()->date_i18n('j M') : '',
                 'customer' => trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name()) !== '' ? trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name()) : trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name()),
             ) : null,
         );
@@ -272,6 +332,24 @@ class EuroParcelComWC_Views {
      */
     public static function moment($utc) {
         return $utc ? wp_date('j M, H:i', (int) strtotime($utc . ' UTC')) : '';
+    }
+
+    /**
+     * How long ago something happened, in whole hours or days
+     *
+     * @since    2.0.0
+     * @param    string    $utc    Y-m-d H:i:s
+     * @return   string
+     */
+    public static function ago($utc) {
+        $hours = max(1, (int) floor((time() - (int) strtotime($utc . ' UTC')) / HOUR_IN_SECONDS));
+        if ($hours < 48) {
+            /* translators: %d: number of hours */
+            return sprintf(_n('%d hour', '%d hours', $hours, 'europarcel-com'), $hours);
+        }
+        $days = (int) floor($hours / 24);
+        /* translators: %d: number of days */
+        return sprintf(_n('%d day', '%d days', $days, 'europarcel-com'), $days);
     }
 
     /**

@@ -64,13 +64,20 @@ class EuroParcelComWC_Status {
     }
 
     /**
-     * Name of a step for the shop owner
+     * Name of a step for the shop owner; a problem says what the courier met, when eAWB tells it
      *
      * @since    2.0.0
-     * @param    string    $step    Step
+     * @param    string    $step         Step
+     * @param    int       $status_id    eAWB status id
      * @return   string
      */
-    public static function label($step) {
+    public static function label($step, $status_id = 0) {
+        if ($step === self::PROBLEM) {
+            $problems = self::problems();
+            if (isset($problems[$status_id])) {
+                return $problems[$status_id];
+            }
+        }
         $labels = self::labels();
         return isset($labels[$step]) ? $labels[$step] : $labels[self::TRANSIT];
     }
@@ -97,6 +104,27 @@ class EuroParcelComWC_Status {
             self::STOPPED => __('Cancelled at the courier', 'europarcel-com'),
             self::CANCEL_ASKED => __('Cancellation requested', 'europarcel-com'),
             self::CANCELLED => __('Cancelled', 'europarcel-com'),
+        );
+    }
+
+    /**
+     * What the courier met, for the shop owner
+     *
+     * @since    2.0.0
+     * @return   array    Name by eAWB status id
+     */
+    private static function problems() {
+        return array(
+            31 => __('Wrong address', 'europarcel-com'),
+            33 => __('Damaged parcel', 'europarcel-com'),
+            35 => __('Not delivered', 'europarcel-com'),
+            36 => __('Nobody at home', 'europarcel-com'),
+            37 => __('Closed on arrival', 'europarcel-com'),
+            40 => __('Refused by the customer', 'europarcel-com'),
+            46 => __('Not picked up in time', 'europarcel-com'),
+            47 => __('Problem with the locker', 'europarcel-com'),
+            48 => __('Comes back to you', 'europarcel-com'),
+            49 => __('Customs papers needed', 'europarcel-com'),
         );
     }
 

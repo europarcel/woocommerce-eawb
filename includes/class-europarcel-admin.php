@@ -46,12 +46,13 @@ class EuroParcelComWC_Admin {
         add_action('admin_enqueue_scripts', array($this, 'enqueue'));
         add_action('admin_notices', array($this, 'render_notice'));
         add_action('admin_post_europarcelcomwc_notice', array($this, 'answer_notice'));
+        add_action('admin_menu', array($this, 'add_menu'), 60);
 
         // Everything below exists only after the owner chose to make AWBs here
         if (!EuroParcelComWC_Settings::is_full()) {
             return;
         }
-        add_action('admin_menu', array($this, 'add_menu'), 60);
+        add_action('admin_post_' . EuroParcelComWC_Sheets::ACTION, array('EuroParcelComWC_Sheets', 'send'));
         add_action('add_meta_boxes', array($this, 'add_order_box'), 10, 2);
         add_action('admin_post_europarcelcomwc_labels', array($this, 'print_labels'));
         // Orders list, with the new order storage and with the old one
@@ -76,13 +77,13 @@ class EuroParcelComWC_Admin {
     }
 
     /**
-     * URL of the eAWB settings, a section of WooCommerce > Settings > Shipping
+     * URL of the eAWB settings; the same screen is also a section of WooCommerce > Settings > Shipping
      *
      * @since    2.0.0
      * @return   string
      */
     public static function settings_url() {
-        return admin_url('admin.php?page=wc-settings&tab=shipping&section=' . self::SECTION);
+        return self::page_url(array('tab' => 'settings'));
     }
 
     /**
@@ -117,13 +118,21 @@ class EuroParcelComWC_Admin {
         if (!$this->is_section()) {
             return;
         }
-        // The message on the Plugins page invites here, so its work is done
+        self::notice_worked();
+        // The screen saves by itself, the button of WooCommerce would do nothing
+        $GLOBALS['hide_save_button'] = true; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- variable of WooCommerce.
+        echo '<div id="europarcel-settings" class="eawb wc-settings-prevent-change-event"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
+    }
+
+    /**
+     * The message on the Plugins page invites to the page and to the settings: once there, its work is done
+     *
+     * @since    2.0.0
+     */
+    private static function notice_worked() {
         if (EuroParcelComWC_Settings::get('mode') === '' && !get_option(self::NOTICE_OPTION)) {
             update_option(self::NOTICE_OPTION, EUROPARCELCOM_WC_VERSION, false);
         }
-        // The screen saves by itself, the button of WooCommerce would do nothing
-        $GLOBALS['hide_save_button'] = true; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- variable of WooCommerce.
-        echo '<div id="europarcel-settings" class="europarcel-app wc-settings-prevent-change-event"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
     }
 
     /**
@@ -194,12 +203,12 @@ class EuroParcelComWC_Admin {
     }
 
     /**
-     * eAWB page in the WooCommerce menu
+     * eAWB page in the WooCommerce menu; before AWBs are made here it is only for those who can turn them on
      *
      * @since    2.0.0
      */
     public function add_menu() {
-        add_submenu_page('woocommerce', __('eAWB shipping', 'europarcel-com'), __('eAWB shipping', 'europarcel-com'), 'edit_shop_orders', self::PAGE, array($this, 'render_page'));
+        add_submenu_page('woocommerce', __('eAWB shipping', 'europarcel-com'), __('eAWB shipping', 'europarcel-com'), EuroParcelComWC_Settings::is_full() ? 'edit_shop_orders' : 'manage_woocommerce', self::PAGE, array($this, 'render_page'));
     }
 
     /**
@@ -208,7 +217,9 @@ class EuroParcelComWC_Admin {
      * @since    2.0.0
      */
     public function render_page() {
-        echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__('eAWB shipping', 'europarcel-com') . '</h1><hr class="wp-header-end"><div id="europarcel-page" class="europarcel-app"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div></div>';
+        self::notice_worked();
+        // The messages of other plugins are moved by WordPress after the line, above the page
+        echo '<div class="wrap eawb-wrap"><h1 class="screen-reader-text">' . esc_html__('eAWB shipping', 'europarcel-com') . '</h1><hr class="wp-header-end"><div id="europarcel-page" class="eawb"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div></div>';
     }
 
     /**
@@ -227,7 +238,7 @@ class EuroParcelComWC_Admin {
             return;
         }
         add_meta_box('europarcel-shipping', __('eAWB shipping', 'europarcel-com'), function () use ($order) {
-            echo '<div id="europarcel-order" class="europarcel-app" data-order="' . esc_attr((string) $order->get_id()) . '"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
+            echo '<div id="europarcel-order" class="eawb" data-order="' . esc_attr((string) $order->get_id()) . '"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
         }, $screen, 'side', 'high');
     }
 
@@ -245,14 +256,14 @@ class EuroParcelComWC_Admin {
         $script = '';
         if ($this->is_section() && EuroParcelComWC_Access::can_manage()) {
             $script = 'settings';
-        } elseif ($full && substr($id, -strlen('_page_' . self::PAGE)) === '_page_' . self::PAGE) {
+        } elseif (substr($id, -strlen('_page_' . self::PAGE)) === '_page_' . self::PAGE) {
             $script = 'page';
         } elseif ($full && (($id === self::orders_screen() && $action === 'edit') || $id === 'shop_order')) {
             $script = 'order';
         }
         $root = EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php';
         if ($script !== '' || ($full && in_array($id, array(self::orders_screen(), 'edit-shop_order'), true))) {
-            wp_enqueue_style('europarcel-app', plugins_url('assets/css/europarcel-app.css', $root), array('wp-components'), EUROPARCELCOM_WC_VERSION);
+            wp_enqueue_style('europarcel-app', plugins_url('assets/css/europarcel-app.css', $root), $script === '' ? array() : array('wp-components'), EUROPARCELCOM_WC_VERSION);
         }
         if ($full && $id === self::orders_screen() && $script === '') {
             add_filter('woocommerce_order_query', array($this, 'remember_listed'));
@@ -261,12 +272,19 @@ class EuroParcelComWC_Admin {
             return;
         }
         $needs = array('wp-a11y', 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-dom-ready', 'wp-i18n', 'wp-url');
-        wp_register_script('europarcel-app', plugins_url('assets/js/europarcel-app.js', $root), $needs, EUROPARCELCOM_WC_VERSION, true);
-        wp_register_script('europarcel-app-order', plugins_url('assets/js/europarcel-app-order.js', $root), array_merge($needs, array('europarcel-app')), EUROPARCELCOM_WC_VERSION, true);
-        wp_register_script('europarcel-app-page', plugins_url('assets/js/europarcel-app-page.js', $root), array_merge($needs, array('europarcel-app', 'europarcel-app-order')), EUROPARCELCOM_WC_VERSION, true);
-        wp_register_script('europarcel-app-settings', plugins_url('assets/js/europarcel-app-settings.js', $root), array_merge($needs, array('europarcel-app')), EUROPARCELCOM_WC_VERSION, true);
-        foreach (array('europarcel-app', 'europarcel-app-order', 'europarcel-app-page', 'europarcel-app-settings') as $handle) {
-            wp_set_script_translations($handle, 'europarcel-com', EUROPARCELCOM_WC_ROOT_PATH . '/languages');
+        $scripts = array(
+            'europarcel-app-art' => array(),
+            'europarcel-app' => array('europarcel-app-art'),
+            'europarcel-app-order' => array('europarcel-app'),
+            'europarcel-app-shipments' => array('europarcel-app-order'),
+            'europarcel-app-settings' => array('europarcel-app'),
+            'europarcel-app-page' => array('europarcel-app-shipments', 'europarcel-app-settings'),
+        );
+        foreach ($scripts as $handle => $after) {
+            wp_register_script($handle, plugins_url('assets/js/' . $handle . '.js', $root), $after ? array_merge($needs, $after) : array(), EUROPARCELCOM_WC_VERSION, true);
+            if ($after) {
+                wp_set_script_translations($handle, 'europarcel-com', EUROPARCELCOM_WC_ROOT_PATH . '/languages');
+            }
         }
         wp_add_inline_script('europarcel-app', 'window.europarcelApp = ' . wp_json_encode($this->app_data()) . ';', 'before');
         wp_enqueue_script('europarcel-app-' . $script);
@@ -293,6 +311,8 @@ class EuroParcelComWC_Admin {
         }
         $settings = EuroParcelComWC_Settings::all();
         return array(
+            'isFull' => EuroParcelComWC_Settings::is_full(),
+            'isConnected' => EuroParcelComWC_Settings::api_key() !== '',
             'canShip' => EuroParcelComWC_Access::can_ship(),
             'canManage' => EuroParcelComWC_Access::can_manage(),
             'sameSite' => EuroParcelComWC_Settings::is_same_site(),
@@ -301,13 +321,19 @@ class EuroParcelComWC_Admin {
             'countries' => $countries,
             'currencies' => array_values(array_diff(array_unique(array(get_woocommerce_currency(), 'EUR', 'USD', 'GBP', 'HUF', 'BGN')), array('RON'))),
             'shopCurrency' => get_woocommerce_currency(),
+            'shopName' => html_entity_decode(get_bloginfo('name'), ENT_QUOTES, 'UTF-8'),
+            'preferred' => (int) $settings['preferred_carrier'],
             'dropoff' => (object) $settings['dropoff_lockers'],
             'box' => array('weight' => $settings['default_weight'], 'length' => $settings['default_length'], 'width' => $settings['default_width'], 'height' => $settings['default_height']),
             'settingsUrl' => self::settings_url(),
             'pageUrl' => self::page_url(),
+            'logoUrl' => plugins_url('assets/images/eawb-brand.svg', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'),
+            'labelsUrl' => EuroParcelComWC_Views::label_url(array()),
+            'sheetUrl' => EuroParcelComWC_Sheets::url(),
             'walletUrl' => 'https://www.eawb.ro/dashboard/wallet',
             'keyUrl' => 'https://www.eawb.ro/dashboard/integrations',
             'accountUrl' => 'https://www.eawb.ro/dashboard',
+            'codUrl' => 'https://www.eawb.ro/dashboard/payouts',
         );
     }
 
@@ -349,7 +375,7 @@ class EuroParcelComWC_Admin {
         $active = array_values(array_filter($shipments, array('EuroParcelComWC_Shipments', 'is_active')));
         if ($active) {
             $shipment = $active[0];
-            echo '<span class="europarcel-state europarcel-state--' . esc_attr($shipment['step']) . '">' . esc_html(EuroParcelComWC_Status::label($shipment['step'])) . '</span>';
+            echo '<span class="europarcel-state europarcel-state--' . esc_attr($shipment['step']) . '">' . esc_html(EuroParcelComWC_Status::label($shipment['step'], $shipment['status_id'])) . '</span>';
             if ($shipment['awb'] !== '') {
                 $url = $shipment['track_url'] !== '' ? $shipment['track_url'] : EuroParcelComWC_Tracking::url($shipment['awb']);
                 echo '<br><a href="' . esc_url($url) . '" target="_blank" rel="noopener noreferrer" class="europarcel-awb">' . esc_html($shipment['awb']) . '</a>';
@@ -361,7 +387,10 @@ class EuroParcelComWC_Admin {
         } elseif (EuroParcelComWC_Awb::attempt($order)) {
             echo '<span class="europarcel-state europarcel-state--pending">' . esc_html__('Checking', 'europarcel-com') . '</span>';
         } elseif ($order->has_status((array) EuroParcelComWC_Settings::get('ready_statuses')) && EuroParcelComWC_Draft::needs_shipping($order)) {
-            echo '<span class="description">' . esc_html__('No AWB', 'europarcel-com') . '</span>';
+            // Opens the page with this order, where its price is shown before anything is paid
+            echo EuroParcelComWC_Access::can_ship()
+                ? '<a class="button" href="' . esc_url(self::page_url(array('tab' => 'ready', 'orders' => $order->get_id()))) . '">' . esc_html__('Make the AWB', 'europarcel-com') . '</a>'
+                : '<span class="description">' . esc_html__('No AWB', 'europarcel-com') . '</span>';
         } else {
             echo '<span class="description" aria-hidden="true">&ndash;</span>';
         }
@@ -432,7 +461,7 @@ class EuroParcelComWC_Admin {
      */
     public function handle_bulk_action($redirect, $action, $ids) {
         if ($action === 'europarcel_create' && EuroParcelComWC_Access::can_ship()) {
-            return self::page_url(array('orders' => implode(',', array_map('absint', $ids))));
+            return self::page_url(array('tab' => 'ready', 'orders' => implode(',', array_map('absint', $ids))));
         }
         if ($action === 'europarcel_print' && EuroParcelComWC_Access::can_view()) {
             $printable = array();

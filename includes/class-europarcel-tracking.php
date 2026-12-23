@@ -36,6 +36,9 @@ class EuroParcelComWC_Tracking {
     /** Option: the last shipment read one by one, so the next run goes on after it */
     const SINGLE_OPTION = 'europarcelcomwc_last_single';
 
+    /** eAWB status: the customer takes the parcel from the courier */
+    const WAITS_FOR_CUSTOMER = 44;
+
     /**
      * Tracking page of an AWB
      *
@@ -239,12 +242,12 @@ class EuroParcelComWC_Tracking {
         if ($shipment['step'] === EuroParcelComWC_Status::CANCEL_ASKED && in_array($step, array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED, EuroParcelComWC_Status::STOPPED), true)) {
             $step = EuroParcelComWC_Status::CANCEL_ASKED;
         }
-        $history = self::history(isset($found['history']) ? (array) $found['history'] : array());
+        $history = self::history(isset($found['history']) ? (array) $found['history'] : array(), $shipment['to_locker']);
         $data = array(
             'step' => $step,
             'status_id' => $status_id,
             // The words of the first two statuses are about the AWB, not about the parcel
-            'status_text' => $status_id > 1 && isset($found['current_status_description']) ? sanitize_text_field((string) $found['current_status_description']) : '',
+            'status_text' => $status_id > 1 && isset($found['current_status_description']) ? self::words($status_id, $found['current_status_description'], $shipment['to_locker']) : '',
             'history' => $history,
             'synced_at' => current_time('mysql', true),
         );
@@ -266,13 +269,29 @@ class EuroParcelComWC_Tracking {
     }
 
     /**
+     * What eAWB says about a status
+     *
+     * Its words for a parcel that waits for the customer name the office of the courier, also when it is a locker.
+     *
+     * @since    2.0.0
+     * @param    int       $status_id    eAWB status id
+     * @param    string    $words        Words of eAWB
+     * @param    bool      $to_locker    Whether the parcel goes to a locker
+     * @return   string
+     */
+    private static function words($status_id, $words, $to_locker) {
+        return (int) $status_id === self::WAITS_FOR_CUSTOMER && $to_locker ? __('The parcel waits in the locker', 'europarcel-com') : sanitize_text_field((string) $words);
+    }
+
+    /**
      * History as it is kept and shown, newest first
      *
      * @since    2.0.0
-     * @param    array    $events    Events from the API
+     * @param    array    $events       Events from the API
+     * @param    bool     $to_locker    Whether the parcel goes to a locker
      * @return   array    List of at (UTC), step, text, place
      */
-    private static function history($events) {
+    private static function history($events, $to_locker) {
         $history = array();
         foreach ($events as $event) {
             $at = strtotime(isset($event['timestamp']) ? (string) $event['timestamp'] : '');
@@ -282,7 +301,7 @@ class EuroParcelComWC_Tracking {
             $history[] = array(
                 'at' => gmdate('Y-m-d H:i:s', $at),
                 'step' => EuroParcelComWC_Status::from_eawb(isset($event['status_id']) ? $event['status_id'] : 0),
-                'text' => sanitize_text_field(!empty($event['status_description']) ? $event['status_description'] : (isset($event['status']) ? $event['status'] : '')),
+                'text' => self::words($event['status_id'], !empty($event['status_description']) ? $event['status_description'] : (isset($event['status']) ? $event['status'] : ''), $to_locker),
                 'place' => sanitize_text_field(isset($event['location']) ? (string) $event['location'] : ''),
             );
         }
@@ -312,7 +331,7 @@ class EuroParcelComWC_Tracking {
         }
         if ($shipment['step'] !== $before['step']) {
             /* translators: 1: AWB number, 2: status */
-            $order->add_order_note(sprintf(__('eAWB: AWB %1$s: %2$s.', 'europarcel-com'), $shipment['awb'], EuroParcelComWC_Status::label($shipment['step'])));
+            $order->add_order_note(sprintf(__('eAWB: AWB %1$s: %2$s.', 'europarcel-com'), $shipment['awb'], EuroParcelComWC_Status::label($shipment['step'], $shipment['status_id'])));
         }
         if ($shipment['step'] === EuroParcelComWC_Status::STOPPED) {
             EuroParcelComWC_Awb::write_awb_meta($order);

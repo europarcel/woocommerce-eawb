@@ -388,6 +388,11 @@ class EuroParcelComWC_Awb {
             $row['notified'] = EuroParcelComWC_Customer_Tracking::EAWB_WRITES;
             $row['locker'] = $order ? self::locker_text(EuroParcelComWC_Draft::for_order($order)['delivery']) : '';
         }
+        if ($order) {
+            // The delivery is paid once by the customer, however many parcels the order has
+            $others = array_filter(EuroParcelComWC_Shipments::for_order($order_id), array('EuroParcelComWC_Shipments', 'is_active'));
+            $row['buyer_paid'] = $others ? 0 : EuroParcelComWC_Draft::shipping_ron($order);
+        }
         $row['step'] = $data['awb'] === '' ? EuroParcelComWC_Status::PENDING : EuroParcelComWC_Status::CREATED;
         $row['status_id'] = $data['awb'] === '' ? 0 : 1;
         $row['status_at'] = current_time('mysql', true);

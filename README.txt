@@ -28,8 +28,10 @@ You can keep working as before: orders reach your eAWB account and you make the 
 
 **For you, in WooCommerce**
 
-* Make an AWB with one button in the order: the courier, the price and the delivery day are proposed, you can change anything
+* Its own page, WooCommerce > eAWB: what leaves today, what has to be solved, all the shipments, the cash on delivery on its way to your account
+* Make an AWB with one button in the order: the courier, the price and the usual days are proposed, you can change anything
 * Many orders at once: correct what is missing, see the total, make the AWBs, print all the labels in one PDF
+* The list for the courier to sign, the list of products to pack and an export of the shipments for Excel
 * Cancel an AWB, add another parcel, link an AWB made in eawb.ro
 * The status of the parcel is always on the order, and it can change the status of the order when you want that
 * Payment at delivery, insurance, opening of the parcel, several parcels, drop-off at a locker
@@ -122,16 +124,17 @@ The map shows data of the [OpenStreetMap contributors](https://www.openstreetmap
 
 == Screenshots ==
 
-1. The AWB of an order, made with one button
-2. Many orders at once, with the total and what must be corrected
-3. The eAWB settings
-4. The locker choice at checkout
-5. The tracking in the customer's account
+1. What leaves today and what has to be solved
+2. Many orders at once, with the price of each and the total
+3. The AWB in the order page, made with one button
+4. The cash on delivery on its way to your account
+5. The delivery choice at checkout, with the nearest lockers
+6. The page "Where is my parcel?"
 
 == Changelog ==
 
 = 2.0.0 =
-* New: make, cancel, print and follow AWBs in WooCommerce, for one order or for many at once. Shops that make them in eawb.ro keep working the same
+* New: make, cancel, print and follow AWBs in WooCommerce, for one order or for many at once, and a page with what leaves today, the shipments and the cash on delivery. Shops that make them in eawb.ro keep working the same
 * New: tracking for customers in the shop's e-mails, in their account and on the order page
 * New: the eAWB price at checkout, as an alternative to fixed prices
 * New: orders from abroad, with customs details, and orders in other currencies

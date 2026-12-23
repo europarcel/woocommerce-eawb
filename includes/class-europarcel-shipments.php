@@ -27,7 +27,7 @@ if (!defined('ABSPATH')) {
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- own table: its name is a constant of the plugin, every value goes through prepare().
 class EuroParcelComWC_Shipments {
 
-    const DB_VERSION = '1';
+    const DB_VERSION = '2';
     const SALT_OPTION = 'europarcelcomwc_key_salt';
     const DB_OPTION = 'europarcelcomwc_db_version';
 
@@ -66,6 +66,9 @@ class EuroParcelComWC_Shipments {
             locker varchar(255) NOT NULL DEFAULT '',
             price decimal(12,2) DEFAULT NULL,
             cod_amount decimal(12,2) DEFAULT NULL,
+            cod_state varchar(24) NOT NULL DEFAULT '',
+            payout_id bigint(20) unsigned NOT NULL DEFAULT 0,
+            buyer_paid decimal(12,2) DEFAULT NULL,
             step varchar(20) NOT NULL DEFAULT 'created',
             status_id int(10) unsigned NOT NULL DEFAULT 1,
             status_text varchar(255) NOT NULL DEFAULT '',
@@ -88,7 +91,8 @@ class EuroParcelComWC_Shipments {
             KEY awb (awb),
             KEY eawb_order_id (eawb_order_id),
             KEY open_rows (is_final,synced_at),
-            KEY step (step)
+            KEY step (step),
+            KEY created_at (created_at)
         ) {$wpdb->get_charset_collate()};");
         // Tried again at the next request when the database refused it
         if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table) {
@@ -326,6 +330,40 @@ class EuroParcelComWC_Shipments {
     }
 
     /**
+     * Shipments that fit some conditions, for the screens that sum them up
+     *
+     * @since    2.0.0
+     * @param    array     $where    SQL condition with %s or %d => its value (or list of values)
+     * @param    int       $limit    Most rows
+     * @param    string    $order    id DESC or id ASC
+     * @return   array
+     */
+    public static function where($where, $limit = 500, $order = 'id DESC') {
+        global $wpdb;
+        $values = array(self::table());
+        foreach ($where as $value) {
+            $values = array_merge($values, array_values((array) $value));
+        }
+        $values[] = (int) $limit;
+        $conditions = implode(' AND ', array_keys($where));
+        $order = $order === 'id ASC' ? 'id ASC' : 'id DESC';
+        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE $conditions ORDER BY $order LIMIT %d", $values), ARRAY_A));
+    }
+
+    /**
+     * Condition for a list of values, for where()
+     *
+     * @since    2.0.0
+     * @param    string    $column    Column of the table
+     * @param    array     $values    Values
+     * @param    bool      $in        In the list, or out of it
+     * @return   string
+     */
+    public static function in($column, $values, $in = true) {
+        return $column . ($in ? ' IN (' : ' NOT IN (') . implode(',', array_fill(0, count($values), '%s')) . ')';
+    }
+
+    /**
      * How many shipments are at each step
      *
      * @since    2.0.0
@@ -382,7 +420,7 @@ class EuroParcelComWC_Shipments {
      * @return   array
      */
     private static function from_row($row) {
-        foreach (array('id', 'order_id', 'eawb_order_id', 'carrier_id', 'service_id', 'status_id', 'fulfillment_id', 'created_by') as $column) {
+        foreach (array('id', 'order_id', 'eawb_order_id', 'carrier_id', 'service_id', 'status_id', 'fulfillment_id', 'created_by', 'payout_id') as $column) {
             $row[$column] = (int) $row[$column];
         }
         $row['is_final'] = (bool) $row['is_final'];
@@ -390,6 +428,7 @@ class EuroParcelComWC_Shipments {
         $row['to_locker'] = in_array($row['service_id'], array(2, 4), true);
         $row['price'] = $row['price'] === null ? null : (float) $row['price'];
         $row['cod_amount'] = $row['cod_amount'] === null ? null : (float) $row['cod_amount'];
+        $row['buyer_paid'] = $row['buyer_paid'] === null ? null : (float) $row['buyer_paid'];
         $history = json_decode((string) $row['history'], true);
         $row['history'] = is_array($history) ? $history : array();
         return $row;

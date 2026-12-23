@@ -85,11 +85,12 @@ class EuroParcelComWC_Main {
 	 * @since    1.0.9
 	 */
 	private function load_dependencies() {
-		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'icons', 'estimate', 'buyer', 'lockers', 'live-price', 'rest', 'customer-tracking', 'tracking-page', 'privacy') as $class) {
+		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'money', 'desk', 'icons', 'estimate', 'buyer', 'lockers', 'live-price', 'rest', 'customer-tracking', 'tracking-page', 'privacy') as $class) {
 			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-' . $class . '.php';
 		}
 		require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-checkout.php';
 		if (is_admin()) {
+			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-sheets.php';
 			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-admin.php';
 			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-admin-order.php';
 		}

@@ -45,12 +45,14 @@ class EuroParcelComWC_Draft {
             'insurance_amount' => EuroParcelComWC_Settings::get('insurance') === 'order' ? EuroParcelComWC_Currency::to_ron(self::order_total($order), $order->get_currency()) : 0.0,
             'open_package' => (bool) EuroParcelComWC_Settings::get('open_package'),
             'sms_recipient' => (bool) EuroParcelComWC_Settings::get('sms_recipient'),
+            'return_documents' => false,
             'articles' => self::articles($order),
         );
         $draft = self::apply(self::apply($draft, self::saved_changes($order)), $changes);
         // Not sold by any courier outside Romania, nor for a locker, where nobody opens the parcel in front of the customer
         if ($draft['address']['country_code'] !== 'RO' || $draft['delivery']['type'] === 'locker') {
             $draft['open_package'] = false;
+            $draft['return_documents'] = false;
         }
         if ($draft['address']['country_code'] !== 'RO') {
             $draft['articles'] = $draft['articles'] ? $draft['articles'] : self::articles($order);
@@ -227,7 +229,7 @@ class EuroParcelComWC_Draft {
                 $clean[$amount] = max(0, round((float) wc_format_decimal($input[$amount]), 2));
             }
         }
-        foreach (array('open_package', 'sms_recipient') as $flag) {
+        foreach (array('open_package', 'sms_recipient', 'return_documents') as $flag) {
             if (isset($input[$flag])) {
                 $clean[$flag] = rest_sanitize_boolean($input[$flag]);
             }
@@ -519,6 +521,28 @@ class EuroParcelComWC_Draft {
     }
 
     /**
+     * What is left of the order total, in RON
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   float|null    Null when the order is in a currency without a known rate
+     */
+    public static function total_ron($order) {
+        return EuroParcelComWC_Currency::to_ron(self::order_total($order), $order->get_currency());
+    }
+
+    /**
+     * What the customer paid for the delivery, in RON
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   float|null    Null when the order is in a currency without a known rate
+     */
+    public static function shipping_ron($order) {
+        return EuroParcelComWC_Currency::to_ron(max(0, (float) $order->get_shipping_total() + (float) $order->get_shipping_tax() - (float) $order->get_total_shipping_refunded()), $order->get_currency());
+    }
+
+    /**
      * Whether the buyer pays at delivery
      *
      * @since    2.0.0
@@ -729,6 +753,9 @@ class EuroParcelComWC_Draft {
         }
         if ($draft['sms_recipient']) {
             $extra['sms_recipient'] = true;
+        }
+        if ($draft['return_documents']) {
+            $extra['return_of_documents'] = true;
         }
         if ($draft['cod_amount'] > 0) {
             $extra['bank_repayment_amount'] = $draft['cod_amount'];
