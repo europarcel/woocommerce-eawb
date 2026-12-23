@@ -283,7 +283,7 @@
 						Fragment,
 						null,
 						h( Message, { type: 'warning' }, __( 'Each AWB is paid from the wallet at once, without a click. Orders with something to correct wait for you in the list.', 'europarcel-com' ) ),
-						h( NumberField, { label: __( 'Only if the AWB costs at most', 'europarcel-com' ), unit: 'lei', help: __( 'Left empty, there is no limit.', 'europarcel-com' ), value: now.auto_max_price, onChange: ( auto_max_price ) => set( { auto_max_price } ) } ),
+						h( NumberField, { label: __( 'Only if the AWB costs at most', 'europarcel-com' ), unit: 'lei', help: __( 'Left empty, there is no limit.', 'europarcel-com' ), value: now.auto_max_price, onChange: ( price, typed ) => ( price || ! typed.trim() ) && set( { auto_max_price: price || '' } ) } ),
 						h( ToggleControl, { label: __( 'Also for orders paid at delivery', 'europarcel-com' ), help: __( 'These are the ones customers refuse most often.', 'europarcel-com' ), checked: ! now.auto_skip_cod, onChange: ( on ) => set( { auto_skip_cod: ! on } ), __nextHasNoMarginBottom: true } )
 					)
 			),

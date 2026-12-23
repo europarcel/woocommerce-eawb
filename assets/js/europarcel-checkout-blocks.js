@@ -60,10 +60,11 @@
 			setRefused( '' );
 			update( { action: 'keep' } ).then( () => {
 				setBusy( false );
-				// The question is gone together with its button
+				// The question is gone together with its button; who already went to another field stays there
 				setTimeout( () => {
 					const button = box.current && box.current.querySelector( 'button' );
-					if ( button ) {
+					const active = document.activeElement;
+					if ( button && ( ! active || active === document.body || box.current.contains( active ) ) ) {
 						button.focus( { preventScroll: true } );
 					}
 				} );

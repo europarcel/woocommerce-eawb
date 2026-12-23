@@ -310,9 +310,9 @@ class EuroParcelComWC_Settings {
                     break;
                 case 'auto_max_price':
                     // Only an empty field means no limit; something that is not a price changes nothing
-                    $price = trim((string) $value) === '' ? 0 : wc_format_decimal($value);
-                    if (is_numeric($price) && $price >= 0) {
-                        $clean[$key] = round((float) $price, 2);
+                    $price = is_scalar($value) ? round((float) wc_format_decimal($value), 2) : 0;
+                    if ($price > 0 || $value === '') {
+                        $clean[$key] = $price;
                     }
                     break;
                 case 'carriers':

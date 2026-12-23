@@ -397,7 +397,7 @@
 				help,
 				onChange: ( typed ) => {
 					setText( typed );
-					onChange( toNumber( typed, unit !== 'kg' && unit !== 'cm' ) );
+					onChange( toNumber( typed, unit !== 'kg' && unit !== 'cm' ), typed );
 				},
 				onBlur: () => setText( null ),
 			} )

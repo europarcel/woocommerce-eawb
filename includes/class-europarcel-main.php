@@ -138,13 +138,13 @@ class EuroParcelComWC_Main {
 
 		// A paid request without an answer is followed to its end, also after AWBs were turned off here
 		add_action(EuroParcelComWC_Awb::CHECK_HOOK, array('EuroParcelComWC_Awb', 'run_check'));
+		add_action('admin_init', array('EuroParcelComWC_Tracking', 'resume_hourly'));
 
 		if (EuroParcelComWC_Settings::get('mode') !== EuroParcelComWC_Settings::MODE_FULL) {
 			return;
 		}
 		add_action('init', array('EuroParcelComWC_Shipments', 'maybe_create_table'));
 		add_action('europarcelcomwc_shipment_created', array('EuroParcelComWC_Tracking', 'schedule'), 10, 0);
-		add_action('admin_init', array('EuroParcelComWC_Tracking', 'resume_hourly'));
 		add_action(EuroParcelComWC_Tracking::SYNC_HOOK, array('EuroParcelComWC_Tracking', 'sync'));
 		add_action(EuroParcelComWC_Queue::RUN_HOOK, array('EuroParcelComWC_Queue', 'run'));
 		add_action(EuroParcelComWC_Queue::AUTO_HOOK, array('EuroParcelComWC_Queue', 'auto_create'));

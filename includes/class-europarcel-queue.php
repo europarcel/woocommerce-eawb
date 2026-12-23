@@ -147,11 +147,11 @@ class EuroParcelComWC_Queue {
         if (!is_array($paused) || !delete_option(self::PAUSED_OPTION)) {
             return;
         }
+        // After a day nobody expects an AWB to be paid by itself; what was already asked for is always checked
+        $is_late = !EuroParcelComWC_Settings::is_full() || time() - $paused['at'] > DAY_IN_SECONDS;
         foreach ($paused['actions'] as $place => $action) {
             list($hook, $order_id) = $action;
-            $is_check = $hook === EuroParcelComWC_Awb::CHECK_HOOK;
-            // After a day nobody expects an AWB to be paid by itself; what was already asked for is always checked
-            if (!$is_check && time() - $paused['at'] > DAY_IN_SECONDS) {
+            if ($is_late && $hook !== EuroParcelComWC_Awb::CHECK_HOOK) {
                 $order = $hook === self::RUN_HOOK ? wc_get_order($order_id) : null;
                 if ($order && self::state($order)) {
                     self::fail($order, __('The eAWB plugin was turned off meanwhile, so the AWB was not made.', 'europarcel-com'));
