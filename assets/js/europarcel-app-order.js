@@ -260,6 +260,7 @@
 	function DraftForm( { order, draft, busy, error, atCustoms, onSave, onClose } ) {
 		const [ changes, setChanges ] = useState( {} );
 		const customs = useRef( null );
+		const [ asked, setAsked ] = useState( 0 );
 		useEffect( () => {
 			if ( atCustoms && customs.current ) {
 				customs.current.scrollIntoView();
@@ -278,6 +279,7 @@
 		const setParcel = ( place, added ) => set( { parcels: parcels.map( ( parcel, i ) => ( i === place ? { ...parcel, ...added } : parcel ) ) } );
 		const text = ( name, label, more ) => h( Text, { label, value: address[ name ] === NO_NUMBER && name === 'street_number' ? '' : address[ name ] || '', onChange: ( value ) => setAddress( { [ name ]: value } ), ...more } );
 		const isLocker = now.delivery.type === 'locker';
+		const unmeasured = now.kind === 'parcel' && parcels.some( ( parcel ) => ! ( parcel.weight > 0 && parcel.length > 0 && parcel.width > 0 && parcel.height > 0 ) );
 		const changed = Object.keys( changes ).length > 0;
 		const moved = !! changes.address && ( 'county_code' in changes.address || 'locality_id' in changes.address );
 
@@ -297,7 +299,9 @@
 				{
 					onSubmit: ( event ) => {
 						event.preventDefault();
-						if ( changed ) {
+						if ( unmeasured ) {
+							setAsked( asked + 1 );
+						} else if ( changed ) {
 							onSave( changes );
 						} else {
 							onClose();
@@ -321,6 +325,7 @@
 								parcels.length > 1 && h( Button, { variant: 'link', isDestructive: true, onClick: () => set( { parcels: parcels.filter( ( item, i ) => i !== place ) } ) }, __( 'Remove', 'europarcel-com' ) )
 							)
 						),
+					unmeasured && asked > 0 && h( Message, { key: asked, type: 'error', focus: true }, __( 'Fill in the weight and the size of each parcel. The price depends on them.', 'europarcel-com' ) ),
 					now.kind === 'parcel' && parcels.length < 20 && h( Button, { variant: 'secondary', onClick: () => set( { parcels: parcels.concat( [ { ...app.box } ] ) } ) }, __( 'Add another parcel', 'europarcel-com' ) ),
 					h( Text, { label: __( 'What is in the parcel', 'europarcel-com' ), value: now.content, maxLength: 100, onChange: ( content ) => set( { content } ) } )
 				),
@@ -379,7 +384,7 @@
 			'section',
 			null,
 			h( 'h3', null, __( 'Customs', 'europarcel-com' ) ),
-			h( 'p', { className: 'europarcel-muted' }, __( 'Needed only outside the European Union. The codes are kept on the product, so you write them once.', 'europarcel-com' ) ),
+			h( 'p', { className: 'europarcel-muted' }, __( 'Needed only outside the European Union. The names come from your products: translate them into English. The codes are kept on the product, so you write them once.', 'europarcel-com' ) ),
 			articles.map( ( article, place ) => {
 				const missing = articleMissing( article );
 				return h(
@@ -1009,6 +1014,6 @@
 		return __( 'No courier takes this parcel to this address. Check the weight and the size.', 'europarcel-com' );
 	}
 
-	Object.assign( ui, { OrderBox, Shipment, DraftForm, Fix, Destination, LinkAwb, addressLine, weightLine, sizeLine, problems, offerName, lockerName, customsMissing, noOffer } );
+	Object.assign( ui, { OrderBox, Shipment, DraftForm, Fix, Destination, LinkAwb, addressLine, weightLine, sizeLine, optionsLine, problems, offerName, lockerName, customsMissing, noOffer } );
 	ui.mount( 'europarcel-order', ( { order } ) => h( OrderBox, { orderId: Number( order ) } ) );
 } )( window.wp );

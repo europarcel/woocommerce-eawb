@@ -48,13 +48,23 @@ class EuroParcelComWC_Access {
     }
 
     /**
-     * Whether the current user can change the eAWB settings
+     * Whether the current user can see the eAWB settings
      *
      * @since    2.0.0
      * @return   bool
      */
     public static function can_manage() {
         return current_user_can('manage_woocommerce');
+    }
+
+    /**
+     * Whether the current user can save them: once AWBs are made here, they decide what is paid
+     *
+     * @since    2.0.0
+     * @return   bool
+     */
+    public static function can_change() {
+        return self::can_manage() && (EuroParcelComWC_Settings::get('mode') !== EuroParcelComWC_Settings::MODE_FULL || self::can_ship());
     }
 
     /**

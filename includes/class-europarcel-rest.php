@@ -40,6 +40,7 @@ class EuroParcelComWC_Rest {
         $view = array('EuroParcelComWC_Access', 'can_view');
         $ship = array('EuroParcelComWC_Access', 'can_ship');
         $manage = array('EuroParcelComWC_Access', 'can_manage');
+        $change = array('EuroParcelComWC_Access', 'can_change');
         $routes = array(
             array('POST', $order, 'order', $view),
             array('POST', $order . '/save', 'save_order', $ship),
@@ -62,10 +63,10 @@ class EuroParcelComWC_Rest {
             array('GET', '/localities', 'localities', $ship),
             array('GET', '/lockers', 'lockers', $ship),
             array('GET', '/settings', 'settings', $manage),
-            array('POST', '/settings', 'save_settings', $manage),
-            array('POST', '/connect', 'connect', $manage),
-            array('POST', '/disconnect', 'disconnect', $manage),
-            array('POST', '/confirm-site', 'confirm_site', $manage),
+            array('POST', '/settings', 'save_settings', $change),
+            array('POST', '/connect', 'connect', $change),
+            array('POST', '/disconnect', 'disconnect', $change),
+            array('POST', '/confirm-site', 'confirm_site', $change),
         );
         foreach ($routes as $route) {
             register_rest_route(self::SPACE, $route[1], array(
@@ -170,10 +171,13 @@ class EuroParcelComWC_Rest {
      *
      * @since    2.0.0
      * @param    int    $order_id    Order id
-     * @return   array
+     * @return   array|WP_Error
      */
     private static function after($order_id) {
         $order = wc_get_order($order_id);
+        if (!$order) {
+            return new WP_Error('europarcelcomwc_no_order', __('The order was deleted meanwhile. If its AWB was made, you find it in the list of shipments.', 'europarcel-com'), array('status' => 404));
+        }
         $view = EuroParcelComWC_Views::order($order, array(), !EuroParcelComWC_Shipments::for_order($order_id));
         $view['account'] = self::account_view();
         return $view;
@@ -642,6 +646,7 @@ class EuroParcelComWC_Rest {
             'roles' => $roles,
             'can_set_roles' => current_user_can('manage_options'),
             'can_ship' => EuroParcelComWC_Access::can_ship(),
+            'can_change' => EuroParcelComWC_Access::can_change(),
             'key_hint' => $key !== '' ? substr($key, -4) : '',
             'key_locked' => defined('EUROPARCELCOM_WC_API_KEY') && EUROPARCELCOM_WC_API_KEY,
             'same_site' => EuroParcelComWC_Settings::is_same_site(),

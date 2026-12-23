@@ -425,6 +425,40 @@
 	}
 
 	/**
+	 * Keep the keyboard in the window or on the screen where the person works
+	 *
+	 * A button is turned off while it works and can be gone afterwards. The browser then forgets the place, Tab starts
+	 * from the top of the page and Escape does not close the window any more.
+	 *
+	 * @param {Element} screen Place of the screen in the page.
+	 */
+	function keepFocus( screen ) {
+		let last = null;
+		let around = null;
+		let moving = false;
+		document.addEventListener( 'focusin', ( { target } ) => {
+			if ( ! moving ) {
+				around = target.closest( '.europarcel-modal' ) || ( screen.contains( target ) ? screen : null );
+				last = around === target ? null : target;
+			}
+		} );
+		new MutationObserver( () => {
+			const now = document.activeElement;
+			if ( ! last || ! around || ! around.isConnected ) {
+				return;
+			}
+			if ( now === around && last.isConnected && ! last.disabled ) {
+				last.focus( { preventScroll: true } );
+			} else if ( ( now === last && last.disabled ) || ( now === document.body && ( last.disabled || ! last.isConnected ) ) ) {
+				around.tabIndex = -1;
+				moving = true;
+				around.focus( { preventScroll: true } );
+				moving = false;
+			}
+		} ).observe( document.body, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'disabled' ] } );
+	}
+
+	/**
 	 * Draw a screen in its place of the page
 	 *
 	 * @param {string}   id        Element id.
@@ -437,6 +471,7 @@
 				return;
 			}
 			place.textContent = '';
+			keepFocus( place );
 			const screen = h( component, { ...place.dataset } );
 			if ( wp.element.createRoot ) {
 				wp.element.createRoot( place ).render( screen );

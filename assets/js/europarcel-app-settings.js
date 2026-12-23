@@ -109,7 +109,7 @@
 				onChange: choose,
 				options: [
 					{ value: 'simple', label: __( 'Only on eawb.ro', 'europarcel-com' ), help: __( 'The orders come into your eAWB account and you make the AWBs there.', 'europarcel-com' ) },
-					{ value: 'full', label: __( 'Also in WooCommerce', 'europarcel-com' ), help: __( 'Each order gets a button for the AWB, with the price on it. You print, follow and cancel from the order, and the customer sees where the parcel is.', 'europarcel-com' ), disabled: ! data.account.connected },
+					{ value: 'full', label: __( 'Also in WooCommerce', 'europarcel-com' ), help: data.can_ship || full ? __( 'Each order gets a button for the AWB, with the price on it. You print, follow and cancel from the order, and the customer sees where the parcel is.', 'europarcel-com' ) : __( 'Only an administrator can turn this on.', 'europarcel-com' ), disabled: ! data.account.connected || ! data.can_ship },
 				],
 			} ),
 			asking === 'full' &&
@@ -270,16 +270,15 @@
 			h(
 				Section,
 				{ id: 'statuses', title: __( 'Order status', 'europarcel-com' ), help: __( 'The status is yours. eAWB changes it only if you ask for it here.', 'europarcel-com' ) },
-				h( Checks, { label: __( 'Orders shown as ready to ship', 'europarcel-com' ), options: data.statuses.filter( ( status ) => ! [ 'cancelled', 'refunded', 'failed', 'checkout-draft' ].includes( status.value ) ), value: now.ready_statuses, disabled: ! data.can_ship, onChange: ( ready_statuses ) => set( { ready_statuses } ) } ),
+				h( Checks, { label: __( 'Orders shown as ready to ship', 'europarcel-com' ), options: data.statuses.filter( ( status ) => ! [ 'cancelled', 'refunded', 'failed', 'checkout-draft' ].includes( status.value ) ), value: now.ready_statuses, onChange: ( ready_statuses ) => set( { ready_statuses } ) } ),
 				h( 'div', { className: 'europarcel-fields' }, h( Pick, { label: __( 'After the AWB is made', 'europarcel-com' ), value: now.status_after_awb, options: statuses, onChange: ( status_after_awb ) => set( { status_after_awb } ) } ), h( Pick, { label: __( 'After the courier takes the parcel', 'europarcel-com' ), value: now.status_after_pickup, options: statuses, onChange: ( status_after_pickup ) => set( { status_after_pickup } ) } ), h( Pick, { label: __( 'After the delivery', 'europarcel-com' ), value: now.status_after_delivery, options: statuses, onChange: ( status_after_delivery ) => set( { status_after_delivery } ) } ) ),
 				movesStatus && h( Message, { type: 'warning' }, __( 'A new status can start other things in your shop: the invoice, e-mails to the customer, stock.', 'europarcel-com' ) )
 			),
 			h(
 				Section,
 				{ id: 'automatic', title: __( 'AWB by itself', 'europarcel-com' ), help: __( 'Off by default. Turn it on after a few AWBs made by hand look right.', 'europarcel-com' ) },
-				h( ToggleControl, { label: __( 'Make the AWB when an order becomes ready to ship', 'europarcel-com' ), checked: now.auto_create, disabled: ! data.can_ship, onChange: ( auto_create ) => set( { auto_create } ), __nextHasNoMarginBottom: true } ),
-				! data.can_ship && h( 'p', { className: 'europarcel-muted' }, __( 'Your role cannot make AWBs, so it cannot change this and the orders shown as ready to ship.', 'europarcel-com' ) ),
-				now.auto_create && data.can_ship &&
+				h( ToggleControl, { label: __( 'Make the AWB when an order becomes ready to ship', 'europarcel-com' ), checked: now.auto_create, onChange: ( auto_create ) => set( { auto_create } ), __nextHasNoMarginBottom: true } ),
+				now.auto_create &&
 					h(
 						Fragment,
 						null,
@@ -401,8 +400,9 @@
 		};
 		const full = data.settings.mode === 'full';
 		return h(
-			Fragment,
-			null,
+			'fieldset',
+			{ className: 'europarcel-screen', disabled: ! data.can_change },
+			! data.can_change && h( Message, { title: __( 'You can see these settings, but not change them', 'europarcel-com' ) }, __( 'They decide what is paid from the eAWB wallet, and your role cannot make AWBs. Ask an administrator.', 'europarcel-com' ) ),
 			! data.same_site &&
 				h(
 					Message,

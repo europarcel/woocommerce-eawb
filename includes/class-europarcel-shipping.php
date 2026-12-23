@@ -366,6 +366,32 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
     }
 
     /**
+     * Name of locker delivery while the price depends on the locker that is not chosen yet
+     *
+     * @since    2.0.0
+     * @param    string    $label    Name at checkout
+     * @return   string
+     */
+    private static function from($label) {
+        /* translators: %s: name of locker delivery at checkout; the lowest price follows */
+        return sprintf(__('%s, from', 'europarcel-com'), $label);
+    }
+
+    /**
+     * The classic checkout writes a colon between the name and the price; after "from" it is not needed
+     *
+     * @since    2.0.0
+     * @param    string              $text    Name and price
+     * @param    WC_Shipping_Rate    $rate    Rate
+     * @return   string
+     */
+    public static function full_label($text, $rate) {
+        $label = $rate->get_label();
+        $ending = self::from('');
+        return $rate->get_method_id() === 'europarcelcom_wc_shipping' && substr($label, -strlen($ending)) === $ending ? str_replace($label . ':', $label, $text) : $text;
+    }
+
+    /**
      * Add one delivery option
      *
      * Prices are always in the currency of the shop: plugins that sell in several
@@ -386,8 +412,7 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
                 $live = EuroParcelComWC_Live_Price::get($this, $package, $meta);
                 $cost = $live === null ? $cost : $live;
                 if ($live !== null && $way === 'locker' && empty($meta['carrier_id']) && EuroParcelComWC_Live_Price::is_by_network($this, $package, EuroParcelComWC_Lockers::networks($this->instance_id))) {
-                    /* translators: %s: name of locker delivery at checkout; the lowest price follows */
-                    $label = sprintf(__('%s, from', 'europarcel-com'), $label);
+                    $label = self::from($label);
                 }
             }
         }

@@ -75,7 +75,7 @@
 		const error = el( 'p', { class: 'europarcel-lockers__error', role: 'alert' } );
 		const items = el( 'ul', { class: 'europarcel-lockers__list' } );
 		const countyField = el( 'select', { id: 'europarcel-county', onchange: () => { county = countyField.value; search.value = ''; draw(); drawMap(); } }, el( 'option', { value: '' }, __( 'Choose the county', 'europarcel-com' ) ), data.counties.map( ( item ) => el( 'option', { value: item[ 0 ], selected: item[ 0 ] === county }, item[ 1 ] ) ) );
-		const search = el( 'input', { type: 'search', id: 'europarcel-search', autocomplete: 'off', placeholder: __( 'Town, street or name', 'europarcel-com' ), oninput: () => { shown = PAGE; draw(); } } );
+		const search = el( 'input', { type: 'search', id: 'europarcel-search', autocomplete: 'off', placeholder: __( 'Town or street', 'europarcel-com' ), oninput: () => { shown = PAGE; draw(); } } );
 		const map = el( 'div', { class: 'europarcel-lockers__map' } );
 		const list = el(
 			'div',

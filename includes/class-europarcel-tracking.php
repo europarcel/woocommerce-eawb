@@ -118,7 +118,8 @@ class EuroParcelComWC_Tracking {
         $single = self::single_reads($shipments);
         $batch = array();
         foreach ($shipments as $shipment) {
-            if (!isset($single[$shipment['id']])) {
+            // A cancelled AWB stays cancelled, whatever the courier still says about it
+            if (!isset($single[$shipment['id']]) && $shipment['step'] !== EuroParcelComWC_Status::CANCELLED) {
                 $batch[$shipment['eawb_order_id']] = $shipment;
             }
         }

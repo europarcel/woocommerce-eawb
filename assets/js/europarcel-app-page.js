@@ -8,7 +8,7 @@
 
 	const ui = window.europarcelUi;
 	const { app, h, Fragment, useState, useEffect, useRef, useMemo, request, money, useReturn, useFocus } = ui;
-	const { Logo, Message, Loading, NewTab, Copy, State, OrderBox, Shipment, Fix, addressLine, weightLine, sizeLine, problems, offerName, lockerName, customsMissing, noOffer } = ui;
+	const { Logo, Message, Loading, NewTab, Copy, State, OrderBox, Shipment, Fix, addressLine, weightLine, sizeLine, optionsLine, problems, offerName, lockerName, customsMissing, noOffer } = ui;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Button, DropdownMenu, Modal, TextControl } = wp.components;
 
@@ -222,7 +222,7 @@
 		const start = ( list ) => {
 			const settle = ( row, view, error ) => {
 				const group = outcome( view );
-				done.push( { row, view, error: group === 'made' ? null : error || ( view.queue && view.queue.message ? { message: view.queue.message } : null ), group } );
+				done.push( { row, view, error: group === 'made' ? null : error || ( view.queue && view.queue.message ? { message: view.queue.message } : null ) || ( group === 'failed' ? { message: __( 'It was taken out of the line meanwhile.', 'europarcel-com' ) } : null ), group } );
 				if ( group === 'made' ) {
 					setRows( ( before ) => before.filter( ( item ) => item.order.id !== row.order.id ) );
 				} else {
@@ -463,7 +463,7 @@
 				app.canShip && h( 'th', { scope: 'row', className: 'check-column' }, ! stop && ! made && h( Tick, { /* translators: %s: order number */ label: sprintf( __( 'Choose the order %s', 'europarcel-com' ), order.number ), checked: picked, disabled: busy, onChange: onPick } ) ),
 				h( 'td', null, h( 'a', { ref: name, href: order.url, className: 'row-title' }, '#' + order.number, ' ', draft.address.contact ), h( 'div', { className: 'europarcel-muted' }, order.date, ', ', order.total ), order.unpaid && h( 'div', { className: 'europarcel-warning' }, /* translators: %s: status of the order */ sprintf( __( 'not paid yet (%s)', 'europarcel-com' ), order.status_label ) ) ),
 				h( 'td', null, locker ? h( 'div', { className: 'europarcel-row' }, h( Logo, { carrier: locker.carrier_id } ), h( 'div', null, lockerName( locker ), h( 'div', { className: 'europarcel-muted' }, locker.address ) ) ) : addressLine( draft.address ), warnings.map( ( issue ) => h( 'div', { key: issue.code, className: 'europarcel-warning' }, issue.message ) ) ),
-				h( 'td', null, weightLine( draft ), draft.kind !== 'envelope' && draft.parcels.length === 1 && h( 'div', { className: 'europarcel-muted' }, sizeLine( draft.parcels[ 0 ] ) ), guess && h( 'div', { className: 'europarcel-muted' }, __( 'weight from the settings', 'europarcel-com' ) ), draft.cod_amount > 0 && h( 'div', null, /* translators: %s: amount */ sprintf( __( 'Cash on delivery %s', 'europarcel-com' ), money( draft.cod_amount ) ) ) ),
+				h( 'td', null, weightLine( draft ), draft.kind !== 'envelope' && draft.parcels.length === 1 && h( 'div', { className: 'europarcel-muted' }, sizeLine( draft.parcels[ 0 ] ) ), guess && h( 'div', { className: 'europarcel-muted' }, __( 'weight from the settings', 'europarcel-com' ) ), optionsLine( draft ) && h( 'div', { className: 'europarcel-muted' }, optionsLine( draft ) ), draft.cod_amount > 0 && h( 'div', null, /* translators: %s: amount */ sprintf( __( 'Cash on delivery %s', 'europarcel-com' ), money( draft.cod_amount ) ) ) ),
 				h( 'td', null, failed && h( 'div', { className: 'europarcel-warning' }, failed ), courier, row.skip_error && h( 'div', { className: 'europarcel-warning', role: 'alert' }, row.skip_error ) ),
 				h(
 					'td',

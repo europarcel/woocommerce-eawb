@@ -94,7 +94,7 @@ class EuroParcelComWC_Status {
             self::RETURNED => __('Returned', 'europarcel-com'),
             self::LOST => __('Lost or damaged', 'europarcel-com'),
             self::EXPIRED => __('No news from the courier', 'europarcel-com'),
-            self::STOPPED => __('Cancelled by the courier', 'europarcel-com'),
+            self::STOPPED => __('Cancelled at the courier', 'europarcel-com'),
             self::CANCEL_ASKED => __('Cancellation requested', 'europarcel-com'),
             self::CANCELLED => __('Cancelled', 'europarcel-com'),
         );

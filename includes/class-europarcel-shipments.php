@@ -271,7 +271,7 @@ class EuroParcelComWC_Shipments {
     }
 
     /**
-     * Shipments that are still moving and were not checked lately
+     * Shipments that are still moving and were not checked lately; one dropped by the courier is not followed forever
      *
      * @since    2.0.0
      * @param    int    $limit      Most rows
@@ -281,7 +281,7 @@ class EuroParcelComWC_Shipments {
     public static function to_sync($limit, $seconds) {
         global $wpdb;
         $before = gmdate('Y-m-d H:i:s', time() - $seconds);
-        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare('SELECT * FROM %i WHERE is_final = 0 AND (synced_at IS NULL OR synced_at < %s) ORDER BY synced_at IS NOT NULL, synced_at LIMIT %d', self::table(), $before, $limit), ARRAY_A));
+        return array_map(array(__CLASS__, 'from_row'), $wpdb->get_results($wpdb->prepare('SELECT * FROM %i WHERE is_final = 0 AND (synced_at IS NULL OR synced_at < %s) AND NOT (step = %s AND created_at < %s) ORDER BY synced_at IS NOT NULL, synced_at LIMIT %d', self::table(), $before, EuroParcelComWC_Status::STOPPED, gmdate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS), $limit), ARRAY_A));
     }
 
     /**

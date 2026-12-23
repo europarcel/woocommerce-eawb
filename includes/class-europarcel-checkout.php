@@ -41,6 +41,7 @@ class EuroParcelComWC_Checkout {
         add_action('wp_enqueue_scripts', array($this, 'enqueue_classic'));
         add_action('woocommerce_review_order_after_shipping', array($this, 'classic_row'));
         add_action('woocommerce_after_shipping_rate', array($this, 'cart_rate_locker'), 10, 2);
+        add_filter('woocommerce_cart_shipping_method_full_label', array('EuroParcelComWC_Shipping_Method', 'full_label'), 10, 2);
         add_filter('woocommerce_shipping_chosen_method', array('EuroParcelComWC_Lockers', 'keep_way'), 10, 3);
         add_filter('woocommerce_cart_shipping_packages', array('EuroParcelComWC_Live_Price', 'mark_packages'));
 

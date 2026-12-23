@@ -36,8 +36,8 @@ class EuroParcelComWC_Settings {
     /** AWBs are made, printed, cancelled and followed in WooCommerce */
     const MODE_FULL = 'full';
 
-    /** Settings that decide what is paid without somebody pressing the button */
-    const SPENDING = array('auto_create', 'auto_max_price', 'auto_skip_cod', 'ready_statuses');
+    /** Settings that say nothing about how AWBs are made and paid */
+    const FREE = array('mode', 'delete_data');
 
     /**
      * Default settings
@@ -120,15 +120,21 @@ class EuroParcelComWC_Settings {
         if (!current_user_can('manage_options')) {
             unset($changes['ship_roles']);
         }
-        // An AWB that makes itself is paid like any other
+        // What is paid, also by itself, is decided only by those who can make AWBs
         if (!EuroParcelComWC_Access::can_ship()) {
-            $changes = array_diff_key($changes, array_flip(self::SPENDING));
+            $changes = array_intersect_key($changes, array_flip(self::FREE));
+            if (isset($changes['mode']) && $changes['mode'] === self::MODE_FULL) {
+                unset($changes['mode']);
+            }
         }
+        $was_full = self::get('mode') === self::MODE_FULL;
         $settings = array_merge(self::all(), $changes);
         update_option(self::OPTION, $settings);
         if (isset($changes['mode']) && $changes['mode'] === self::MODE_FULL) {
             self::confirm_site();
             EuroParcelComWC_Shipments::maybe_create_table();
+        } elseif ($was_full && $settings['mode'] !== self::MODE_FULL) {
+            EuroParcelComWC_Queue::stop();
         }
         return $settings;
     }
@@ -303,7 +309,11 @@ class EuroParcelComWC_Settings {
                     $clean[$key] = $value > 0 ? $value : self::defaults()[$key];
                     break;
                 case 'auto_max_price':
-                    $clean[$key] = max(0, round((float) wc_format_decimal($value), 2));
+                    // Only an empty field means no limit; something that is not a price changes nothing
+                    $price = trim((string) $value) === '' ? 0 : wc_format_decimal($value);
+                    if (is_numeric($price) && $price >= 0) {
+                        $clean[$key] = round((float) $price, 2);
+                    }
                     break;
                 case 'carriers':
                     $clean[$key] = array_values(array_unique(array_filter(array_map('absint', (array) $value))));

@@ -207,12 +207,14 @@ class EuroParcelComWC_Draft {
         }
         if (isset($input['parcels']) && is_array($input['parcels'])) {
             foreach (array_slice(array_values($input['parcels']), 0, 20) as $parcel) {
-                $clean['parcels'][] = array(
-                    'weight' => max(0.1, round((float) wc_format_decimal(isset($parcel['weight']) ? $parcel['weight'] : 0), 2)),
-                    'length' => max(1, (int) ceil((float) wc_format_decimal(isset($parcel['length']) ? $parcel['length'] : 0))),
-                    'width' => max(1, (int) ceil((float) wc_format_decimal(isset($parcel['width']) ? $parcel['width'] : 0))),
-                    'height' => max(1, (int) ceil((float) wc_format_decimal(isset($parcel['height']) ? $parcel['height'] : 0))),
-                );
+                $size = array();
+                foreach (array('weight', 'length', 'width', 'height') as $side) {
+                    $value = (float) wc_format_decimal(isset($parcel[$side]) ? $parcel[$side] : 0);
+                    // Left empty, it is the usual parcel: a parcel of nothing would get a price that is too low
+                    $value = $value > 0 ? $value : (float) EuroParcelComWC_Settings::get('default_' . $side);
+                    $size[$side] = $side === 'weight' ? max(0.1, round($value, 2)) : max(1, (int) ceil($value));
+                }
+                $clean['parcels'][] = $size;
             }
         }
         if (isset($input['content']) && is_scalar($input['content'])) {

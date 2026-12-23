@@ -17,6 +17,18 @@
 	box-sizing: border-box;
 }
 
+/* It takes the focus only when the button that had it is gone */
+.europarcel-app:focus {
+	outline: none;
+}
+
+.europarcel-screen {
+	min-width: 0;
+	margin: 8px 0 0;
+	padding: 0;
+	border: 0;
+}
+
 .europarcel-app h3,
 .europarcel-app h4,
 .europarcel-app p,
@@ -739,7 +751,7 @@
 		display: none;
 	}
 
-	.europarcel-phone-only {
+	.europarcel-app .europarcel-phone-only {
 		display: block;
 		margin: 12px 0;
 	}

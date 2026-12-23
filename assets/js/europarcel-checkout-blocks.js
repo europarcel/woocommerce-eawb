@@ -58,7 +58,16 @@
 		const keep = () => {
 			setBusy( true );
 			setRefused( '' );
-			update( { action: 'keep' } ).then( () => setBusy( false ), ( answer ) => {
+			update( { action: 'keep' } ).then( () => {
+				setBusy( false );
+				// The question is gone together with its button
+				setTimeout( () => {
+					const button = box.current && box.current.querySelector( 'button' );
+					if ( button ) {
+						button.focus( { preventScroll: true } );
+					}
+				} );
+			}, ( answer ) => {
 				setBusy( false );
 				setRefused( answer.message );
 			} );

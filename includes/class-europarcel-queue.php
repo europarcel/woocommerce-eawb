@@ -78,21 +78,19 @@ class EuroParcelComWC_Queue {
             self::fail($order, $result->get_error_message());
             return $result;
         }
-        $result = EuroParcelComWC_Awb::create($order, array('offer' => $queued['offer'], 'expected_price' => $queued['price'], 'user_id' => $queued['user_id']));
-        // Somebody else is making this AWB right now: they write the result
-        if (is_wp_error($result) && $result->get_error_code() === 'europarcelcomwc_busy') {
-            return $result;
-        }
+        $result = EuroParcelComWC_Awb::create($order, array('offer' => $queued['offer'], 'expected_price' => $queued['price'], 'user_id' => $queued['user_id'], 'queued' => true));
+        // Somebody else is making this AWB right now: when they do, the order leaves the line, and when they do not, it is tried here
+        $is_busy = is_wp_error($result) && $result->get_error_code() === 'europarcelcomwc_busy';
         // Many orders at once, or eAWB does not answer for a while: this one keeps its place and is tried again
-        if (self::try_again($result, $order_id)) {
+        if ($is_busy || self::try_again($result, $order_id)) {
             as_unschedule_action(self::RUN_HOOK, array($order_id), 'europarcel-com');
             as_schedule_single_action(time() + self::GRACE_SECONDS, self::RUN_HOOK, array($order_id), 'europarcel-com');
             return $result;
         }
         $order = wc_get_order($order_id);
-        if (is_wp_error($result) && !in_array($result->get_error_code(), self::NOT_FAILED, true)) {
+        if ($order && is_wp_error($result) && !in_array($result->get_error_code(), self::NOT_FAILED, true)) {
             self::fail($order, $result->get_error_message());
-        } else {
+        } elseif ($order) {
             self::clear($order);
         }
         return $result;
@@ -164,6 +162,24 @@ class EuroParcelComWC_Queue {
                 as_schedule_single_action(time() + 60 + 5 * $place, $hook, array($order_id), 'europarcel-com');
             }
         }
+    }
+
+    /**
+     * AWBs are not made here any more: the orders in line are told why, and nothing starts by itself later
+     *
+     * @since    2.0.0
+     */
+    public static function stop() {
+        foreach (as_get_scheduled_actions(array('hook' => self::RUN_HOOK, 'group' => 'europarcel-com', 'status' => ActionScheduler_Store::STATUS_PENDING, 'per_page' => 500)) as $action) {
+            $args = $action->get_args();
+            $order = wc_get_order((int) reset($args));
+            if ($order && self::state($order)) {
+                self::fail($order, __('AWBs in WooCommerce were turned off meanwhile, so the AWB was not made.', 'europarcel-com'));
+            }
+        }
+        // With a group too, only actions without an order would be found
+        as_unschedule_all_actions(self::RUN_HOOK);
+        as_unschedule_all_actions(self::AUTO_HOOK);
     }
 
     /**
@@ -271,6 +287,6 @@ class EuroParcelComWC_Queue {
             /* translators: 1: price, 2: limit */
             return new WP_Error('europarcelcomwc_over_limit', sprintf(__('The price is %1$s, over your limit of %2$s.', 'europarcel-com'), EuroParcelComWC_Awb::ron($offer['price']), EuroParcelComWC_Awb::ron($limit)));
         }
-        return EuroParcelComWC_Awb::create($order, array('offer' => $offer ? $offer['key'] : '', 'expected_price' => $offer ? $offer['price'] : null));
+        return EuroParcelComWC_Awb::create($order, array('offer' => $offer ? $offer['key'] : '', 'expected_price' => $offer ? $offer['price'] : null, 'queued' => true));
     }
 }

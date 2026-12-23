@@ -179,7 +179,12 @@ class EuroParcelComWC_Views {
     private static function next_steps($shipment) {
         switch ($shipment['step']) {
             case EuroParcelComWC_Status::STOPPED:
-                return array(__('Cancel it here too, so the money comes back to the eAWB wallet. Then you can make another AWB.', 'europarcel-com'));
+                if (!EuroParcelComWC_Awb::is_cancellable($shipment)) {
+                    return array(__('It can no longer be cancelled from here. Write to eAWB with this AWB number to get the money back.', 'europarcel-com'));
+                }
+                return array(EuroParcelComWC_Access::can_ship()
+                    ? __('Cancel it here too, so the money comes back to the eAWB wallet. Then you can make another AWB.', 'europarcel-com')
+                    : __('Ask a colleague who can make AWBs to cancel it here too, so the money comes back to the eAWB wallet.', 'europarcel-com'));
             case EuroParcelComWC_Status::PROBLEM:
                 return array(__('Talk to the customer: the courier could not deliver.', 'europarcel-com'), __('If the address or the phone must be changed, write to eAWB with this AWB number.', 'europarcel-com'));
             case EuroParcelComWC_Status::RETURNED:
