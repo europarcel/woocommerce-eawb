@@ -28,11 +28,11 @@ You can keep working as before: orders reach your eAWB account and you make the 
 
 **For you, in WooCommerce**
 
-* Its own page, WooCommerce > eAWB: what leaves today, what has to be solved, all the shipments, the cash on delivery on its way to your account
+* Its own page, WooCommerce > eAWB shipping: what leaves today, what has to be solved, all the shipments, the cash on delivery on its way to your account
 * Make an AWB with one button in the order: the courier, the price and the usual days are proposed, you can change anything
 * Many orders at once: correct what is missing, see the total, make the AWBs, print all the labels in one PDF
 * The list for the courier to sign, the list of products to pack and an export of the shipments for Excel
-* Cancel an AWB, add another parcel, link an AWB made in eawb.ro
+* Cancel an AWB, add another parcel, link an AWB made on eawb.ro
 * The status of the parcel is always on the order, and it can change the status of the order when you want that
 * Payment at delivery, insurance, opening of the parcel, several parcels, drop-off at a locker
 * Shipping abroad, with the customs details where they are needed, and orders in other currencies than leu
@@ -40,7 +40,7 @@ You can keep working as before: orders reach your eAWB account and you make the 
 
 **Couriers**
 
-FAN Courier, SameDay, Cargus, DPD, GLS, Dragon Star, FedEx, Bookurier, and the locker networks easybox, FANbox and DPD Box.
+FAN Courier, Sameday, Cargus, DPD, GLS, Dragon Star, FedEx, Bookurier, and the locker networks easybox, FANbox and DPD Box.
 
 **For developers**
 
@@ -94,11 +94,11 @@ Nothing. Your delivery prices, names and lockers stay as they are and AWBs are m
 
 = Who can make AWBs? =
 
-The people who can edit orders in WooCommerce: administrators and shop managers.
+The administrators, and the roles you choose in the eAWB settings. The others who see the orders can print labels and follow parcels, but do not spend money.
 
 = Can I be charged twice for an order? =
 
-The plugin never sends the same request again without checking first with eAWB what happened to it. If the answer was lost on the way, the order says that it is being checked.
+The plugin never sends the same request again without checking first with eAWB what happened to it. If the answer was lost on the way, the order says that it is being checked. The price is read again when you press the button: if it went up meanwhile, nothing is paid and you see the new one.
 
 = Does it work with the checkout block and HPOS? =
 
