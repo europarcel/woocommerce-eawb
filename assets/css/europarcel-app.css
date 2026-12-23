@@ -4229,8 +4229,13 @@ html.ea-still {
 
 @media (max-width:782px) {
 	.ea-filters {
+		gap: 6px;
 		padding-right: 36px;
 		mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+	}
+
+	.eawb .ea-filter {
+		padding: 0 12px;
 	}
 
 	.eawb .ea-courier select {

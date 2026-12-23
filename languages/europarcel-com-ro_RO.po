@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: eAWB for WooCommerce 2.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woocommerce-eawb\n"
-"POT-Creation-Date: 2026-12-23T12:04:36+00:00\n"
+"POT-Creation-Date: 2026-12-23T12:14:31+00:00\n"
 "PO-Revision-Date: 2026-12-23T12:00:00+00:00\n"
 "Last-Translator: EuroParcel Team\n"
 "Language-Team: Romanian\n"
@@ -569,8 +569,10 @@ msgstr ""
 "pentru el, scrie echipei eAWB cu acest număr."
 
 #: includes/class-europarcel-awb.php:531
-msgid "Checked, the AWB was not made. You can try again."
-msgstr "Am verificat, AWB-ul nu s-a generat. Poți încerca din nou."
+msgid "We asked eAWB: no AWB was made and nothing was paid. You can try again."
+msgstr ""
+"Am întrebat eAWB: nu s-a generat niciun AWB și nu s-a plătit nimic. Poți "
+"încerca din nou."
 
 #. translators: 1: AWB number, 2: courier name
 #: includes/class-europarcel-awb.php:589

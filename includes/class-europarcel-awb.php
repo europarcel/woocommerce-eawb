@@ -528,7 +528,7 @@ class EuroParcelComWC_Awb {
         if (count($paid) > 1 || time() - $attempt['at'] < self::ATTEMPT_SECONDS) {
             return self::checking_error(count($paid) > 1);
         }
-        return self::give_up($order, $attempt, __('Checked, the AWB was not made. You can try again.', 'europarcel-com'));
+        return self::give_up($order, $attempt, __('We asked eAWB: no AWB was made and nothing was paid. You can try again.', 'europarcel-com'));
     }
 
     /**

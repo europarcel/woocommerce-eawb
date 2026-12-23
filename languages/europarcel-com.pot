@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T12:04:36+00:00\n"
+"POT-Creation-Date: 2026-12-23T12:14:31+00:00\n"
 "Project-Id-Version: eAWB for WooCommerce 2.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woocommerce-eawb\n"
 "X-Domain: europarcel-com\n"
@@ -456,7 +456,7 @@ msgid "The AWB was not made (eAWB order %d). If the wallet was charged for it, w
 msgstr ""
 
 #: includes/class-europarcel-awb.php:531
-msgid "Checked, the AWB was not made. You can try again."
+msgid "We asked eAWB: no AWB was made and nothing was paid. You can try again."
 msgstr ""
 
 #. translators: 1: AWB number, 2: courier name
