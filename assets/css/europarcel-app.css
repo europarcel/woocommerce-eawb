@@ -1318,7 +1318,7 @@ html.ea-still {
 
 .eawb.ea-dialog--dark .ea-dialog__head .ea-icon {
 	border-color: rgba(255, 255, 255, .4);
-	background: none;
+	background: var(--ink);
 	color: #fff;
 }
 
@@ -1327,9 +1327,13 @@ html.ea-still {
 }
 
 .ea-dialog--dark .ea-shield {
-	top: -46px;
-	right: -84px;
+	top: -40px;
+	right: -142px;
 	width: 250px;
+}
+
+.ea-dialog--dark .ea-band > div {
+	padding-right: 92px;
 }
 
 .eawb.ea-dialog--dark .ea-dialog__top .ea-copy {
@@ -1369,7 +1373,7 @@ html.ea-still {
 .ea-band > div {
 	position: relative;
 	z-index: 1;
-	flex: 0 1 320px;
+	flex: 1 1 180px;
 	min-width: 0;
 }
 
