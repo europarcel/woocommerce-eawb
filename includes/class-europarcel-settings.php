@@ -163,7 +163,7 @@ class EuroParcelComWC_Settings {
     }
 
     /**
-     * The API key of the shop: the one saved here, else the first one found in a shipping zone
+     * The API key of the shop: the one saved here, else, until one is saved here, the first one found in a shipping zone
      *
      * @since    2.0.0
      * @return   string
@@ -173,8 +173,8 @@ class EuroParcelComWC_Settings {
         if (defined('EUROPARCELCOM_WC_API_KEY') && EUROPARCELCOM_WC_API_KEY) {
             return (string) EUROPARCELCOM_WC_API_KEY;
         }
-        $key = (string) get_option(self::KEY_OPTION, '');
-        return $key !== '' ? $key : self::key_from_zones();
+        $key = get_option(self::KEY_OPTION);
+        return $key === false ? self::key_from_zones() : (string) $key;
     }
 
     /**
@@ -184,8 +184,23 @@ class EuroParcelComWC_Settings {
      * @param    string    $key    API key, empty to disconnect
      */
     public static function set_api_key($key) {
-        update_option(self::KEY_OPTION, trim((string) $key));
+        global $wpdb;
+        $key = trim((string) $key);
+        update_option(self::KEY_OPTION, $key);
         EuroParcelComWC_Account::forget();
+        if ($key !== '') {
+            return;
+        }
+        // Before 2.0 the key was kept in every shipping zone; a disconnected shop keeps none of them
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $zones = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('woocommerce_europarcelcom_wc_shipping_') . '%'));
+        foreach ($zones as $name) {
+            $zone = get_option($name);
+            if (is_array($zone) && isset($zone['api_key'])) {
+                unset($zone['api_key'], $zone['europarcel_customer']);
+                update_option($name, $zone);
+            }
+        }
     }
 
     /**
