@@ -91,6 +91,7 @@
 			{ class: 'europarcel-lockers', 'aria-labelledby': 'europarcel-lockers-title' },
 			el( 'div', { class: 'europarcel-lockers__head' }, el( 'h2', { id: 'europarcel-lockers-title', tabindex: -1, autofocus: true }, __( 'Choose the locker', 'europarcel-com' ) ), tabs, el( 'button', { type: 'button', class: 'europarcel-lockers__close', onclick: () => dialog.close() }, __( 'Close', 'europarcel-com' ) ) ),
 			error,
+			view.networks.some( ( item ) => item.price ) && el( 'p', { class: 'europarcel-lockers__prices' }, view.networks.filter( ( item ) => item.price ).map( ( item ) => el( 'span', {}, item.name + ' ', el( 'strong', {}, item.price ) ) ) ),
 			el( 'div', { class: 'europarcel-lockers__body' }, list, map )
 		);
 

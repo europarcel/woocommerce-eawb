@@ -58,7 +58,7 @@ class EuroParcelComWC_Customer_Tracking {
         $parcels = array();
         foreach (EuroParcelComWC_Shipments::for_order($order->get_id()) as $shipment) {
             // An AWB that may still be cancelled or has no number tells the customer nothing
-            if ($shipment['awb'] === '' || in_array($shipment['step'], array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::CANCEL_ASKED), true)) {
+            if ($shipment['awb'] === '' || in_array($shipment['step'], array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED), true)) {
                 continue;
             }
             $network = isset($carriers[$shipment['carrier_id']]) ? $carriers[$shipment['carrier_id']] : array('logo' => '', 'locker' => '');
@@ -168,9 +168,14 @@ class EuroParcelComWC_Customer_Tracking {
      * @since    2.0.0
      * @param    WC_Order    $order         Order
      * @param    bool        $plain_text    Text e-mail
+     * @param    string      $awb           AWB the e-mail is about, shown first
      */
-    public static function render_email_box($order, $plain_text) {
+    public static function render_email_box($order, $plain_text, $awb = '') {
         $parcels = self::parcels($order);
+        if ($awb !== '') {
+            $about = wp_list_filter($parcels, array('awb' => $awb));
+            $parcels = array_merge($about, array_diff_key($parcels, $about));
+        }
         if ($parcels) {
             wc_get_template($plain_text ? 'emails/plain/europarcel-tracking.php' : 'emails/europarcel-tracking.php', array('order' => $order, 'parcels' => $parcels), '', EUROPARCELCOM_WC_ROOT_PATH . '/templates/');
         }
@@ -226,7 +231,8 @@ class EuroParcelComWC_Customer_Tracking {
     private static function email_type($shipment) {
         switch ($shipment['step']) {
             case EuroParcelComWC_Status::DELIVERY:
-                return 'delivery';
+                // Nobody waits at home for a parcel that goes to a locker
+                return $shipment['to_locker'] ? 'shipped' : 'delivery';
             case EuroParcelComWC_Status::LOCKER:
                 return $shipment['to_locker'] ? 'locker' : '';
             case EuroParcelComWC_Status::PICKED:
@@ -322,8 +328,11 @@ class EuroParcelComWC_Customer_Tracking {
         foreach (array('shipped', 'delivery', 'locker') as $type) {
             $email = self::email($type);
             if ($email) {
-                $email->update_option('enabled', $on ? 'yes' : 'no');
+                // Only the switch is written: the texts keep following the language of the shop until the owner writes others
+                $saved = get_option($email->get_option_key(), array());
                 $email->enabled = $on ? 'yes' : 'no';
+                update_option($email->get_option_key(), array_merge(is_array($saved) ? $saved : array(), array('enabled' => $email->enabled)));
+                $email->init_settings();
             }
         }
     }

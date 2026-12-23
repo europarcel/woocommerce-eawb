@@ -153,6 +153,12 @@ class EuroParcelComWC_Lockers {
                 return $way[1] . $price . $way[2];
             }
         }
+        // The address moved to a zone with its own rates: the way of delivery stays
+        foreach (array_keys($rates) as $rate_id) {
+            if (preg_match('/^' . self::METHOD . ':\d+_(?:fixed|free)_' . $way[2] . '$/', (string) $rate_id)) {
+                return $rate_id;
+            }
+        }
         return $default;
     }
 
@@ -183,14 +189,15 @@ class EuroParcelComWC_Lockers {
         $user_id = get_current_user_id();
         $saved = $user_id ? get_user_meta($user_id, self::USER_META, true) : array();
         $in_session = WC()->session ? WC()->session->get(self::SESSION) : null;
+        // What was chosen now comes before what the account remembers from another order, also after the address moved to another zone
         $found = array(
+            is_array($in_session) ? $in_session : null,
             is_array($saved) && isset($saved[$instance_id]) ? $saved[$instance_id] : null,
-            is_array($in_session) && isset($in_session['instance_id']) && (int) $in_session['instance_id'] === (int) $instance_id ? $in_session : null,
         );
         $networks = self::networks($instance_id);
         foreach ($found as $locker) {
             if (is_array($locker) && !empty($locker['locker_id']) && isset($locker['carrier_id']) && in_array((int) $locker['carrier_id'], $networks, true)) {
-                return array_merge(array('instance_id' => $instance_id, 'carrier_name' => '', 'locker_name' => '', 'locker_address' => '', 'locker_locality' => '', 'locker_county' => '', 'for_county' => ''), $locker);
+                return array_merge(array('carrier_name' => '', 'locker_name' => '', 'locker_address' => '', 'locker_locality' => '', 'locker_county' => '', 'for_county' => ''), $locker, array('instance_id' => (int) $instance_id));
             }
         }
         return null;

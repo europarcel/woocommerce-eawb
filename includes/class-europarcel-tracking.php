@@ -33,6 +33,9 @@ class EuroParcelComWC_Tracking {
     /** Shipments read one by one in a run: only the full order says that an AWB was cancelled on eawb.ro */
     const SINGLE_READS = 20;
 
+    /** Option: the last shipment read one by one, so the next run goes on after it */
+    const SINGLE_OPTION = 'europarcelcomwc_last_single';
+
     /**
      * Tracking page of an AWB
      *
@@ -76,6 +79,7 @@ class EuroParcelComWC_Tracking {
         if (!get_transient(self::RESUMED)) {
             set_transient(self::RESUMED, 1, HOUR_IN_SECONDS);
             self::resume();
+            EuroParcelComWC_Queue::resume();
         }
     }
 
@@ -111,13 +115,10 @@ class EuroParcelComWC_Tracking {
      * @return   array    The same shipments, updated
      */
     public static function refresh($shipments, &$answers = true) {
-        $single = array();
+        $single = self::single_reads($shipments);
         $batch = array();
         foreach ($shipments as $shipment) {
-            $may_be_cancelled = in_array($shipment['step'], array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED, EuroParcelComWC_Status::CANCEL_ASKED), true);
-            if ($may_be_cancelled && count($single) < self::SINGLE_READS) {
-                $single[] = $shipment;
-            } else {
+            if (!isset($single[$shipment['id']])) {
                 $batch[$shipment['eawb_order_id']] = $shipment;
             }
         }
@@ -137,6 +138,33 @@ class EuroParcelComWC_Tracking {
         return array_map(function ($shipment) use ($updated) {
             return isset($updated[$shipment['id']]) ? $updated[$shipment['id']] : $shipment;
         }, $shipments);
+    }
+
+    /**
+     * The shipments that may have been cancelled on eawb.ro, a part of them at each run, in turn
+     *
+     * @since    2.0.0
+     * @param    array    $shipments    Shipments
+     * @return   array    id => shipment
+     */
+    private static function single_reads($shipments) {
+        $single = array();
+        foreach ($shipments as $shipment) {
+            if (in_array($shipment['step'], array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED), true)) {
+                $single[$shipment['id']] = $shipment;
+            }
+        }
+        if (count($single) <= self::SINGLE_READS) {
+            return $single;
+        }
+        ksort($single);
+        $last = (int) get_option(self::SINGLE_OPTION, 0);
+        $after = array_filter($single, function ($id) use ($last) {
+            return $id > $last;
+        }, ARRAY_FILTER_USE_KEY);
+        $single = array_slice($after + $single, 0, self::SINGLE_READS, true);
+        update_option(self::SINGLE_OPTION, array_keys($single)[count($single) - 1], false);
+        return $single;
     }
 
     /**
@@ -207,7 +235,7 @@ class EuroParcelComWC_Tracking {
         $awb = EuroParcelComWC_Awb::awb_number(isset($found['awb']) ? $found['awb'] : '');
         $step = $awb === '' && $shipment['awb'] === '' ? EuroParcelComWC_Status::PENDING : EuroParcelComWC_Status::from_eawb(max(1, $status_id));
         // The courier does not know about the request, so only its end changes this step
-        if ($shipment['step'] === EuroParcelComWC_Status::CANCEL_ASKED && in_array($step, array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED), true)) {
+        if ($shipment['step'] === EuroParcelComWC_Status::CANCEL_ASKED && in_array($step, array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED, EuroParcelComWC_Status::STOPPED), true)) {
             $step = EuroParcelComWC_Status::CANCEL_ASKED;
         }
         $history = self::history(isset($found['history']) ? (array) $found['history'] : array());
@@ -227,8 +255,10 @@ class EuroParcelComWC_Tracking {
             $data['status_at'] = $history[0]['at'];
         }
         $before = $shipment;
-        $shipment = EuroParcelComWC_Shipments::update($shipment['id'], $data);
-        if ($shipment['awb'] !== $before['awb'] || $shipment['step'] !== $before['step']) {
+        // Two requests can read the same news at the same time: only the one that writes it tells the customer
+        $is_first = EuroParcelComWC_Shipments::move($before, $data);
+        $shipment = EuroParcelComWC_Shipments::find($before['id']);
+        if ($is_first && ($shipment['awb'] !== $before['awb'] || $shipment['step'] !== $before['step'])) {
             self::changed($shipment, $before);
         }
         return EuroParcelComWC_Shipments::find($shipment['id']);
@@ -283,6 +313,9 @@ class EuroParcelComWC_Tracking {
             /* translators: 1: AWB number, 2: status */
             $order->add_order_note(sprintf(__('eAWB: AWB %1$s: %2$s.', 'europarcel-com'), $shipment['awb'], EuroParcelComWC_Status::label($shipment['step'])));
         }
+        if ($shipment['step'] === EuroParcelComWC_Status::STOPPED) {
+            EuroParcelComWC_Awb::write_awb_meta($order);
+        }
         if (self::has_left($shipment['step']) && !self::has_left($before['step'])) {
             EuroParcelComWC_Fulfillments::shipped($shipment);
         }
@@ -301,6 +334,17 @@ class EuroParcelComWC_Tracking {
     }
 
     /**
+     * Whether an order is finished or cancelled: a parcel does not open it again
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   bool
+     */
+    public static function is_closed($order) {
+        return $order->has_status(array('completed', 'cancelled', 'refunded', 'failed', 'trash'));
+    }
+
+    /**
      * Change the status of the order, only when the owner asked for it in the settings
      *
      * @since    2.0.0
@@ -309,8 +353,7 @@ class EuroParcelComWC_Tracking {
      * @param    array       $before      Shipment before
      */
     private static function move_order($order, $shipment, $before) {
-        // A finished or cancelled order is not opened again by a parcel
-        if ($order->has_status(array('completed', 'cancelled', 'refunded', 'failed'))) {
+        if (self::is_closed($order)) {
             return;
         }
         $status = '';
@@ -337,6 +380,6 @@ class EuroParcelComWC_Tracking {
      * @return   bool
      */
     public static function has_left($step) {
-        return !in_array($step, array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED, EuroParcelComWC_Status::CANCEL_ASKED, EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::EXPIRED), true);
+        return !in_array($step, array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::CREATED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED, EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::EXPIRED), true);
     }
 }

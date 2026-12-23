@@ -48,13 +48,26 @@ class EuroParcelComWC_Api_Errors {
             /* translators: %d: HTTP status code */
             $message = sprintf(__('eAWB refused the request (code %d).', 'europarcel-com'), $status);
         }
-        return new WP_Error('europarcelcomwc_' . strtolower($code !== '' ? $code : 'http_' . $status), $message, array(
+        $name = $status === 429 && $code !== 'RETRY_LATER' ? 'too_many' : strtolower($code !== '' ? $code : 'http_' . $status);
+        return new WP_Error('europarcelcomwc_' . $name, $message, array(
             'status' => in_array($status, array(400, 401, 402, 403, 404, 409, 422, 429), true) ? $status : 400,
             'api_code' => $code,
             'fields' => $fields,
             'eawb_order_id' => isset($data['order_id']) ? absint($data['order_id']) : 0,
             'awb' => isset($data['awb_number']) ? EuroParcelComWC_Awb::awb_number($data['awb_number']) : '',
         ));
+    }
+
+    /**
+     * Whether eAWB refused a request only because too many came in a minute; it has two limits, each with its own answer
+     *
+     * @since    2.0.0
+     * @param    WP_Error    $error    Error
+     * @return   bool
+     */
+    public static function is_too_many($error) {
+        $data = (array) $error->get_error_data();
+        return isset($data['status'], $data['api_code']) && $data['status'] === 429 && $data['api_code'] !== 'RETRY_LATER';
     }
 
     /**

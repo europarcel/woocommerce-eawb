@@ -42,7 +42,7 @@ class EuroParcelComWC_Draft {
             'parcels' => array(self::parcel($order)),
             'content' => self::content($order),
             'cod_amount' => self::cod_amount($order),
-            'insurance_amount' => EuroParcelComWC_Settings::get('insurance') === 'order' ? (float) EuroParcelComWC_Currency::to_ron(self::order_total($order), $order->get_currency()) : 0.0,
+            'insurance_amount' => EuroParcelComWC_Settings::get('insurance') === 'order' ? EuroParcelComWC_Currency::to_ron(self::order_total($order), $order->get_currency()) : 0.0,
             'open_package' => (bool) EuroParcelComWC_Settings::get('open_package'),
             'sms_recipient' => (bool) EuroParcelComWC_Settings::get('sms_recipient'),
             'articles' => self::articles($order),
@@ -71,7 +71,7 @@ class EuroParcelComWC_Draft {
         if (isset($changes['cod_amount']) || isset($saved['cod_amount'])) {
             return $changes;
         }
-        $gone = array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED);
+        $gone = array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::CANCEL_ASKED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED);
         foreach (EuroParcelComWC_Shipments::for_order($order->get_id()) as $shipment) {
             if ($shipment['cod_amount'] > 0 && !in_array($shipment['step'], $gone, true)) {
                 $changes['cod_amount'] = 0;
@@ -109,6 +109,21 @@ class EuroParcelComWC_Draft {
     }
 
     /**
+     * After an AWB was made, only the corrected address and the way of delivery stay for the next one
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order, saved by the caller
+     */
+    public static function keep_address($order) {
+        $kept = array_intersect_key(self::saved_changes($order), array('address' => 1, 'delivery' => 1));
+        if ($kept) {
+            $order->update_meta_data(self::META, array('for' => self::fingerprint($order), 'changes' => $kept));
+        } else {
+            $order->delete_meta_data(self::META);
+        }
+    }
+
+    /**
      * The changes kept for an order, dropped once its address or products changed in the shop
      *
      * @since    2.0.0
@@ -130,9 +145,9 @@ class EuroParcelComWC_Draft {
     public static function fingerprint($order) {
         $items = array();
         foreach ($order->get_items() as $item) {
-            $items[] = $item->get_product_id() . ':' . $item->get_variation_id() . ':' . $item->get_quantity();
+            $items[] = $item->get_product_id() . ':' . $item->get_variation_id() . ':' . ($item->get_quantity() + $order->get_qty_refunded_for_item($item->get_id()));
         }
-        return md5((string) wp_json_encode(array($order->get_address('shipping'), $order->get_address('billing'), $items, $order->get_total(), $order->get_payment_method(), self::delivery($order))));
+        return md5((string) wp_json_encode(array($order->get_address('shipping'), $order->get_address('billing'), $items, $order->get_total(), $order->get_total_refunded(), $order->get_payment_method(), self::delivery($order))));
     }
 
     /**
@@ -607,6 +622,10 @@ class EuroParcelComWC_Draft {
         } elseif (!$domestic && $draft['cod_amount'] > 0) {
             $add('cod_abroad', 'cod_amount', 'error', __('Couriers do not collect cash on delivery outside Romania. Agree another payment with the customer, then set the amount to 0.', 'europarcel-com'));
         }
+        if ($draft['insurance_amount'] === null) {
+            /* translators: %s: currency code */
+            $add('insurance_rate', 'insurance_amount', 'error', sprintf(__('The insurance is in RON: write the amount, or set the %s rate in settings.', 'europarcel-com'), $order->get_currency()));
+        }
         if (mb_strlen($draft['content']) < 3) {
             $add('content', 'content', 'error', __('Say in a few words what is in the parcel.', 'europarcel-com'));
         }
@@ -671,7 +690,11 @@ class EuroParcelComWC_Draft {
             }
         }
 
-        $from = array('address_id' => EuroParcelComWC_Account::address_id('shipping'));
+        $address_ids = array_map(function ($type) {
+            $address_id = EuroParcelComWC_Account::address_id($type);
+            return is_wp_error($address_id) ? 0 : $address_id;
+        }, array('from' => 'shipping', 'billing' => 'billing'));
+        $from = array('address_id' => $address_ids['from']);
         if (in_array($service_id, array(3, 4), true)) {
             $dropoffs = EuroParcelComWC_Settings::get('dropoff_lockers');
             $from['fixed_location_id'] = isset($dropoffs[$carrier_id]['id']) ? $dropoffs[$carrier_id]['id'] : 0;
@@ -738,7 +761,7 @@ class EuroParcelComWC_Draft {
         return (array) apply_filters('europarcelcomwc_payload', array(
             'carrier_id' => (int) $carrier_id,
             'service_id' => (int) $service_id,
-            'billing_to' => array('billing_address_id' => EuroParcelComWC_Account::address_id('billing')),
+            'billing_to' => array('billing_address_id' => $address_ids['billing']),
             'address_from' => $from,
             'address_to' => $to,
             'content' => $content,

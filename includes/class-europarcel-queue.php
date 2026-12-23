@@ -37,8 +37,11 @@ class EuroParcelComWC_Queue {
     /** Answers after which the order has an AWB, or may have one */
     const NOT_FAILED = array('europarcelcomwc_has_awb', 'europarcelcomwc_adopted', 'europarcelcomwc_checking', 'europarcelcomwc_busy');
 
-    /** eAWB takes a limited number of requests in a minute */
-    const TOO_MANY = 'europarcelcomwc_http_429';
+    /** How many times an order is tried again by itself after eAWB did not answer */
+    const TRIES = 5;
+
+    /** Option: what was planned when the plugin was turned off */
+    const PAUSED_OPTION = 'europarcelcomwc_paused';
 
     /**
      * Put an order in line
@@ -80,8 +83,8 @@ class EuroParcelComWC_Queue {
         if (is_wp_error($result) && $result->get_error_code() === 'europarcelcomwc_busy') {
             return $result;
         }
-        // Many orders at once: this one keeps its place and is tried again
-        if (is_wp_error($result) && $result->get_error_code() === self::TOO_MANY) {
+        // Many orders at once, or eAWB does not answer for a while: this one keeps its place and is tried again
+        if (self::try_again($result, $order_id)) {
             as_unschedule_action(self::RUN_HOOK, array($order_id), 'europarcel-com');
             as_schedule_single_action(time() + self::GRACE_SECONDS, self::RUN_HOOK, array($order_id), 'europarcel-com');
             return $result;
@@ -93,6 +96,74 @@ class EuroParcelComWC_Queue {
             self::clear($order);
         }
         return $result;
+    }
+
+    /**
+     * Whether the AWB of an order was not made only because eAWB could not answer now, so it is worth another try
+     *
+     * @since    2.0.0
+     * @param    mixed    $result      What the try gave
+     * @param    int      $order_id    Order id
+     * @return   bool
+     */
+    private static function try_again($result, $order_id) {
+        $tries = 'europarcelcomwc_tries_' . (int) $order_id;
+        $is_busy = is_wp_error($result) && EuroParcelComWC_Api_Errors::is_too_many($result);
+        $is_silent = is_wp_error($result) && in_array($result->get_error_code(), array(EuroParcelComWC_Api::NO_ANSWER, 'europarcelcomwc_unreachable'), true);
+        // The limit of requests passes in a minute; an eAWB that does not answer is not asked forever
+        if ($is_busy || ($is_silent && (int) get_transient($tries) < self::TRIES)) {
+            if ($is_silent) {
+                set_transient($tries, (int) get_transient($tries) + 1, DAY_IN_SECONDS);
+            }
+            return true;
+        }
+        delete_transient($tries);
+        return false;
+    }
+
+    /**
+     * Remember what is planned while the plugin is off, when nothing can run it
+     *
+     * @since    2.0.0
+     */
+    public static function pause() {
+        $paused = array();
+        foreach (array(self::RUN_HOOK, self::AUTO_HOOK, EuroParcelComWC_Awb::CHECK_HOOK) as $hook) {
+            foreach (as_get_scheduled_actions(array('hook' => $hook, 'group' => 'europarcel-com', 'status' => ActionScheduler_Store::STATUS_PENDING, 'per_page' => 500)) as $action) {
+                $args = $action->get_args();
+                $paused[] = array($hook, (int) reset($args));
+            }
+        }
+        if ($paused) {
+            update_option(self::PAUSED_OPTION, array('at' => time(), 'actions' => $paused), false);
+        }
+    }
+
+    /**
+     * Plan again what waited when the plugin was turned off
+     *
+     * @since    2.0.0
+     */
+    public static function resume() {
+        $paused = get_option(self::PAUSED_OPTION);
+        if (!is_array($paused) || !delete_option(self::PAUSED_OPTION)) {
+            return;
+        }
+        foreach ($paused['actions'] as $place => $action) {
+            list($hook, $order_id) = $action;
+            $is_check = $hook === EuroParcelComWC_Awb::CHECK_HOOK;
+            // After a day nobody expects an AWB to be paid by itself; what was already asked for is always checked
+            if (!$is_check && time() - $paused['at'] > DAY_IN_SECONDS) {
+                $order = $hook === self::RUN_HOOK ? wc_get_order($order_id) : null;
+                if ($order && self::state($order)) {
+                    self::fail($order, __('The eAWB plugin was turned off meanwhile, so the AWB was not made.', 'europarcel-com'));
+                }
+                continue;
+            }
+            if (!as_has_scheduled_action($hook, array($order_id), 'europarcel-com')) {
+                as_schedule_single_action(time() + 60 + 5 * $place, $hook, array($order_id), 'europarcel-com');
+            }
+        }
     }
 
     /**
@@ -161,11 +232,12 @@ class EuroParcelComWC_Queue {
         if (!$order || !EuroParcelComWC_Settings::get('auto_create') || !$order->has_status((array) EuroParcelComWC_Settings::get('ready_statuses')) || !EuroParcelComWC_Draft::needs_shipping($order) || EuroParcelComWC_Awb::attempt($order) || EuroParcelComWC_Shipments::for_order($order_id)) {
             return;
         }
-        if (EuroParcelComWC_Settings::get('auto_skip_cod') && EuroParcelComWC_Draft::is_cod($order)) {
+        // Taken out of the list by the owner: this order does not go with eAWB
+        if ($order->get_meta(EuroParcelComWC_Awb::SKIP_META) || (EuroParcelComWC_Settings::get('auto_skip_cod') && EuroParcelComWC_Draft::is_cod($order))) {
             return;
         }
         $result = self::auto_result($order);
-        if (is_wp_error($result) && $result->get_error_code() === self::TOO_MANY) {
+        if (self::try_again($result, $order_id)) {
             as_schedule_single_action(time() + self::GRACE_SECONDS, self::AUTO_HOOK, array((int) $order_id), 'europarcel-com');
             return;
         }

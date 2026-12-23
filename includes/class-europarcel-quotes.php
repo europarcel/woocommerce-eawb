@@ -34,6 +34,12 @@ class EuroParcelComWC_Quotes {
      * @return   array|WP_Error    offers (cheapest first), recommended (offer key), missing_dropoff (couriers that need a drop-off locker)
      */
     public static function for_draft($draft, $order) {
+        foreach (array('shipping', 'billing') as $type) {
+            $address_id = EuroParcelComWC_Account::address_id($type);
+            if (is_wp_error($address_id)) {
+                return $address_id;
+            }
+        }
         $body = EuroParcelComWC_Draft::payload($draft, $order);
         if (!$body['address_from']['address_id']) {
             return new WP_Error('europarcelcomwc_no_sender', __('Your eAWB account has no pickup address. Add one on eawb.ro, then choose it in the eAWB settings.', 'europarcel-com'), array('status' => 422));

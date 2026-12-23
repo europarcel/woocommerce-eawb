@@ -32,6 +32,8 @@ class EuroParcelComWC_Awb {
     const AWB_META = '_europarcelcomwc_awb';
     /** Order meta: the owner took the order out of the "to ship" list */
     const SKIP_META = '_europarcelcomwc_skip';
+    /** Order meta: the request the owner said was not made; if eAWB made it after all, the next request finds it */
+    const DROPPED_META = '_europarcelcomwc_dropped';
     /** Order meta: how many keys of requests belong to AWBs cancelled before the shop heard of them */
     const SPENT_META = '_europarcelcomwc_spent';
 
@@ -75,8 +77,8 @@ class EuroParcelComWC_Awb {
         wc_set_time_limit(180);
         try {
             // Read again under the lock, another tab may have finished meanwhile
-            $order = wc_get_order($order->get_id());
-            return self::create_locked($order, $args);
+            $order = self::read_again($order->get_id());
+            return $order ? self::create_locked($order, $args) : new WP_Error('europarcelcomwc_no_order', __('The order does not exist any more.', 'europarcel-com'), array('status' => 404));
         } finally {
             delete_option($lock);
         }
@@ -146,6 +148,21 @@ class EuroParcelComWC_Awb {
         }
 
         $key = self::next_key($order);
+        $dropped = $order->get_meta(self::DROPPED_META);
+        if (is_array($dropped) && isset($dropped['key']) && $dropped['key'] === $key) {
+            // The request given up before had the same key, so eAWB would answer with its AWB and not with this one
+            $found = self::made_by($dropped);
+            if (is_wp_error($found)) {
+                return $found;
+            }
+            if (count($found) === 1) {
+                return self::found_after_all($order, $found[0], $dropped);
+            }
+        }
+        if ($args['changes']) {
+            // The next parcel of the order goes to the corrected address too
+            EuroParcelComWC_Draft::save_changes($order, $args['changes']);
+        }
         $body['idempotency_key'] = $key;
         $body['store_order'] = array(
             'platform' => 'woocommerce',
@@ -177,7 +194,7 @@ class EuroParcelComWC_Awb {
         as_schedule_single_action(time() + self::CHECK_SECONDS, self::CHECK_HOOK, array($order->get_id()), 'europarcel-com');
 
         $response = EuroParcelComWC_Api::post('orders', $body, 100);
-        EuroParcelComWC_Account::forget();
+        EuroParcelComWC_Account::forget_balance();
 
         if (is_wp_error($response)) {
             $data = (array) $response->get_error_data();
@@ -214,6 +231,11 @@ class EuroParcelComWC_Awb {
         $shipment = self::add($order, array(
             'eawb_order_id' => absint(isset($made['order_id']) ? $made['order_id'] : 0),
             'awb' => self::awb_number(isset($made['awb_number']) ? $made['awb_number'] : ''),
+            // What eAWB made is written, also when it is not what was asked for now
+            'carrier_id' => !empty($made['carrier_id']) ? absint($made['carrier_id']) : $offer['carrier_id'],
+            'carrier_name' => !empty($made['carrier_id']) && (int) $made['carrier_id'] !== $offer['carrier_id'] && !empty($made['carrier']) ? sanitize_text_field($made['carrier']) : $offer['carrier_name'],
+            'service_id' => !empty($made['service_id']) ? absint($made['service_id']) : $offer['service_id'],
+            'cod_amount' => isset($made['extra']) ? (float) (isset($made['extra']['bank_repayment_amount']) ? $made['extra']['bank_repayment_amount'] : 0) : $attempt['cod_amount'],
             'price' => isset($made['price']['total']) ? (float) $made['price']['total'] : $offer['price'],
             'track_url' => esc_url_raw(isset($made['track_url']) ? (string) $made['track_url'] : ''),
             'pickup_date' => $offer['pickup_date'] !== '' ? $offer['pickup_date'] : null,
@@ -223,6 +245,19 @@ class EuroParcelComWC_Awb {
             EuroParcelComWC_Product_Customs::remember($draft['articles']);
         }
         return $shipment;
+    }
+
+    /**
+     * An order as it is in the database now: a request to eAWB takes long enough for somebody else to change it
+     *
+     * @since    2.0.0
+     * @param    int    $order_id    Order id
+     * @return   WC_Order|null    Null when it was deleted
+     */
+    private static function read_again($order_id) {
+        clean_post_cache($order_id);
+        $order = wc_get_order($order_id);
+        return $order instanceof WC_Order ? $order : null;
     }
 
     /**
@@ -343,12 +378,14 @@ class EuroParcelComWC_Awb {
      * @return   array|WP_Error
      */
     private static function add($order, $data, $source = 'shop') {
+        $order_id = $order->get_id();
+        $order = self::read_again($order_id);
         $row = array_intersect_key($data, array_flip(array('eawb_order_id', 'awb', 'carrier_id', 'carrier_name', 'service_id', 'locker', 'price', 'cod_amount', 'track_url', 'pickup_date', 'delivery_date', 'needs_print', 'order_hash', 'notified')));
-        $row['order_id'] = $order->get_id();
+        $row['order_id'] = $order_id;
         $row['source'] = $source;
         if ($source !== 'shop') {
             $row['notified'] = EuroParcelComWC_Customer_Tracking::EAWB_WRITES;
-            $row['locker'] = self::locker_text(EuroParcelComWC_Draft::for_order($order)['delivery']);
+            $row['locker'] = $order ? self::locker_text(EuroParcelComWC_Draft::for_order($order)['delivery']) : '';
         }
         $row['step'] = $data['awb'] === '' ? EuroParcelComWC_Status::PENDING : EuroParcelComWC_Status::CREATED;
         $row['status_id'] = $data['awb'] === '' ? 0 : 1;
@@ -369,6 +406,11 @@ class EuroParcelComWC_Awb {
                 return new WP_Error('europarcelcomwc_linked', __('This AWB is already on an order.', 'europarcel-com'), array('status' => 409));
             }
         }
+        if (!$order) {
+            // Deleted while the AWB was made: the AWB stays in the list of shipments, where it can be cancelled
+            as_unschedule_action(self::CHECK_HOOK, array($order_id), 'europarcel-com');
+            return $shipment ? $shipment : new WP_Error('europarcelcomwc_no_order', __('The order does not exist any more.', 'europarcel-com'), array('status' => 404));
+        }
         if (!$shipment) {
             // The AWB is paid: it is written on the order even when the table refuses it
             /* translators: 1: AWB number, 2: eAWB order number */
@@ -376,8 +418,9 @@ class EuroParcelComWC_Awb {
             return new WP_Error('europarcelcomwc_not_saved', __('The AWB was made, but the shop could not save it. Its number is in the order notes.', 'europarcel-com'), array('status' => 500));
         }
         self::end_attempt($order, false);
-        $order->delete_meta_data(EuroParcelComWC_Draft::META);
+        EuroParcelComWC_Draft::keep_address($order);
         $order->delete_meta_data(self::SKIP_META);
+        $order->delete_meta_data(self::DROPPED_META);
         EuroParcelComWC_Queue::clear($order);
         self::write_awb_meta($order);
 
@@ -404,7 +447,7 @@ class EuroParcelComWC_Awb {
         do_action('europarcelcomwc_shipment_created', $shipment, $order);
 
         $status = $source === 'shop' ? EuroParcelComWC_Settings::get('status_after_awb') : '';
-        if ($status) {
+        if ($status && !EuroParcelComWC_Tracking::is_closed($order)) {
             $order->update_status($status, __('eAWB: AWB made.', 'europarcel-com') . ' ');
         }
         return EuroParcelComWC_Shipments::find($shipment['id']);
@@ -455,18 +498,13 @@ class EuroParcelComWC_Awb {
                 $order->add_order_note(sprintf(__('eAWB: the AWB was not made (eAWB order %d). If the wallet was charged for it, write to the eAWB team with this number.', 'europarcel-com'), $attempt['eawb_order_id']));
                 return null;
             }
-            $candidates = array($found);
+            $paid = self::only_paid(array($found));
         } else {
-            $response = EuroParcelComWC_Api::get('orders', array_filter(array('per_page' => 200, 'idempotency_key' => isset($attempt['key']) ? $attempt['key'] : '')));
-            if (is_wp_error($response)) {
+            $paid = self::made_by($attempt);
+            if (is_wp_error($paid)) {
                 return self::checking_error();
             }
-            $candidates = self::matching_orders(isset($response['list']) ? (array) $response['list'] : array(), $attempt);
         }
-
-        $paid = array_values(array_filter($candidates, function ($found) {
-            return !isset($found['order_status']) || !in_array($found['order_status'], array('failed', 'pending_payment', 'refunded'), true);
-        }));
         if (count($paid) === 1) {
             return self::add($order, self::from_listed($paid[0]) + $attempt);
         }
@@ -481,6 +519,50 @@ class EuroParcelComWC_Awb {
             EuroParcelComWC_Queue::fail($order, $message);
         }
         return null;
+    }
+
+    /**
+     * The paid eAWB orders that a request made
+     *
+     * @since    2.0.0
+     * @param    array    $attempt    Attempt
+     * @return   array|WP_Error    Orders from the API: one, none, or several when only a person can tell which it is
+     */
+    private static function made_by($attempt) {
+        $response = EuroParcelComWC_Api::get('orders', array_filter(array('per_page' => 200, 'idempotency_key' => isset($attempt['key']) ? $attempt['key'] : '')));
+        return is_wp_error($response) ? $response : self::only_paid(self::matching_orders(isset($response['list']) ? (array) $response['list'] : array(), $attempt));
+    }
+
+    /**
+     * The eAWB orders that took money and still stand
+     *
+     * @since    2.0.0
+     * @param    array    $listed    Orders from the API
+     * @return   array
+     */
+    private static function only_paid($listed) {
+        return array_values(array_filter($listed, function ($found) {
+            return !isset($found['order_status']) || !in_array($found['order_status'], array('failed', 'pending_payment', 'refunded'), true);
+        }));
+    }
+
+    /**
+     * A request given up as not made had made its AWB: bring it here instead of paying again
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order      Order
+     * @param    array       $found      Order from the API
+     * @param    array       $attempt    Attempt
+     * @return   WP_Error    What happened, for the person who works on the order
+     */
+    private static function found_after_all($order, $found, $attempt) {
+        $shipment = self::add($order, self::from_listed($found) + $attempt);
+        return is_wp_error($shipment) ? $shipment : new WP_Error('europarcelcomwc_adopted', sprintf(
+            /* translators: 1: AWB number, 2: courier name */
+            __('eAWB did make the AWB %1$s with %2$s at the first try. Nothing else was paid. Cancel it if you want another one.', 'europarcel-com'),
+            $shipment['awb'] !== '' ? $shipment['awb'] : '#' . $shipment['eawb_order_id'],
+            $shipment['carrier_name']
+        ), array('status' => 409));
     }
 
     /**
@@ -531,14 +613,25 @@ class EuroParcelComWC_Awb {
     }
 
     /**
-     * The owner looked on eawb.ro and says the AWB was not made
+     * The owner looked on eawb.ro and says the AWB was not made; eAWB is asked once more
      *
      * @since    2.0.0
      * @param    WC_Order    $order    Order
+     * @return   WP_Error|null    What happened when the AWB was made after all
      */
     public static function drop_attempt($order) {
+        $attempt = self::attempt($order);
+        if (!$attempt) {
+            return null;
+        }
+        $found = self::made_by($attempt);
+        if (is_array($found) && count($found) === 1) {
+            return self::found_after_all($order, $found[0], $attempt);
+        }
+        $order->update_meta_data(self::DROPPED_META, $attempt);
         self::end_attempt($order);
         $order->add_order_note(__('eAWB: marked by hand as not made. A new AWB can be made.', 'europarcel-com'), 0, true);
+        return null;
     }
 
     /**
@@ -553,7 +646,7 @@ class EuroParcelComWC_Awb {
             return new WP_Error('europarcelcomwc_other_site', __('This looks like a copy of your shop, so AWBs are turned off here. Confirm the new address in the eAWB settings.', 'europarcel-com'), array('status' => 403));
         }
         $response = EuroParcelComWC_Api::delete('orders/' . $shipment['eawb_order_id']);
-        EuroParcelComWC_Account::forget();
+        EuroParcelComWC_Account::forget_balance();
         if (is_wp_error($response)) {
             if ($response->get_error_code() === EuroParcelComWC_Api::NO_ANSWER) {
                 // Asking twice is safe here, so the shipment just gets its real state
@@ -570,8 +663,10 @@ class EuroParcelComWC_Awb {
         if ($status === 'approved') {
             return array('shipment' => self::mark_cancelled($shipment, $order), 'result' => 'cancelled');
         }
-        $shipment = EuroParcelComWC_Shipments::update($shipment['id'], array('step' => EuroParcelComWC_Status::CANCEL_ASKED));
-        if ($order) {
+        $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
+        $is_first = $shipment['step'] !== EuroParcelComWC_Status::CANCEL_ASKED && EuroParcelComWC_Shipments::move($shipment, array('step' => EuroParcelComWC_Status::CANCEL_ASKED));
+        $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
+        if ($order && $is_first) {
             /* translators: %s: AWB number */
             $order->add_order_note(sprintf(__('eAWB: the cancellation of the AWB %s was asked for. The courier has not confirmed it and the money is not back yet.', 'europarcel-com'), $shipment['awb']), 0, true);
         }
@@ -587,8 +682,13 @@ class EuroParcelComWC_Awb {
      * @return   array    The shipment
      */
     public static function mark_cancelled($shipment, $order) {
+        // Asked by two people at the same time, it is told once
+        $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
+        if ($shipment['step'] === EuroParcelComWC_Status::CANCELLED || !EuroParcelComWC_Shipments::move($shipment, array('step' => EuroParcelComWC_Status::CANCELLED, 'fulfillment_id' => 0, 'status_at' => current_time('mysql', true)))) {
+            return EuroParcelComWC_Shipments::find($shipment['id']);
+        }
         EuroParcelComWC_Fulfillments::cancelled($shipment);
-        $shipment = EuroParcelComWC_Shipments::update($shipment['id'], array('step' => EuroParcelComWC_Status::CANCELLED, 'fulfillment_id' => 0, 'status_at' => current_time('mysql', true)));
+        $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
         if ($order) {
             self::write_awb_meta($order);
             /* translators: 1: AWB number, 2: price */
@@ -666,6 +766,11 @@ class EuroParcelComWC_Awb {
             $listed = isset($response['list']) ? (array) $response['list'] : array();
             foreach ($listed as $found) {
                 if (strcasecmp((string) $found['awb'], $awb) === 0) {
+                    $for = isset($found['store_order_id']) ? (string) $found['store_order_id'] : '';
+                    if ($for !== '' && $for !== (string) $order->get_id() && wc_get_order(absint($for)) && !self::is_older($found, wc_get_order(absint($for)))) {
+                        /* translators: %s: order number */
+                        return new WP_Error('europarcelcomwc_other_order', sprintf(__('This AWB was made for the order %s.', 'europarcel-com'), wc_get_order(absint($for))->get_order_number()), array('status' => 409));
+                    }
                     $shipment = self::add($order, self::from_listed($found), 'eawb');
                     return is_wp_error($shipment) ? $shipment : EuroParcelComWC_Tracking::refresh(array($shipment))[0];
                 }
@@ -728,7 +833,7 @@ class EuroParcelComWC_Awb {
      * @return   bool
      */
     public static function is_printable($shipment) {
-        return $shipment['awb'] !== '' && $shipment['step'] !== EuroParcelComWC_Status::CANCELLED;
+        return $shipment['awb'] !== '' && !in_array($shipment['step'], array(EuroParcelComWC_Status::CANCELLED, EuroParcelComWC_Status::STOPPED), true);
     }
 
     /**
@@ -778,7 +883,7 @@ class EuroParcelComWC_Awb {
     public static function write_awb_meta($order) {
         $numbers = array();
         foreach (EuroParcelComWC_Shipments::for_order($order->get_id()) as $shipment) {
-            if ($shipment['awb'] !== '' && EuroParcelComWC_Shipments::is_active($shipment)) {
+            if ($shipment['awb'] !== '' && EuroParcelComWC_Shipments::is_active($shipment) && $shipment['step'] !== EuroParcelComWC_Status::STOPPED) {
                 $numbers[] = $shipment['awb'];
             }
         }

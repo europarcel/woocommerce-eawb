@@ -67,6 +67,26 @@ class EuroParcelComWC_Live_Price {
     }
 
     /**
+     * Whether the price of locker delivery depends on the network, so the one shown before the choice is only the lowest
+     *
+     * @since    2.0.0
+     * @param    WC_Shipping_Method    $method      Method of the zone
+     * @param    array                 $package     Package
+     * @param    int[]                 $networks    Couriers whose lockers are offered
+     * @return   bool
+     */
+    public static function is_by_network($method, $package, $networks) {
+        $prices = array();
+        foreach (count($networks) > 1 ? $networks : array() as $carrier_id) {
+            $price = self::get($method, $package, array('service_id' => 2, 'carrier_id' => $carrier_id));
+            if ($price !== null) {
+                $prices[] = (string) round($price, 2);
+            }
+        }
+        return count(array_unique($prices)) > 1;
+    }
+
+    /**
      * Price of each locker network, as the customer sees it next to the lockers
      *
      * @since    2.0.0

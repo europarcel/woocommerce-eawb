@@ -69,7 +69,7 @@
 			},
 			h( 'ol', { className: 'europarcel-steps' }, h( 'li', null, __( 'Open your eAWB account, page Integrations.', 'europarcel-com' ), ' ', h( NewTab, { href: app.keyUrl }, __( 'Open eawb.ro', 'europarcel-com' ) ) ), h( 'li', null, __( 'Copy the API key.', 'europarcel-com' ) ), h( 'li', null, __( 'Paste it here.', 'europarcel-com' ) ) ),
 			h( Text, { label: __( 'API key', 'europarcel-com' ), value: key, onChange: setKey, autoComplete: 'off', spellCheck: false } ),
-			h( 'div', { className: 'europarcel-actions' }, h( Button, { type: 'submit', variant: 'primary', isBusy: busy, disabled: busy || ! key.trim(), __next40pxDefaultSize: true }, __( 'Connect', 'europarcel-com' ) ), open && h( Button, { variant: 'tertiary', onClick: () => setOpen( false ), __next40pxDefaultSize: true }, __( 'Give up', 'europarcel-com' ) ) )
+			h( 'div', { className: 'europarcel-actions' }, h( Button, { type: 'submit', variant: 'primary', isBusy: busy, disabled: busy || ! key.trim(), __next40pxDefaultSize: true }, __( 'Connect', 'europarcel-com' ) ), open && h( Button, { variant: 'tertiary', onClick: () => { setOpen( false ); setKey( '' ); setError( null ); }, __next40pxDefaultSize: true }, __( 'Give up', 'europarcel-com' ) ) )
 		);
 		return h(
 			Section,
@@ -270,20 +270,21 @@
 			h(
 				Section,
 				{ id: 'statuses', title: __( 'Order status', 'europarcel-com' ), help: __( 'The status is yours. eAWB changes it only if you ask for it here.', 'europarcel-com' ) },
-				h( Checks, { label: __( 'Orders shown as ready to ship', 'europarcel-com' ), options: data.statuses.filter( ( status ) => ! [ 'cancelled', 'refunded', 'failed', 'checkout-draft' ].includes( status.value ) ), value: now.ready_statuses, onChange: ( ready_statuses ) => set( { ready_statuses } ) } ),
+				h( Checks, { label: __( 'Orders shown as ready to ship', 'europarcel-com' ), options: data.statuses.filter( ( status ) => ! [ 'cancelled', 'refunded', 'failed', 'checkout-draft' ].includes( status.value ) ), value: now.ready_statuses, disabled: ! data.can_ship, onChange: ( ready_statuses ) => set( { ready_statuses } ) } ),
 				h( 'div', { className: 'europarcel-fields' }, h( Pick, { label: __( 'After the AWB is made', 'europarcel-com' ), value: now.status_after_awb, options: statuses, onChange: ( status_after_awb ) => set( { status_after_awb } ) } ), h( Pick, { label: __( 'After the courier takes the parcel', 'europarcel-com' ), value: now.status_after_pickup, options: statuses, onChange: ( status_after_pickup ) => set( { status_after_pickup } ) } ), h( Pick, { label: __( 'After the delivery', 'europarcel-com' ), value: now.status_after_delivery, options: statuses, onChange: ( status_after_delivery ) => set( { status_after_delivery } ) } ) ),
 				movesStatus && h( Message, { type: 'warning' }, __( 'A new status can start other things in your shop: the invoice, e-mails to the customer, stock.', 'europarcel-com' ) )
 			),
 			h(
 				Section,
 				{ id: 'automatic', title: __( 'AWB by itself', 'europarcel-com' ), help: __( 'Off by default. Turn it on after a few AWBs made by hand look right.', 'europarcel-com' ) },
-				h( ToggleControl, { label: __( 'Make the AWB when an order becomes ready to ship', 'europarcel-com' ), checked: now.auto_create, onChange: ( auto_create ) => set( { auto_create } ), __nextHasNoMarginBottom: true } ),
-				now.auto_create &&
+				h( ToggleControl, { label: __( 'Make the AWB when an order becomes ready to ship', 'europarcel-com' ), checked: now.auto_create, disabled: ! data.can_ship, onChange: ( auto_create ) => set( { auto_create } ), __nextHasNoMarginBottom: true } ),
+				! data.can_ship && h( 'p', { className: 'europarcel-muted' }, __( 'Your role cannot make AWBs, so it cannot change this and the orders shown as ready to ship.', 'europarcel-com' ) ),
+				now.auto_create && data.can_ship &&
 					h(
 						Fragment,
 						null,
 						h( Message, { type: 'warning' }, __( 'Each AWB is paid from the wallet at once, without a click. Orders with something to correct wait for you in the list.', 'europarcel-com' ) ),
-						h( NumberField, { label: __( 'Only if the AWB costs at most', 'europarcel-com' ), unit: 'lei', value: now.auto_max_price, onChange: ( auto_max_price ) => set( { auto_max_price } ) } ),
+						h( NumberField, { label: __( 'Only if the AWB costs at most', 'europarcel-com' ), unit: 'lei', help: __( 'Left empty, there is no limit.', 'europarcel-com' ), value: now.auto_max_price, onChange: ( auto_max_price ) => set( { auto_max_price } ) } ),
 						h( ToggleControl, { label: __( 'Also for orders paid at delivery', 'europarcel-com' ), help: __( 'These are the ones customers refuse most often.', 'europarcel-com' ), checked: ! now.auto_skip_cod, onChange: ( on ) => set( { auto_skip_cod: ! on } ), __nextHasNoMarginBottom: true } )
 					)
 			),

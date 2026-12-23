@@ -35,7 +35,7 @@ do_action('woocommerce_email_header', $email_heading, $email);
     ?>
 </p>
 <?php
-EuroParcelComWC_Customer_Tracking::render_email_box($order, false);
+EuroParcelComWC_Customer_Tracking::render_email_box($order, false, $shipment ? $shipment['awb'] : '');
 if ($shipment && $shipment['cod_amount'] > 0) {
     /* translators: %s: amount to pay */
     echo '<p>' . esc_html(sprintf(__('To pay when you receive it: %s.', 'europarcel-com'), EuroParcelComWC_Awb::ron($shipment['cod_amount']))) . '</p>';

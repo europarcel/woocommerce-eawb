@@ -250,16 +250,23 @@ class EuroParcelComWC_Checkout {
         $instance_id = isset($_GET['instance_id']) ? absint($_GET['instance_id']) : 0;
         $county = isset($_GET['county']) ? strtoupper(sanitize_key(wp_unslash($_GET['county']))) : '';
         // phpcs:enable
-        $list = array();
         $refused = null;
-        foreach (EuroParcelComWC_Lockers::networks($instance_id) as $carrier_id) {
-            $lockers = EuroParcelComWC_Lockers::in_county($carrier_id, $county);
-            if (is_wp_error($lockers)) {
+        $list = EuroParcelComWC_Api::within(12, function () use ($instance_id, $county, &$refused) {
+            $list = array();
+            foreach (EuroParcelComWC_Lockers::networks($instance_id) as $carrier_id) {
+                $lockers = EuroParcelComWC_Lockers::in_county($carrier_id, $county);
+                if (!is_wp_error($lockers)) {
+                    $list = array_merge($list, $lockers);
+                    continue;
+                }
                 $refused = $lockers;
-                continue;
+                // The customer does not wait for the same silence once for each network
+                if (in_array($lockers->get_error_code(), array(EuroParcelComWC_Api::NO_ANSWER, 'europarcelcomwc_unreachable'), true)) {
+                    break;
+                }
             }
-            $list = array_merge($list, $lockers);
-        }
+            return $list;
+        });
         if (!$list && $refused) {
             wp_send_json_error(array('message' => __('The list of lockers did not load.', 'europarcel-com')), 503);
         }

@@ -26,6 +26,9 @@ class EuroParcelComWC_Account {
     const CACHE = 'europarcelcomwc_account';
     const CACHE_SECONDS = 300;
 
+    /** @var WP_Error[] Lists of addresses refused in this request, so eAWB is not waited for twice */
+    private static $refused = array();
+
     /**
      * The account as the screens need it
      *
@@ -56,7 +59,16 @@ class EuroParcelComWC_Account {
     }
 
     /**
-     * Drop the kept copy, after anything that changes the wallet or the key
+     * Drop the kept balance, after anything that moves money
+     *
+     * @since    2.0.0
+     */
+    public static function forget_balance() {
+        delete_transient(self::CACHE);
+    }
+
+    /**
+     * Drop everything kept about the account, when the key changes
      *
      * @since    2.0.0
      */
@@ -64,6 +76,7 @@ class EuroParcelComWC_Account {
         delete_transient(self::CACHE);
         delete_transient(self::CACHE . '_shipping');
         delete_transient(self::CACHE . '_billing');
+        self::$refused = array();
     }
 
     /**
@@ -80,8 +93,12 @@ class EuroParcelComWC_Account {
         if (is_array($cached)) {
             return $cached;
         }
+        if (!$fresh && isset(self::$refused[$type])) {
+            return self::$refused[$type];
+        }
         $response = EuroParcelComWC_Api::get('addresses/' . $type, array('all' => 1));
         if (is_wp_error($response)) {
+            self::$refused[$type] = $response;
             return $response;
         }
         $addresses = array();
@@ -110,7 +127,7 @@ class EuroParcelComWC_Account {
      *
      * @since    2.0.0
      * @param    string    $type    shipping or billing
-     * @return   int       Address id, 0 when the account has none
+     * @return   int|WP_Error    Address id, 0 when the account has none, WP_Error when it could not be read
      */
     public static function address_id($type) {
         $zone = EuroParcelComWC_Settings::first_zone_settings();
@@ -121,7 +138,7 @@ class EuroParcelComWC_Account {
         )));
         $addresses = self::addresses($type);
         if (is_wp_error($addresses)) {
-            return $chosen ? $chosen[0] : 0;
+            return $chosen ? $chosen[0] : $addresses;
         }
         $known = array_intersect($chosen, wp_list_pluck($addresses, 'id'));
         if ($known) {

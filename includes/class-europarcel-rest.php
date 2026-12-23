@@ -223,8 +223,8 @@ class EuroParcelComWC_Rest {
         if (is_wp_error($order)) {
             return $order;
         }
-        EuroParcelComWC_Awb::drop_attempt($order);
-        return self::after($order->get_id());
+        $found = EuroParcelComWC_Awb::drop_attempt($order);
+        return is_wp_error($found) ? $found : self::after($order->get_id());
     }
 
     /**
@@ -391,7 +391,7 @@ class EuroParcelComWC_Rest {
     }
 
     /**
-     * Orders that fit what was typed in the search: a number, or the name of the customer
+     * Orders that fit what was typed in the search: a number, or words of the customer's name in any order
      *
      * @since    2.0.0
      * @param    string    $search    Text
@@ -402,7 +402,12 @@ class EuroParcelComWC_Rest {
         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of WooCommerce.
         $ids = array(absint(apply_filters('woocommerce_shortcode_order_tracking_order_id', ltrim($search, '#'))));
         if (preg_match('/^[\p{L}\s\'.-]{3,}$/u', $search)) {
-            $ids = array_merge($ids, array_slice(wc_order_search($search), 0, 500));
+            $named = null;
+            foreach (array_slice(preg_split('/\s+/u', trim($search)), 0, 4) as $word) {
+                $found = array_map('absint', (array) wc_order_search($word));
+                $named = $named === null ? $found : array_intersect($named, $found);
+            }
+            $ids = array_merge($ids, array_slice($named, 0, 500));
         }
         return array_values(array_unique(array_filter(array_map('absint', $ids))));
     }
@@ -417,7 +422,7 @@ class EuroParcelComWC_Rest {
         return array(
             'ready' => array(EuroParcelComWC_Status::CREATED),
             'moving' => array(EuroParcelComWC_Status::PICKED, EuroParcelComWC_Status::TRANSIT, EuroParcelComWC_Status::DELIVERY, EuroParcelComWC_Status::LOCKER),
-            'attention' => array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::PROBLEM, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED, EuroParcelComWC_Status::CANCEL_ASKED),
+            'attention' => array(EuroParcelComWC_Status::PENDING, EuroParcelComWC_Status::PROBLEM, EuroParcelComWC_Status::RETURNED, EuroParcelComWC_Status::LOST, EuroParcelComWC_Status::EXPIRED, EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED),
             'delivered' => array(EuroParcelComWC_Status::DELIVERED),
             'cancelled' => array(EuroParcelComWC_Status::CANCELLED),
         );
@@ -489,9 +494,12 @@ class EuroParcelComWC_Rest {
      *
      * @since    2.0.0
      * @param    WP_REST_Request    $request    orders: list of id, offer, price
-     * @return   array
+     * @return   array|WP_Error
      */
     public static function queue($request) {
+        if (!EuroParcelComWC_Settings::is_full()) {
+            return new WP_Error('europarcelcomwc_off', __('Making AWBs in WooCommerce is turned off in the eAWB settings.', 'europarcel-com'), array('status' => 403));
+        }
         $added = array();
         foreach (array_slice((array) $request->get_param('orders'), 0, self::READY_LIMIT) as $place => $item) {
             $order = isset($item['id']) ? wc_get_order(absint($item['id'])) : null;
@@ -625,11 +633,15 @@ class EuroParcelComWC_Rest {
             'settings' => EuroParcelComWC_Settings::all() + array('shop_writes' => EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Customer_Tracking::shop_writes()),
             'account' => $account,
             'addresses' => $addresses,
-            'used_addresses' => $account['connected'] ? array('shipping' => EuroParcelComWC_Account::address_id('shipping'), 'billing' => EuroParcelComWC_Account::address_id('billing')) : array('shipping' => 0, 'billing' => 0),
+            'used_addresses' => array_map(function ($type) use ($account) {
+                $address_id = $account['connected'] ? EuroParcelComWC_Account::address_id($type) : 0;
+                return is_wp_error($address_id) ? 0 : $address_id;
+            }, array('shipping' => 'shipping', 'billing' => 'billing')),
             'statuses' => $statuses,
             'gateways' => $gateways,
             'roles' => $roles,
             'can_set_roles' => current_user_can('manage_options'),
+            'can_ship' => EuroParcelComWC_Access::can_ship(),
             'key_hint' => $key !== '' ? substr($key, -4) : '',
             'key_locked' => defined('EUROPARCELCOM_WC_API_KEY') && EUROPARCELCOM_WC_API_KEY,
             'same_site' => EuroParcelComWC_Settings::is_same_site(),

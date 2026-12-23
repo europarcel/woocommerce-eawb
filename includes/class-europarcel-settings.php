@@ -36,6 +36,9 @@ class EuroParcelComWC_Settings {
     /** AWBs are made, printed, cancelled and followed in WooCommerce */
     const MODE_FULL = 'full';
 
+    /** Settings that decide what is paid without somebody pressing the button */
+    const SPENDING = array('auto_create', 'auto_max_price', 'auto_skip_cod', 'ready_statuses');
+
     /**
      * Default settings
      *
@@ -116,6 +119,10 @@ class EuroParcelComWC_Settings {
         // Who may spend the money of the wallet is not decided by those who get the right
         if (!current_user_can('manage_options')) {
             unset($changes['ship_roles']);
+        }
+        // An AWB that makes itself is paid like any other
+        if (!EuroParcelComWC_Access::can_ship()) {
+            $changes = array_diff_key($changes, array_flip(self::SPENDING));
         }
         $settings = array_merge(self::all(), $changes);
         update_option(self::OPTION, $settings);
@@ -291,8 +298,12 @@ class EuroParcelComWC_Settings {
                 case 'default_length':
                 case 'default_width':
                 case 'default_height':
+                    // Left empty, it goes back to the usual parcel: a parcel of nothing would get a price that is too low
+                    $value = round((float) wc_format_decimal($value), 2);
+                    $clean[$key] = $value > 0 ? $value : self::defaults()[$key];
+                    break;
                 case 'auto_max_price':
-                    $clean[$key] = max($key === 'auto_max_price' ? 0 : 0.1, round((float) wc_format_decimal($value), 2));
+                    $clean[$key] = max(0, round((float) wc_format_decimal($value), 2));
                     break;
                 case 'carriers':
                     $clean[$key] = array_values(array_unique(array_filter(array_map('absint', (array) $value))));

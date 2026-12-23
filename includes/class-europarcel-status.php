@@ -41,6 +41,8 @@ class EuroParcelComWC_Status {
     const LOST = 'lost';
     /** The courier stopped answering about this AWB */
     const EXPIRED = 'expired';
+    /** The courier dropped the AWB; in eAWB it still stands and its money is not back */
+    const STOPPED = 'stopped';
     const CANCEL_ASKED = 'cancel_asked';
     const CANCELLED = 'cancelled';
 
@@ -56,7 +58,7 @@ class EuroParcelComWC_Status {
             0 => self::PENDING, 1 => self::CREATED, 2 => self::PICKED, 3 => self::PICKED, 10 => self::TRANSIT, 20 => self::TRANSIT, 21 => self::TRANSIT, 22 => self::TRANSIT,
             30 => self::DELIVERY, 34 => self::TRANSIT, 38 => self::TRANSIT, 39 => self::TRANSIT, 42 => self::TRANSIT, 43 => self::TRANSIT, 44 => self::LOCKER, 45 => self::LOCKER,
             100 => self::DELIVERED, 103 => self::DELIVERED, 101 => self::LOST, 102 => self::LOST, 105 => self::LOST, 104 => self::RETURNED, 110 => self::RETURNED,
-            106 => self::CANCELLED, 107 => self::CANCELLED, 108 => self::CANCELLED, 109 => self::EXPIRED,
+            106 => self::STOPPED, 107 => self::STOPPED, 108 => self::STOPPED, 109 => self::EXPIRED,
         );
         return isset($steps[(int) $status_id]) ? $steps[(int) $status_id] : ((int) $status_id >= 31 && (int) $status_id <= 49 ? self::PROBLEM : self::TRANSIT);
     }
@@ -92,6 +94,7 @@ class EuroParcelComWC_Status {
             self::RETURNED => __('Returned', 'europarcel-com'),
             self::LOST => __('Lost or damaged', 'europarcel-com'),
             self::EXPIRED => __('No news from the courier', 'europarcel-com'),
+            self::STOPPED => __('Cancelled by the courier', 'europarcel-com'),
             self::CANCEL_ASKED => __('Cancellation requested', 'europarcel-com'),
             self::CANCELLED => __('Cancelled', 'europarcel-com'),
         );
@@ -109,6 +112,7 @@ class EuroParcelComWC_Status {
         switch ($step) {
             case self::PENDING:
             case self::CREATED:
+            case self::STOPPED:
             case self::CANCEL_ASKED:
                 return __('We are preparing your parcel', 'europarcel-com');
             case self::PICKED:
@@ -149,6 +153,6 @@ class EuroParcelComWC_Status {
      * @return   bool
      */
     public static function is_cancellable($step) {
-        return in_array($step, array(self::PENDING, self::CREATED), true);
+        return in_array($step, array(self::PENDING, self::CREATED, self::STOPPED), true);
     }
 }

@@ -143,6 +143,19 @@ class EuroParcelComWC_Shipments {
     }
 
     /**
+     * Change a shipment only if nobody else moved it meanwhile, so what follows a new step happens once
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment as it was read
+     * @param    array    $data        Column => value
+     * @return   bool     Whether this request made the change
+     */
+    public static function move($shipment, $data) {
+        global $wpdb;
+        return (bool) $wpdb->update(self::table(), self::to_row($data), array('id' => $shipment['id'], 'step' => $shipment['step'], 'awb' => $shipment['awb']));
+    }
+
+    /**
      * Forget a shipment (only the link kept in the shop, the AWB itself is not touched)
      *
      * @since    2.0.0

@@ -123,7 +123,7 @@ class EuroParcelComWC_Admin {
         }
         // The screen saves by itself, the button of WooCommerce would do nothing
         $GLOBALS['hide_save_button'] = true; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- variable of WooCommerce.
-        echo '<div id="europarcel-settings" class="europarcel-app"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
+        echo '<div id="europarcel-settings" class="europarcel-app wc-settings-prevent-change-event"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
     }
 
     /**

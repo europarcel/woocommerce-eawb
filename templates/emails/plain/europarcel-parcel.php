@@ -26,7 +26,7 @@ echo "\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\
 echo esc_html($order->get_billing_first_name() !== '' ? sprintf(__('Hi %s,', 'europarcel-com'), $order->get_billing_first_name()) : __('Hi,', 'europarcel-com')) . "\n\n";
 /* translators: 1: order number, 2: shop name */
 echo esc_html(sprintf(__('This is about your order %1$s from %2$s.', 'europarcel-com'), $order->get_order_number(), wp_specialchars_decode(get_option('blogname'), ENT_QUOTES))) . "\n";
-EuroParcelComWC_Customer_Tracking::render_email_box($order, true);
+EuroParcelComWC_Customer_Tracking::render_email_box($order, true, $shipment ? $shipment['awb'] : '');
 if ($shipment && $shipment['cod_amount'] > 0) {
     /* translators: %s: amount to pay */
     echo esc_html(sprintf(__('To pay when you receive it: %s.', 'europarcel-com'), EuroParcelComWC_Awb::ron($shipment['cod_amount']))) . "\n\n";

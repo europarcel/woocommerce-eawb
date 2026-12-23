@@ -49,7 +49,7 @@ class EuroParcelComWC_Views {
         );
         if ($with_quotes && !$attempt) {
             // Without a town there is nothing to price; the other missing things do not change the price
-            $blocking = array_intersect(wp_list_pluck(EuroParcelComWC_Draft::errors($draft), 'code'), array('sector', 'locality', 'county', 'street', 'street_long', 'contact', 'phone', 'cod_rate', 'cod_abroad'));
+            $blocking = array_intersect(wp_list_pluck(EuroParcelComWC_Draft::errors($draft), 'code'), array('sector', 'locality', 'county', 'street', 'street_long', 'contact', 'phone', 'cod_rate', 'cod_abroad', 'insurance_rate'));
             if (!$blocking) {
                 $quotes = EuroParcelComWC_Quotes::for_draft($draft, $order);
                 if (is_wp_error($quotes)) {
@@ -90,6 +90,7 @@ class EuroParcelComWC_Views {
             'currency' => $order->get_currency(),
             'payment' => $order->get_payment_method_title(),
             'is_cod' => EuroParcelComWC_Draft::is_cod($order),
+            'unpaid' => $order->has_status(array('pending', 'on-hold')) && !$order->get_date_paid() && !EuroParcelComWC_Draft::is_cod($order),
             'items' => $items,
             'needs_shipping' => EuroParcelComWC_Draft::needs_shipping($order),
             // As the customer wrote it, next to the fields that have to be fixed
@@ -136,7 +137,7 @@ class EuroParcelComWC_Views {
             'printed_at' => $shipment['printed_at'] ? self::moment($shipment['printed_at']) : '',
             'history' => $history,
             'can_print' => $can_print,
-            'can_email' => $shipment['awb'] !== '' && EuroParcelComWC_Shipments::is_active($shipment) && !$shipment['is_final'],
+            'can_email' => $shipment['awb'] !== '' && !$shipment['is_final'] && !in_array($shipment['step'], array(EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED), true),
             'can_retry' => $shipment['step'] === EuroParcelComWC_Status::PENDING,
             'can_cancel' => EuroParcelComWC_Awb::is_cancellable($shipment),
             'label_url' => $can_print ? self::label_url(array($shipment['id'])) : '',
@@ -177,6 +178,8 @@ class EuroParcelComWC_Views {
      */
     private static function next_steps($shipment) {
         switch ($shipment['step']) {
+            case EuroParcelComWC_Status::STOPPED:
+                return array(__('Cancel it here too, so the money comes back to the eAWB wallet. Then you can make another AWB.', 'europarcel-com'));
             case EuroParcelComWC_Status::PROBLEM:
                 return array(__('Talk to the customer: the courier could not deliver.', 'europarcel-com'), __('If the address or the phone must be changed, write to eAWB with this AWB number.', 'europarcel-com'));
             case EuroParcelComWC_Status::RETURNED:

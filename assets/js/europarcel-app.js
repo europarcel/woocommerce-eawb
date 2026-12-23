@@ -119,11 +119,24 @@
 		return found && found.logo ? h( 'img', { className: 'europarcel-logo', src: found.logo, alt: '', width: 48, height: 24 } ) : null;
 	}
 
+	/** Element that takes the keyboard when it appears, because the button that was pressed is gone. */
+	function useFocus( on = true ) {
+		const place = useRef( null );
+		useEffect( () => {
+			if ( on && place.current ) {
+				place.current.focus();
+			}
+			// eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it appears.
+		}, [] );
+		return place;
+	}
+
 	/** Message on a coloured line: error, warning, success or info. */
-	function Message( { type = 'info', title, children, actions } ) {
+	function Message( { type = 'info', title, children, actions, focus = false } ) {
+		const place = useFocus( focus );
 		return h(
 			'div',
-			{ className: 'europarcel-message europarcel-message--' + type, role: type === 'error' ? 'alert' : 'status' },
+			{ ref: place, tabIndex: focus ? -1 : undefined, className: 'europarcel-message europarcel-message--' + type, role: type === 'error' ? 'alert' : 'status' },
 			title && h( 'strong', null, title ),
 			children && h( 'div', null, children ),
 			actions && h( 'div', { className: 'europarcel-actions' }, actions )
@@ -171,18 +184,23 @@
 				setCopied( true );
 				setTimeout( () => setCopied( false ), 2000 );
 			};
+			// A shop without HTTPS has no clipboard API, and a browser can refuse it
+			const byHand = () => {
+				const field = document.createElement( 'textarea' );
+				field.value = text;
+				document.body.appendChild( field );
+				field.select();
+				const worked = document.execCommand( 'copy' );
+				field.remove();
+				if ( worked ) {
+					done();
+				}
+			};
 			if ( navigator.clipboard ) {
-				navigator.clipboard.writeText( text ).then( done );
-				return;
+				navigator.clipboard.writeText( text ).then( done, byHand );
+			} else {
+				byHand();
 			}
-			// A shop without HTTPS has no clipboard API
-			const field = document.createElement( 'textarea' );
-			field.value = text;
-			document.body.appendChild( field );
-			field.select();
-			document.execCommand( 'copy' );
-			field.remove();
-			done();
 		};
 		return h( Button, { variant: 'link', onClick: copy }, copied ? __( 'Copied', 'europarcel-com' ) : __( 'Copy', 'europarcel-com' ) );
 	}
@@ -429,7 +447,7 @@
 	}
 
 	window.europarcelUi = {
-		app, h, Fragment, useState, useEffect, useRef, useCallback, useMemo, request, money, plain, toNumber, day, carrierById, mount, useReturn,
+		app, h, Fragment, useState, useEffect, useRef, useCallback, useMemo, request, money, plain, toNumber, day, carrierById, mount, useReturn, useFocus,
 		Logo, Message, Loading, NewTab, Copy, Choice, TownField, CountyField, LockerField, Text, NumberField, Confirm, State,
 	};
 } )( window.wp );

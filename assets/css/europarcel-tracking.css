@@ -71,7 +71,7 @@
 	font-weight: 600;
 }
 
-.europarcel-tracking .europarcel-parcel__help {
+.europarcel-tracking .europarcel-parcel .europarcel-parcel__help {
 	margin-top: 1em;
 }
 
@@ -96,7 +96,7 @@
 	min-width: 7.5em;
 }
 
-.europarcel-tracking .europarcel-parcel__action {
+.europarcel-tracking .europarcel-parcel .europarcel-parcel__action {
 	margin-top: 1.25em;
 }
 

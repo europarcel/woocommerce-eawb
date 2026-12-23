@@ -385,6 +385,10 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
             if ($this->get_option('price_mode') === 'live') {
                 $live = EuroParcelComWC_Live_Price::get($this, $package, $meta);
                 $cost = $live === null ? $cost : $live;
+                if ($live !== null && $way === 'locker' && empty($meta['carrier_id']) && EuroParcelComWC_Live_Price::is_by_network($this, $package, EuroParcelComWC_Lockers::networks($this->instance_id))) {
+                    /* translators: %s: name of locker delivery at checkout; the lowest price follows */
+                    $label = sprintf(__('%s, from', 'europarcel-com'), $label);
+                }
             }
         }
         $this->add_rate(array(
