@@ -142,6 +142,7 @@ class EuroParcelComWC_Views {
             'history' => $history,
             'can_print' => $can_print,
             'can_email' => $shipment['awb'] !== '' && EuroParcelComWC_Shipments::is_active($shipment) && !$shipment['is_final'],
+            'can_retry' => $shipment['step'] === EuroParcelComWC_Status::PENDING,
             'can_cancel' => EuroParcelComWC_Awb::is_cancellable($shipment),
             'label_url' => $can_print ? self::label_url(array($shipment['id'])) : '',
             'next' => self::next_steps($shipment),

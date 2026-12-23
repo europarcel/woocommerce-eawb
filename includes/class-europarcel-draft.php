@@ -58,14 +58,24 @@ class EuroParcelComWC_Draft {
     }
 
     /**
-     * Keep the changes of the shop owner until the AWB is made
+     * Keep the changes of the shop owner until the AWB is made, over those kept before
      *
      * @since    2.0.0
      * @param    WC_Order    $order      Order
      * @param    array       $changes    Changes, cleaned here
      */
     public static function save_changes($order, $changes) {
+        $before = self::saved_changes($order);
         $changes = self::clean($changes);
+        if (isset($before['address'], $changes['address'])) {
+            $address = $changes['address'];
+            // The town chosen before does not stand after its county or name changed
+            if ((isset($address['locality_name']) || isset($address['county_code'])) && !isset($address['locality_id'])) {
+                $address['locality_id'] = 0;
+            }
+            $changes['address'] = array_merge($before['address'], $address);
+        }
+        $changes = array_merge($before, $changes);
         if ($changes) {
             $order->update_meta_data(self::META, array('for' => self::fingerprint($order), 'changes' => $changes));
         } else {

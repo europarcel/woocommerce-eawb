@@ -50,6 +50,7 @@ class EuroParcelComWC_Rest {
             array('POST', $order . '/skip', 'skip', $ship),
             array('POST', $order . '/run', 'run_queued', $ship),
             array('POST', $shipment . '/cancel', 'cancel', $ship),
+            array('POST', $shipment . '/retry', 'retry', $ship),
             array('POST', $shipment . '/refresh', 'refresh', $view),
             array('POST', $shipment . '/unlink', 'unlink', $ship),
             array('POST', $shipment . '/email', 'email', $view),
@@ -116,7 +117,9 @@ class EuroParcelComWC_Rest {
         if (!$changes && !EuroParcelComWC_Shipments::for_order($order->get_id()) && EuroParcelComWC_Awb::discover(array($order))) {
             $order = wc_get_order($order->get_id());
         }
-        return EuroParcelComWC_Views::order($order, $changes, $request->get_param('quotes') !== false);
+        $view = EuroParcelComWC_Views::order($order, $changes, $request->get_param('quotes') !== false);
+        $view['account'] = self::account_view();
+        return $view;
     }
 
     /**
@@ -278,6 +281,25 @@ class EuroParcelComWC_Rest {
         }
         $refreshed = EuroParcelComWC_Tracking::refresh(array($shipment));
         return array('shipment' => EuroParcelComWC_Views::shipment($refreshed[0], self::order_of($shipment)));
+    }
+
+    /**
+     * Ask the courier again for the number of a paid AWB
+     *
+     * @since    2.0.0
+     * @param    WP_REST_Request    $request    id
+     * @return   array|WP_Error
+     */
+    public static function retry($request) {
+        $shipment = self::find_shipment($request);
+        if (is_wp_error($shipment)) {
+            return $shipment;
+        }
+        if ($shipment['step'] !== EuroParcelComWC_Status::PENDING) {
+            return self::refresh($request);
+        }
+        $result = EuroParcelComWC_Awb::retry($shipment);
+        return is_wp_error($result) ? $result : array('shipment' => EuroParcelComWC_Views::shipment($result, self::order_of($shipment)));
     }
 
     /**

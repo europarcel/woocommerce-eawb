@@ -23,6 +23,9 @@ if (!defined('ABSPATH')) {
  */
 class EuroParcelComWC_Customer_Tracking {
 
+    /** Kept in the notified column of an AWB: eAWB itself writes to the customer when the parcel leaves */
+    const EAWB_WRITES = 'eawb';
+
     /** Shop e-mails that carry the tracking box when the order already has an AWB */
     const EMAILS = array('customer_processing_order', 'customer_completed_order', 'customer_invoice', 'customer_note', 'customer_partially_refunded_order');
 
@@ -262,6 +265,12 @@ class EuroParcelComWC_Customer_Tracking {
         $email = self::email($type);
         if (!$email || !$email->is_enabled()) {
             return;
+        }
+        if ($type === 'shipped' && in_array(self::EAWB_WRITES, $sent, true)) {
+            $account = EuroParcelComWC_Account::get();
+            if (is_wp_error($account) || $account['eawb_emails_recipient']) {
+                return;
+            }
         }
         $sent[] = $type;
         // Marked before it is sent: a customer rather misses an e-mail than gets it at every check

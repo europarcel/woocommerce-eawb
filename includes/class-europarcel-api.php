@@ -146,7 +146,7 @@ class EuroParcelComWC_Api {
 
         $data = is_array($data) ? $data : array();
         $code = isset($data['error_code']) ? $data['error_code'] : (isset($data['error']) && is_string($data['error']) ? $data['error'] : '');
-        self::log('error', $method . ' ' . $path . ': HTTP ' . $status . ' ' . $code . ' ' . (isset($data['message']) ? $data['message'] : ''));
+        self::log($status >= 500 ? 'error' : 'warning', $method . ' ' . $path . ': HTTP ' . $status . ' ' . $code . ' ' . (isset($data['message']) ? $data['message'] : ''));
         // A page instead of data can hide an answer that did its work
         if ($status >= 500 || $status < 400) {
             return new WP_Error(self::NO_ANSWER, __('eAWB has a temporary problem. Please try again in a few minutes.', 'europarcel-com'), array('status' => 502));

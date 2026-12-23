@@ -222,7 +222,7 @@ class EuroParcelComWC_Admin {
         if (!$order instanceof WC_Order || $order->get_status() === 'auto-draft') {
             return;
         }
-        add_meta_box('europarcel-order', __('eAWB shipping', 'europarcel-com'), function () use ($order) {
+        add_meta_box('europarcel-shipping', __('eAWB shipping', 'europarcel-com'), function () use ($order) {
             echo '<div id="europarcel-order" class="europarcel-app" data-order="' . esc_attr((string) $order->get_id()) . '"><p>' . esc_html__('Loading...', 'europarcel-com') . '</p></div>';
         }, $screen, 'side', 'high');
     }
@@ -253,7 +253,7 @@ class EuroParcelComWC_Admin {
         if ($script === '') {
             return;
         }
-        $needs = array('wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n', 'wp-url');
+        $needs = array('wp-element', 'wp-components', 'wp-api-fetch', 'wp-dom-ready', 'wp-i18n', 'wp-url');
         wp_register_script('europarcel-app', plugins_url('assets/js/europarcel-app.js', $root), $needs, EUROPARCELCOM_WC_VERSION, true);
         wp_register_script('europarcel-app-order', plugins_url('assets/js/europarcel-app-order.js', $root), array_merge($needs, array('europarcel-app')), EUROPARCELCOM_WC_VERSION, true);
         wp_register_script('europarcel-app-page', plugins_url('assets/js/europarcel-app-page.js', $root), array_merge($needs, array('europarcel-app', 'europarcel-app-order')), EUROPARCELCOM_WC_VERSION, true);

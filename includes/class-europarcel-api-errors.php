@@ -53,6 +53,7 @@ class EuroParcelComWC_Api_Errors {
             'api_code' => $code,
             'fields' => $fields,
             'eawb_order_id' => isset($data['order_id']) ? absint($data['order_id']) : 0,
+            'awb' => isset($data['awb_number']) ? EuroParcelComWC_Awb::awb_number($data['awb_number']) : '',
         ));
     }
 
@@ -71,6 +72,9 @@ class EuroParcelComWC_Api_Errors {
         if ($status === 402 || $code === 'PAYMENT_FAILED') {
             return __('Not enough money in the eAWB wallet for this AWB. Top it up and try again.', 'europarcel-com');
         }
+        if ($code === 'RETRY_LATER') {
+            return __('The courier was asked a short time ago. Try again in 30 minutes.', 'europarcel-com');
+        }
         if ($status === 429) {
             return __('Too many requests in a short time. Wait one minute and try again.', 'europarcel-com');
         }
@@ -83,6 +87,10 @@ class EuroParcelComWC_Api_Errors {
                 return __('The courier needs your signature on the customs invoice. Save it once on eawb.ro, at an order outside the EU.', 'europarcel-com');
             case 'PRICING_CALCULATION_FAILED':
                 return __('The courier has no price for this parcel and address any more. Choose another courier.', 'europarcel-com');
+            case 'ORDER_IN_PROGRESS':
+                return __('eAWB is working on this AWB right now. Try again in a few minutes.', 'europarcel-com');
+            case 'ORDER_NOT_RETRYABLE':
+                return __('The courier cannot be asked again for this order: it was cancelled or it is being cancelled.', 'europarcel-com');
             case 'ORDER_NOT_CANCELLABLE':
                 return __('The courier already has the parcel, so the AWB cannot be cancelled any more.', 'europarcel-com');
         }

@@ -1,0 +1,838 @@
+/* eAWB screens of the admin. Colours and controls are those of WordPress; only state dots have their own. */
+.europarcel-app {
+	--europarcel-line: #dcdcde;
+	--europarcel-soft: #f6f7f7;
+	--europarcel-muted: #646970;
+	--europarcel-ok: #008a20;
+	--europarcel-warn: #bd8600;
+	--europarcel-bad: #d63638;
+	--europarcel-go: #2271b1;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #1e1e1e;
+}
+
+.europarcel-app *,
+.europarcel-modal * {
+	box-sizing: border-box;
+}
+
+.europarcel-app h3,
+.europarcel-app h4,
+.europarcel-app p,
+.europarcel-modal h3,
+.europarcel-modal p {
+	margin: 0;
+}
+
+.europarcel-app h4 {
+	padding: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: #1e1e1e;
+}
+
+.europarcel-app .components-button.is-link,
+.europarcel-modal .components-button.is-link {
+	font-size: 13px;
+}
+
+.europarcel-muted,
+.europarcel-app .description {
+	color: #646970;
+	font-size: 12px;
+	font-style: normal;
+}
+
+.europarcel-muted q {
+	color: #1e1e1e;
+}
+
+.europarcel-app .europarcel-center {
+	text-align: center;
+}
+
+.europarcel-logo {
+	flex: 0 0 48px;
+	width: 48px;
+	height: 24px;
+	object-fit: contain;
+	object-position: left center;
+}
+
+.europarcel-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 0;
+	color: #646970;
+}
+
+.europarcel-loading .components-spinner {
+	margin: 0;
+}
+
+.europarcel-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.europarcel-actions--even > * {
+	flex: 1 1 0;
+	justify-content: center;
+}
+
+.europarcel-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+}
+
+/* Messages */
+.europarcel-message {
+	padding: 10px 12px;
+	border-left: 4px solid #72aee6;
+	background: #f0f6fc;
+}
+
+.europarcel-message strong {
+	display: block;
+}
+
+.europarcel-message--success {
+	border-color: #00a32a;
+	background: #edfaef;
+}
+
+.europarcel-message--warning {
+	border-color: #dba617;
+	background: #fcf9e8;
+}
+
+.europarcel-message--error {
+	border-color: #d63638;
+	background: #fcf0f1;
+}
+
+/* Order box */
+
+.postbox .europarcel-app {
+	padding: 4px 0;
+}
+
+#europarcel-order.europarcel-app,
+.europarcel-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.europarcel-part {
+	padding-bottom: 14px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.europarcel-part h4 {
+	margin-bottom: 4px;
+}
+
+.europarcel-line {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.europarcel-line h4 {
+	margin-bottom: 2px;
+}
+
+.europarcel-line > .components-button {
+	flex: none;
+}
+
+.europarcel-row,
+.europarcel-offer {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.europarcel-offer {
+	flex-wrap: wrap;
+}
+
+.europarcel-offer__text {
+	flex: 1 1 120px;
+	min-width: 0;
+}
+
+.europarcel-warning {
+	margin-top: 4px;
+	padding-left: 8px;
+	border-left: 3px solid #dba617;
+	font-size: 12px;
+}
+
+.europarcel-app .europarcel-create.components-button {
+	justify-content: center;
+	width: 100%;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+/* Choices */
+.europarcel-choice {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+.europarcel-choice legend {
+	margin-bottom: 6px;
+	padding: 0;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.europarcel-option {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: -1px;
+	padding: 9px 10px;
+	border: 1px solid #dcdcde;
+	background: #fff;
+	cursor: pointer;
+}
+
+.europarcel-option:first-of-type {
+	border-radius: 4px 4px 0 0;
+}
+
+.europarcel-option:last-of-type {
+	border-radius: 0 0 4px 4px;
+}
+
+.europarcel-option:hover {
+	background: #f6f7f7;
+}
+
+.europarcel-option.is-chosen {
+	position: relative;
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	background: #f6f7f7;
+}
+
+.europarcel-option.is-disabled {
+	color: #646970;
+	cursor: default;
+}
+
+.europarcel-option input[type="radio"] {
+	flex: none;
+	margin: 0;
+}
+
+.europarcel-option__text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.europarcel-option__title,
+.europarcel-option__help {
+	display: block;
+}
+
+.europarcel-option__help {
+	color: #646970;
+	font-size: 12px;
+}
+
+.europarcel-option__aside {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* Fields */
+.europarcel-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	align-items: start;
+	gap: 12px 16px;
+}
+
+.europarcel-fields--street {
+	grid-template-columns: 2fr 1fr;
+}
+
+.europarcel-fields--parcel {
+	grid-template-columns: repeat(4, 1fr) auto;
+	align-items: end;
+}
+
+.europarcel-asis {
+	min-height: 40px;
+}
+
+.europarcel-asis__label {
+	display: block;
+	margin-bottom: 8px;
+	font-size: 11px;
+	font-weight: 500;
+	text-transform: uppercase;
+}
+
+.europarcel-fix {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px;
+	border: 1px solid #d63638;
+	border-radius: 4px;
+}
+
+.europarcel-fix__item {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.europarcel-fix__item > .components-button.is-link {
+	align-self: flex-start;
+}
+
+.europarcel-app .europarcel-fix__problem {
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+/* AWB */
+.europarcel-shipment {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.europarcel-shipment + .europarcel-shipment {
+	padding-top: 14px;
+	border-top: 1px solid #dcdcde;
+}
+
+.europarcel-shipment__head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.europarcel-shipment__awb {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 8px;
+	font-size: 15px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.europarcel-shipment.is-cancelled .europarcel-shipment__awb {
+	color: #646970;
+	text-decoration: line-through;
+}
+
+.europarcel-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: #1e1e1e;
+}
+
+.europarcel-state::before {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #8c8f94;
+}
+
+.europarcel-state--picked::before,
+.europarcel-state--transit::before,
+.europarcel-state--delivery::before {
+	background: #2271b1;
+}
+
+.europarcel-state--locker::before,
+.europarcel-state--pending::before,
+.europarcel-state--cancel_asked::before {
+	background: #dba617;
+}
+
+.europarcel-state--created::before,
+.europarcel-state--delivered::before {
+	background: #00a32a;
+}
+
+.europarcel-state--problem::before,
+.europarcel-state--returned::before,
+.europarcel-state--lost::before,
+.europarcel-state--expired::before {
+	background: #d63638;
+}
+
+.europarcel-next {
+	padding: 12px;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+
+.europarcel-next ol {
+	margin: 6px 0 0 18px;
+}
+
+.europarcel-next li {
+	margin-bottom: 4px;
+}
+
+.europarcel-next li:last-child {
+	margin-bottom: 0;
+}
+
+.europarcel-facts {
+	margin: 0;
+}
+
+.europarcel-facts > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 4px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.europarcel-facts dt {
+	color: #646970;
+}
+
+.europarcel-facts dd {
+	margin: 0;
+	text-align: right;
+}
+
+.europarcel-history {
+	margin: 0;
+	padding: 0 0 0 14px;
+	border-left: 2px solid #dcdcde;
+	list-style: none;
+}
+
+.europarcel-history li {
+	margin: 0 0 8px;
+}
+
+.europarcel-another {
+	align-self: flex-start;
+}
+
+/* Dialogs */
+.europarcel-modal .components-modal__content > form,
+.europarcel-modal section {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.europarcel-modal section {
+	padding-bottom: 20px;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.europarcel-modal h3 {
+	font-size: 14px;
+}
+
+.europarcel-modal section > .components-button {
+	align-self: flex-start;
+}
+
+.europarcel-modal .europarcel-choice {
+	max-width: 420px;
+}
+
+.europarcel-modal__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 20px;
+}
+
+@media (min-width: 600px) {
+	.europarcel-modal.components-modal__frame {
+		width: 720px;
+		max-width: calc(100% - 32px);
+	}
+
+	.europarcel-modal--small.components-modal__frame {
+		width: 460px;
+	}
+}
+
+@media (max-width: 600px) {
+	.europarcel-fields--parcel {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+/* Orders list */
+.column-europarcel {
+	width: 14ch;
+}
+
+.wp-list-table .europarcel-awb {
+	white-space: nowrap;
+}
+
+/* eAWB page */
+#europarcel-page {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-bottom: 80px;
+}
+
+.europarcel-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 8px 24px;
+	border-bottom: 1px solid #c3c4c7;
+}
+
+.europarcel-top .nav-tab-wrapper {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.europarcel-top .nav-tab-active {
+	margin-bottom: -1px;
+	border-bottom-color: #f0f0f1;
+}
+
+.europarcel-app .europarcel-wallet {
+	padding-bottom: 8px;
+	font-size: 13px;
+}
+
+.europarcel-table th,
+.europarcel-table td {
+	padding: 12px 10px;
+	vertical-align: middle;
+}
+
+.europarcel-table thead th {
+	font-weight: 600;
+}
+
+.europarcel-table tbody tr {
+	background: #fff;
+}
+
+.europarcel-table tbody tr + tr > * {
+	border-top: 1px solid #f0f0f1;
+}
+
+.europarcel-table .is-picked {
+	background: #f0f6fc;
+}
+
+.europarcel-table .check-column {
+	width: 24px;
+	padding: 12px 0 12px 12px !important;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+.europarcel-table .check-column input {
+	margin: 0 !important;
+}
+
+.europarcel-table .europarcel-col-order {
+	width: 20%;
+}
+
+.europarcel-table .europarcel-col-parcel {
+	width: 18%;
+}
+
+.europarcel-table .europarcel-col-courier {
+	width: 32%;
+}
+
+.europarcel-table select {
+	width: 250px;
+	max-width: 100%;
+}
+
+.europarcel-table .europarcel-state {
+	align-items: baseline;
+}
+
+.europarcel-table__more {
+	width: 48px;
+}
+
+.europarcel-table__buttons {
+	white-space: nowrap;
+	text-align: right;
+}
+
+.europarcel-ready__fix td {
+	padding-top: 0;
+	border-top: 0 !important;
+}
+
+.europarcel-ready__fix .europarcel-fix {
+	max-width: 620px;
+}
+
+.europarcel-empty {
+	padding: 56px 24px;
+	border: 1px solid #dcdcde;
+	background: #fff;
+	text-align: center;
+}
+
+.europarcel-empty h2 {
+	margin: 0 0 8px;
+}
+
+.europarcel-empty .components-button {
+	margin-top: 16px;
+}
+
+.europarcel-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 24px;
+}
+
+.europarcel-filters .subsubsub {
+	float: none;
+	margin: 0;
+}
+
+.europarcel-filters .button-link.current {
+	color: #1e1e1e;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.europarcel-search {
+	display: flex;
+	gap: 8px;
+}
+
+.europarcel-pages {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 12px;
+}
+
+.europarcel-results {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.europarcel-results > .components-button {
+	align-self: flex-end;
+}
+
+.europarcel-results ul {
+	margin: 4px 0 0;
+}
+
+.europarcel-bar {
+	position: sticky;
+	bottom: 16px;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 16px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.europarcel-bar__text {
+	display: flex;
+	flex: 1 1 240px;
+	flex-direction: column;
+}
+
+.europarcel-bar progress {
+	flex: 1 1 200px;
+	height: 8px;
+}
+
+@media (min-width: 600px) {
+	.europarcel-modal--box.components-modal__frame {
+		width: 460px;
+	}
+}
+
+@media (max-width: 782px) {
+	.europarcel-table thead {
+		display: none;
+	}
+
+	.europarcel-table tbody tr {
+		position: relative;
+		display: block;
+		padding: 12px 12px 12px 48px;
+		border-bottom: 1px solid #dcdcde;
+	}
+
+	.europarcel-table tbody tr > * {
+		display: block;
+		width: auto;
+		padding: 0 0 8px;
+		border: 0 !important;
+	}
+
+	.europarcel-table .check-column {
+		position: absolute;
+		top: 14px;
+		left: 12px;
+		width: auto;
+		padding: 0 !important;
+	}
+
+	.europarcel-table__more {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+	}
+
+	.europarcel-table__buttons {
+		text-align: left;
+	}
+
+	.europarcel-table .europarcel-ready__fix {
+		padding-left: 12px;
+	}
+
+	.europarcel-table select {
+		max-width: 100%;
+	}
+}
+
+/* Settings */
+.europarcel-section {
+	display: grid;
+	grid-template-columns: minmax(200px, 280px) minmax(0, 620px);
+	gap: 16px 40px;
+	padding: 28px 0;
+	border-bottom: 1px solid #dcdcde;
+	scroll-margin-top: 90px;
+}
+
+.europarcel-section__about h2 {
+	margin: 0 0 6px;
+	padding: 0;
+	font-size: 15px;
+}
+
+.europarcel-section__about p {
+	color: #646970;
+}
+
+.europarcel-section__fields,
+.europarcel-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.europarcel-section__fields {
+	padding: 20px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.europarcel-section__fields > a {
+	align-self: flex-start;
+}
+
+.europarcel-steps {
+	margin: 0 0 0 18px;
+}
+
+.europarcel-checks {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.europarcel-checks legend {
+	margin-bottom: 8px;
+	padding: 0;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.europarcel-checks--many {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.europarcel-checks--many > p {
+	grid-column: 1 / -1;
+}
+
+.europarcel-dropoff {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 10px 0;
+	border-top: 1px solid #f0f0f1;
+}
+
+.europarcel-bullets {
+	margin: 0;
+	padding-left: 18px;
+	list-style: disc;
+}
+
+.europarcel-fields--four {
+	grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.europarcel-bar--save {
+	max-width: 940px;
+	margin-top: 20px;
+}
+
+@media (max-width: 900px) {
+	.europarcel-section {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

@@ -85,7 +85,8 @@ class EuroParcelComWC_Account {
         }
         $addresses = array();
         foreach (isset($response['list']) ? (array) $response['list'] : array() as $address) {
-            $company = isset($address['company']) ? $address['company'] : '';
+            // The two lists name the company differently
+            $company = isset($address['company']) ? $address['company'] : (isset($address['company_name']) ? $address['company_name'] : '');
             $contact = isset($address['contact']) ? $address['contact'] : '';
             $street = trim((isset($address['street_name']) ? $address['street_name'] : '') . ' ' . (isset($address['street_no']) ? $address['street_no'] : ''));
             $addresses[] = array(
