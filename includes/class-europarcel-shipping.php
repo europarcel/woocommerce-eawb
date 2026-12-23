@@ -48,6 +48,16 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
     }
 
     /**
+     * Settings of the zone, with the script that hides what does not apply
+     *
+     * @since    2.0.0
+     */
+    public function admin_options() {
+        wp_enqueue_script('europarcel-zone', plugins_url('assets/js/europarcel-zone.js', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(), EUROPARCELCOM_WC_VERSION, true);
+        parent::admin_options();
+    }
+
+    /**
      * Fields of a shipping zone
      *
      * @since    2.0.0
@@ -60,12 +70,12 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
                 $classes[$class->slug] = $class->name;
             }
         }
-        $price = array('type' => 'text', 'class' => 'wc_input_price', 'sanitize_callback' => array(__CLASS__, 'clean_price'));
+        $price = array('type' => 'price', 'sanitize_callback' => array(__CLASS__, 'clean_price'));
         $free_amount = array(
             'title' => __('Free from', 'europarcel-com'),
-            'type' => 'text',
-            'class' => 'wc_input_price',
+            'type' => 'price',
             'default' => 0,
+            'placeholder' => '0',
             'description' => __('Order amount from which the delivery is free. 0 means never.', 'europarcel-com'),
             'sanitize_callback' => array(__CLASS__, 'clean_amount'),
         );
@@ -99,8 +109,48 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
                     'none' => __('Not taxable', 'europarcel-com'),
                 ),
             ),
+            'section_price' => array(
+                'title' => __('Price at checkout', 'europarcel-com'),
+                'type' => 'title',
+            ),
+            'price_mode' => array(
+                'title' => __('The customer pays', 'europarcel-com'),
+                'type' => 'select',
+                'default' => 'fixed',
+                'options' => array(
+                    'fixed' => __('The fixed prices below', 'europarcel-com'),
+                    'live' => __('The eAWB price for the address and the weight of each order', 'europarcel-com'),
+                ),
+                'description' => __('With the eAWB price, the fixed prices are used when eAWB does not answer in 3 seconds or has no price for the address. Free delivery works the same.', 'europarcel-com'),
+            ),
+            'live_percent' => array(
+                'title' => __('Add to the eAWB price (%)', 'europarcel-com'),
+                'type' => 'decimal',
+                'placeholder' => '0',
+                'default' => 0,
+                'description' => __('For packaging or to cover returns. A negative number lowers the price.', 'europarcel-com'),
+                'sanitize_callback' => array(__CLASS__, 'clean_signed'),
+            ),
+            'live_amount' => array(
+                /* translators: %s: currency of the shop */
+                'title' => sprintf(__('Add to the eAWB price (%s)', 'europarcel-com'), get_option('woocommerce_currency')),
+                'type' => 'price',
+                'placeholder' => '0',
+                'default' => 0,
+                'sanitize_callback' => array(__CLASS__, 'clean_signed'),
+            ),
+            'live_round' => array(
+                'title' => __('Round the price', 'europarcel-com'),
+                'type' => 'select',
+                'default' => '',
+                'options' => array(
+                    '' => __('No', 'europarcel-com'),
+                    '1' => __('Up to the next whole number', 'europarcel-com'),
+                    '99' => __('Up to the next price ending in ,99', 'europarcel-com'),
+                ),
+            ),
             'section_home_delivery' => array(
-                'title' => __('Home delivery', 'europarcel-com'),
+                'title' => __('Delivery to an address', 'europarcel-com'),
                 'type' => 'title',
             ),
             'title_for_h2h' => array(
@@ -142,46 +192,6 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
                 'title' => __('Shipping classes that do not fit in a locker', 'europarcel-com'),
                 'description' => __('With one of these products in the cart, the customer does not see locker delivery.', 'europarcel-com'),
             ) + $class_list,
-            'section_price' => array(
-                'title' => __('Price at checkout', 'europarcel-com'),
-                'type' => 'title',
-            ),
-            'price_mode' => array(
-                'title' => __('The customer pays', 'europarcel-com'),
-                'type' => 'select',
-                'default' => 'fixed',
-                'options' => array(
-                    'fixed' => __('The fixed prices above', 'europarcel-com'),
-                    'live' => __('The eAWB price for the address and the weight of each order', 'europarcel-com'),
-                ),
-                'description' => __('With the eAWB price, the fixed prices are used when eAWB does not answer in 3 seconds or has no price for the address. Free delivery works the same.', 'europarcel-com'),
-            ),
-            'live_percent' => array(
-                'title' => __('Add to the eAWB price (%)', 'europarcel-com'),
-                'type' => 'text',
-                'class' => 'wc_input_decimal',
-                'default' => 0,
-                'description' => __('For packaging or to cover returns. A negative number lowers the price.', 'europarcel-com'),
-                'sanitize_callback' => array(__CLASS__, 'clean_signed'),
-            ),
-            'live_amount' => array(
-                /* translators: %s: currency of the shop */
-                'title' => sprintf(__('Add to the eAWB price (%s)', 'europarcel-com'), get_option('woocommerce_currency')),
-                'type' => 'text',
-                'class' => 'wc_input_price',
-                'default' => 0,
-                'sanitize_callback' => array(__CLASS__, 'clean_signed'),
-            ),
-            'live_round' => array(
-                'title' => __('Round the price', 'europarcel-com'),
-                'type' => 'select',
-                'default' => '',
-                'options' => array(
-                    '' => __('No', 'europarcel-com'),
-                    '1' => __('Up to the next whole number', 'europarcel-com'),
-                    '99' => __('Up to the next price ending in ,99', 'europarcel-com'),
-                ),
-            ),
         );
     }
 
@@ -248,7 +258,8 @@ class EuroParcelComWC_Shipping_Method extends WC_Shipping_Method {
     public function calculate_shipping($package = array()) {
         $facts = $this->package_facts($package);
         if (EuroParcelComWC_Lockers::home_carriers($this->instance_id)) {
-            $this->offer('h2h', $facts['free_home'], $package, $this->get_option('title_for_h2h'), array('carrier_id' => 0, 'service_id' => 1));
+            $label = trim((string) $this->get_option('title_for_h2h'));
+            $this->offer('h2h', $facts['free_home'], $package, $label !== '' ? $label : __('Home delivery', 'europarcel-com'), array('carrier_id' => 0, 'service_id' => 1));
         }
 
         $networks = EuroParcelComWC_Lockers::networks($this->instance_id);

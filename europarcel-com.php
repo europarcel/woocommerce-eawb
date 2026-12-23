@@ -13,7 +13,8 @@
  *
  * @wordpress-plugin
  * Plugin Name:       eAWB for WooCommerce
- * Description:       Connect your WooCommerce store with eAWB shipping platform
+ * Plugin URI:        https://www.eawb.ro/docs/woocommerce
+ * Description:       Courier prices, lockers, AWBs, labels and tracking from your eAWB account, inside WooCommerce.
  * Version:           2.0.0
  * Requires at least: 6.5
  * Requires PHP:      7.4

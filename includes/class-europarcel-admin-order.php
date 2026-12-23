@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
  *
  * Renders eAWB delivery details inline under the shipping line item on the
  * WooCommerce admin order edit screen: carrier, locker name/ID, full address,
- * and a "See on map" button. Compatible with HPOS and legacy order storage.
+ * and a "See on map" link. Compatible with HPOS and legacy order storage.
  *
  * @link       https://eawb.ro
  * @since      1.1.1
@@ -115,13 +115,9 @@ class EuroParcelComWC_Admin_Order {
                     ?>
                 </div>
                 <div class="europarcel-item-details__row europarcel-item-details__actions">
-                    <button type="button"
-                            class="button europarcel-see-on-map"
-                            data-locker-id="<?php echo esc_attr($locker_id); ?>"
-                            data-country-code="<?php echo esc_attr($country_code); ?>">
-                        <span class="dashicons dashicons-location"></span>
-                        <?php esc_html_e('See on map', 'europarcel-com'); ?>
-                    </button>
+                    <a class="button" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url(add_query_arg(array('country_code' => $country_code, 'locker_id' => absint($locker_id)), 'https://maps.europarcel.com/')); ?>">
+                        <?php esc_html_e('See on map', 'europarcel-com'); ?><span class="screen-reader-text"> <?php esc_html_e('(opens in a new tab)', 'europarcel-com'); ?></span>
+                    </a>
                 </div>
             <?php endif; ?>
         </div>
@@ -129,8 +125,7 @@ class EuroParcelComWC_Admin_Order {
     }
 
     /**
-     * Enqueue the admin order panel stylesheet, map-modal script, and
-     * localized data on the order edit screen.
+     * Enqueue the stylesheet of the locker details on the order edit screen.
      *
      * @since    1.1.1
      * @param    string    $hook    Current admin page hook
@@ -148,22 +143,6 @@ class EuroParcelComWC_Admin_Order {
             [],
             EUROPARCELCOM_WC_VERSION
         );
-
-        wp_enqueue_script(
-            'europarcel-admin-order-map',
-            plugins_url('assets/js/europarcel-admin-order-map.js', $plugin_root),
-            [],
-            EUROPARCELCOM_WC_VERSION,
-            true
-        );
-
-        wp_localize_script('europarcel-admin-order-map', 'europarcelAdminMap', [
-            'mapUrl' => 'https://maps.europarcel.com/',
-            'i18n' => [
-                'close' => __('Close', 'europarcel-com'),
-                'map_title' => __('Locker location', 'europarcel-com'),
-            ],
-        ]);
     }
 
     /**

@@ -29,12 +29,14 @@ class EuroParcelComWC_Deactivator {
 	/**
 	 * Plugin deactivation handler
 	 *
-	 * Handles any cleanup tasks required when the plugin is deactivated.
+	 * Stops the background checks. The settings and the list of AWBs stay.
 	 *
 	 * @since    1.0.9
 	 */
 	public static function deactivate() {
-		// Nothing to do on deactivation
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( '', array(), 'europarcel-com' );
+		}
 	}
 
 }

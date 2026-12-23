@@ -1,80 +1,126 @@
 === eAWB for WooCommerce ===
 Contributors: europarcelcom
-Tags: woocommerce, shipping, europarcel, courier, romania
+Tags: shipping, courier, awb, locker, tracking
 Requires at least: 6.5
-Tested up to: 7.1.5
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 2.0.0
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
-Save up to 50% on shipping costs with eAWB. Access negotiated rates from top Romanian couriers directly in your WooCommerce store.
+Ship with all the Romanian couriers from one eAWB account: prices, lockers, AWBs, labels and tracking inside WooCommerce.
 
 == Description ==
 
-eAWB helps Romanian online stores ship smarter. We negotiate bulk rates with all major couriers so you can offer competitive shipping without the hassle of managing multiple contracts.
+eAWB helps Romanian online stores ship with all the major couriers from one account, at prices negotiated for all of them together.
+
+You can keep working as before: orders reach your eAWB account and you make the AWBs there. Or you turn on AWBs in WooCommerce and do everything from your shop.
 
 [Get started at eawb.ro](https://eawb.ro) | [Manage integration](https://eawb.ro/dashboard/integrations) | [Contact us](https://eawb.ro/contact)
 
-**Why eAWB?**
+**For your customers**
 
-* **Save up to 50%** on shipping with pre-negotiated courier rates
-* **One integration, all couriers** – FAN Courier, DPD, Cargus, GLS, SameDay, FedEx and more
-* **Locker delivery** – Let customers pick up from EasyBox, FanBox or DPD lockers
-* **Daily reimbursements** – Get your cash-on-delivery payments faster
-* **98%+ on-time delivery** – Trusted by 9,000+ Romanian businesses
+* Home delivery or locker pickup: easybox, FANbox and DPD Box, chosen from a map or from a list
+* Fixed delivery prices, free delivery from an amount, or the eAWB price for each address
+* The tracking number and a link in an e-mail of your shop, in the customer's account and on the order page
+* Works with the checkout block and with the classic checkout
 
-**Supported Couriers:**
+**For you, in WooCommerce**
 
-* FAN Courier
-* DPD
-* Cargus
-* GLS
-* SameDay
-* SameDay EasyBox
-* FedEx
-* Dragon Star
-* FanBox
-* DPD Box
+* Make an AWB with one button in the order: the courier, the price and the delivery day are proposed, you can change anything
+* Many orders at once: correct what is missing, see the total, make the AWBs, print all the labels in one PDF
+* Cancel an AWB, add another parcel, link an AWB made in eawb.ro
+* The status of the parcel is always on the order, and it can change the status of the order when you want that
+* Payment at delivery, insurance, opening of the parcel, several parcels, drop-off at a locker
+* Shipping abroad, with the customs details where they are needed, and orders in other currencies than leu
+* Uses the emails, permissions, order storage (HPOS) and background actions of WooCommerce
+
+**Couriers**
+
+FAN Courier, SameDay, Cargus, DPD, GLS, Dragon Star, FedEx, Bookurier, and the locker networks easybox, FANbox and DPD Box.
+
+**For developers**
+
+* Actions: `europarcelcomwc_shipment_created`, `europarcelcomwc_shipment_updated`, `europarcelcomwc_shipment_cancelled`
+* Filters: `europarcelcomwc_payload`, `europarcelcomwc_parcel`, `europarcelcomwc_live_price`, `europarcelcomwc_exchange_rate`, `europarcelcomwc_customer_parcels`
+* Templates that a theme can override: `checkout/europarcel-locker.php` and the tracking templates
+
+== External services ==
+
+The plugin needs an eAWB account and uses these services:
+
+**eAWB (api.europarcel.com)**, by EuroParcel. It gives the prices, the lockers, the AWBs, the labels and the tracking.
+
+* When you save the API key and when you open the eAWB screens: the API key, to read your account, addresses and balance.
+* When you see prices or make an AWB for an order: the name, phone, e-mail and address of the recipient, what the parcel contains, its weight and size, the amount paid at delivery.
+* At checkout, only if you chose the eAWB price in a shipping zone: the country, county, town and postal code typed by the customer and the weight and value of the cart, without the customer's name, phone or e-mail.
+* The list of lockers of a county, without data about the customer.
+
+**eAWB map (maps.europarcel.com)**, by EuroParcel. It is loaded in the browser of the customer only when they open the locker choice at checkout, with the county and the town typed by them. The link "See on map" of an order opens it in a new tab.
+
+[Terms of eAWB](https://www.eawb.ro/termeni-conditii-eawb) | [Privacy policy of eAWB](https://www.eawb.ro/politica-confidentialitate)
+
+**National Bank of Romania (curs.bnr.ro)**. Once a day the public exchange rates are read, only for shops with other currencies than leu. Nothing is sent. [Terms of the BNR site](https://www.bnr.ro/2281-termeni-si-conditii)
 
 == Installation ==
 
-1. Go to Plugins > Add New in your WordPress admin.
-2. Search for "eAWB".
-3. Click "Install Now" and then "Activate".
-4. Go to WooCommerce > Settings > Shipping and add eAWB to your shipping zones.
-5. Enter your eAWB API credentials from [eawb.ro/dashboard/integrations](https://eawb.ro/dashboard/integrations).
+1. Go to Plugins > Add New in your WordPress admin, search for "eAWB", install and activate it.
+2. Go to WooCommerce > Settings > Shipping > eAWB and paste the API key from [eawb.ro/dashboard/integrations](https://eawb.ro/dashboard/integrations).
+3. Add eAWB to your shipping zones, choose the couriers and the delivery prices.
+4. Choose where you make the AWBs: in eawb.ro or in WooCommerce too.
 
 == Frequently Asked Questions ==
 
 = Do I need an eAWB account? =
 
-Yes, you need an active eAWB account. [Create a free account at eawb.ro](https://eawb.ro/inregistrare) and get your API credentials from the [integrations dashboard](https://eawb.ro/dashboard/integrations).
+Yes. [Create a free account at eawb.ro](https://eawb.ro/inregistrare) and get your API key from the [integrations page](https://eawb.ro/dashboard/integrations). The AWBs are paid from your eAWB account, exactly as on eawb.ro.
 
-= Does this plugin work with WooCommerce Blocks checkout? =
+= I make the AWBs in eawb.ro. What changes after the update? =
 
-Yes, the plugin supports both Classic and Block-based WooCommerce checkout.
+Nothing. Your delivery prices, names and lockers stay as they are and AWBs are made in eawb.ro until you turn on AWBs in WooCommerce.
 
-= Can customers select locker delivery? =
+= Who can make AWBs? =
 
-Yes, customers can select delivery to lockers using our interactive map interface.
+The people who can edit orders in WooCommerce: administrators and shop managers.
 
-= Is this plugin HPOS compatible? =
+= Can I be charged twice for an order? =
 
-Yes, the plugin is fully compatible with WooCommerce High-Performance Order Storage.
+The plugin never sends the same request again without checking first with eAWB what happened to it. If the answer was lost on the way, the order says that it is being checked.
+
+= Does it work with the checkout block and HPOS? =
+
+Yes, with the Cart and Checkout blocks, with the classic checkout and with High-Performance Order Storage.
+
+= What stays after I delete the plugin? =
+
+The API key is always deleted. Prices, settings and the list of AWBs are deleted only if you ask for it in the eAWB settings. The AWBs stay in your eAWB account.
 
 = Need help? =
 
-[Contact our support team](https://eawb.ro/contact) – we're happy to help!
+[Contact our support team](https://eawb.ro/contact), we are happy to help.
 
 == Screenshots ==
 
-1. Plugin configuration settings in eAWB
-2. Shipping method setup in eAWB
-3. Shipping method setup in WooCommerce
-4. Interactive locker map interface
+1. The AWB of an order, made with one button
+2. Many orders at once, with the total and what must be corrected
+3. The eAWB settings
+4. The locker choice at checkout
+5. The tracking in the customer's account
 
 == Changelog ==
+
+= 2.0.0 =
+* New: make, cancel, print and follow AWBs in WooCommerce, for one order or for many at once. Shops that make them in eawb.ro keep working the same
+* New: tracking for customers in the shop's e-mails, in their account and on the order page
+* New: the eAWB price at checkout, as an alternative to fixed prices
+* New: orders from abroad, with customs details, and orders in other currencies
+* New: lockers can also be chosen from a list that can be searched, and the keyboard and screen readers can use it
+* New: when the address moves to another county, the customer is asked if the chosen locker stays
+* Changed: a coupon with free delivery keeps both home delivery and locker delivery, at 0
+* Changed: customers from other countries no longer see locker delivery, lockers are only in Romania
+* Changed: a delivery price of 0 is kept as 0
+* Fixed: the shipping zone page no longer waits for eAWB
+* Privacy: export and erase of the saved locker, text for the privacy policy, the API key is removed when the plugin is deleted
 
 = 1.5.0 =
 * Renamed to eAWB for WooCommerce, with the new eAWB logo
@@ -126,6 +172,9 @@ Yes, the plugin is fully compatible with WooCommerce High-Performance Order Stor
 * HPOS compatibility
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+AWBs, labels and tracking in WooCommerce. Your delivery prices and settings are kept, and AWBs are still made in eawb.ro until you choose otherwise.
 
 = 1.5.0 =
 eAWB rebranding, locker network logo for customers (cart, checkout, order page, emails) and security fixes. Existing settings and orders are kept. Requires WordPress 6.5 or newer.

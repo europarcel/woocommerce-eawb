@@ -190,10 +190,16 @@ class EuroParcelComWC_Views {
             $steps[] = $shipment['needs_print'] ? __('Print the label and stick it on the parcel.', 'europarcel-com') : __('Print the label if you can. This courier also takes the parcel without it.', 'europarcel-com');
             $day = self::day($shipment['pickup_date']);
             $steps[] = $day !== ''
-                /* translators: 1: courier name, 2: day */
-                ? sprintf(__('%1$s comes to your address, estimated %2$s. You do not have to call.', 'europarcel-com'), $shipment['carrier_name'], $day)
-                /* translators: %s: courier name */
-                : sprintf(__('%s comes to your address. You do not have to call.', 'europarcel-com'), $shipment['carrier_name']);
+                ? sprintf(
+                    /* translators: 1: courier name, 2: day */
+                    __('%1$s comes to your address, estimated %2$s. You do not have to call.', 'europarcel-com'),
+                    $shipment['carrier_name'], $day
+                )
+                : sprintf(
+                    /* translators: %s: courier name */
+                    __('%s comes to your address. You do not have to call.', 'europarcel-com'),
+                    $shipment['carrier_name']
+                );
             return $steps;
         }
         // Each locker network opens in its own way
@@ -210,8 +216,11 @@ class EuroParcelComWC_Views {
                 break;
             case 2:
                 $steps[] = $dropoff !== ''
-                    /* translators: %s: locker name */
-                    ? sprintf(__('Go to the DPD locker %s, only there, and scan the code on the label.', 'europarcel-com'), $dropoff)
+                    ? sprintf(
+                        /* translators: %s: locker name */
+                        __('Go to the DPD locker %s, only there, and scan the code on the label.', 'europarcel-com'),
+                        $dropoff
+                    )
                     : __('Go to the DPD locker you chose, only there, and scan the code on the label.', 'europarcel-com');
                 break;
             case 4:

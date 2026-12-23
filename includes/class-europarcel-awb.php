@@ -94,8 +94,11 @@ class EuroParcelComWC_Awb {
                 if (EuroParcelComWC_Shipments::is_active($shipment)) {
                     $message = $shipment['awb'] === ''
                         ? __('The order is paid, but the courier did not give the AWB number yet. Do not make another one.', 'europarcel-com')
-                        /* translators: %s: AWB number */
-                        : sprintf(__('The order already has the AWB %s.', 'europarcel-com'), $shipment['awb']);
+                        : sprintf(
+                            /* translators: %s: AWB number */
+                            __('The order already has the AWB %s.', 'europarcel-com'),
+                            $shipment['awb']
+                        );
                     return new WP_Error('europarcelcomwc_has_awb', $message, array('status' => 409, 'shipment_id' => $shipment['id']));
                 }
             }
@@ -234,8 +237,11 @@ class EuroParcelComWC_Awb {
         if (is_array($found) && isset($found['id']) && !is_wp_error(self::add($order, self::from_listed($found), 'eawb'))) {
             $message = $awb === ''
                 ? __('The order was already sent from eawb.ro, but the courier did not give the AWB number yet. Nothing was paid now. You see it here from now on.', 'europarcel-com')
-                /* translators: %s: AWB number */
-                : sprintf(__('The order already had the AWB %s, made on eawb.ro. Nothing was paid now. You see it here from now on.', 'europarcel-com'), $awb);
+                : sprintf(
+                    /* translators: %s: AWB number */
+                    __('The order already had the AWB %s, made on eawb.ro. Nothing was paid now. You see it here from now on.', 'europarcel-com'),
+                    $awb
+                );
             return new WP_Error('europarcelcomwc_adopted', $message, array('status' => 409));
         }
         /* translators: %s: AWB number or eAWB order number */
