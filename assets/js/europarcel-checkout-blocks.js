@@ -202,13 +202,13 @@
 		return h( Fragment, null, view && livePrice && codGateways.length > 0 && h( Payment, { priced: view.cod } ), view && view.instance > 0 && h( view.near ? Near : Locker, { view } ), view && view.free && h( Free, { free: view.free } ) );
 	}
 
-	/** Under the total of the cart: free delivery and the locker chosen before, only to be seen. */
+	/** Under the total of the cart: the days of delivery, free delivery and the locker chosen before, only to be seen. */
 	function Cart( { extensions, context } ) {
 		const view = extensions && extensions[ SPACE ];
 		if ( context !== 'woocommerce/cart' || ! view ) {
 			return null;
 		}
-		return h( Fragment, null, view.free && h( Free, { free: view.free } ), view.locker && h( 'div', { className: 'europarcel-locker-box' }, h( Chosen, { locker: view.locker } ) ) );
+		return h( Fragment, null, view.days && h( 'p', { className: 'eawb-rate eawb-rate--cart' }, view.days ), view.free && h( Free, { free: view.free } ), view.locker && h( 'div', { className: 'europarcel-locker-box' }, h( Chosen, { locker: view.locker } ) ) );
 	}
 
 	wp.plugins.registerPlugin( 'europarcel-com', {

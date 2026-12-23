@@ -48,6 +48,19 @@ class EuroParcelComWC_Access {
     }
 
     /**
+     * Whether the current user can make and cancel AWBs here now: they have the right and the shop makes its AWBs in WooCommerce
+     *
+     * @since    2.0.0
+     * @return   bool|WP_Error
+     */
+    public static function can_spend() {
+        if (!self::can_ship()) {
+            return false;
+        }
+        return EuroParcelComWC_Settings::is_full() ? true : new WP_Error('europarcelcomwc_off', __('Making AWBs in WooCommerce is turned off in the eAWB settings.', 'europarcel-com'), array('status' => 403));
+    }
+
+    /**
      * Whether the current user can see the eAWB settings
      *
      * @since    2.0.0

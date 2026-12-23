@@ -7,9 +7,9 @@
 	'use strict';
 
 	const ui = window.europarcelUi;
-	const { app, h, Fragment, useState, useEffect, useRef, useMemo, request, money, useReturn, useFocus } = ui;
-	const { Icon, Shield, Cube, Logo, Btn, Act, Spin, Bone, Message, Loading, NewTab, Tick, Pick, Dialog, State, OrderBox, Poor } = ui;
-	const { townLine, weightLine, problems, offerName, lockerName, customsMissing, noOffer, isHigh } = ui;
+	const { app, h, Fragment, useState, useEffect, useRef, useMemo, request, money, sheetUrl, useReturn, useFocus } = ui;
+	const { Icon, Shield, Cube, Logo, Btn, LabelsBtn, Act, Spin, Bone, Message, Loading, NewTab, Tick, Pick, Dialog, Confirm, State, OrderBox, Poor } = ui;
+	const { townLine, weightLine, problems, offerName, lockerName, customsMissing, noOffer, isHigh, wayOf } = ui;
 	const { ShipmentWindow, Shipments, Money, Settings, Start } = ui;
 	const { __, _n, sprintf } = wp.i18n;
 
@@ -18,10 +18,19 @@
 	const PRICES_AT_ONCE = 4;
 	/** Seconds until orders that wait for their AWB are looked at again. */
 	const LOOK_AGAIN = 20;
+	/** Seconds until the list of orders is read again by itself, and how old it is when it is read again on coming back to the page. */
+	const READ_AGAIN = 120;
+	const OLD_AFTER = 30;
+	/** How many times an order is tried again, every four seconds, while somebody else makes its AWB. */
+	const BUSY_TRIES = 15;
 	/** Up to this many orders, the first screen shows each of them and not only their number. */
 	const FEW = 3;
 	/** Rows of a list drawn before the others are asked for. */
 	const FIRST_ROWS = 25;
+	/** What keeps an order in "To solve" and "To correct". */
+	const WRONG = [ 'fix', 'offer', 'customs', 'error', 'closed' ];
+
+	const pause = ( seconds ) => new Promise( ( done ) => setTimeout( done, seconds * 1000 ) );
 
 	/** Offer of a row: the one chosen in the list, else the one proposed. */
 	function offerOf( row ) {
@@ -37,6 +46,9 @@
 		if ( row.queue && row.queue.state === 'waiting' ) {
 			return 'waiting';
 		}
+		if ( row.order.closed ) {
+			return 'closed';
+		}
 		if ( problems( row.draft, row.quotes_error ).length ) {
 			return 'fix';
 		}
@@ -50,6 +62,9 @@
 		return offer.needs_customs && customsMissing( row.draft ) ? 'customs' : '';
 	}
 
+	/** Whether an AWB is being made for the order, or may have been made. */
+	const isGoing = ( row ) => row.working || [ 'checking', 'waiting' ].includes( stopOf( row ) );
+
 	/** AWB with which the order goes to the customer. */
 	function madeOf( view ) {
 		return view.shipments.find( ( shipment ) => shipment.step !== 'cancelled' );
@@ -57,7 +72,9 @@
 
 	/** Whether a ready order can be sent without looking at it: nothing odd in it, so it is ticked from the start. */
 	function isClean( row ) {
-		return ! row.order.unpaid && ! row.failed && ! ( row.queue && row.queue.state === 'failed' ) && ! row.draft.issues.some( ( issue ) => issue.level === 'warning' && issue.code !== 'email' ) && ! isHigh( row.draft, offerOf( row ) );
+		// Its AWB was cancelled, or it is older than the AWBs made here: maybe it does not leave any more, or it left already
+		const isDoubtful = row.order.is_old || row.shipments.some( ( shipment ) => shipment.step === 'cancelled' );
+		return ! isDoubtful && ! row.order.unpaid && ! row.failed && ! ( row.queue && row.queue.state === 'failed' ) && ! row.draft.issues.some( ( issue ) => issue.level === 'warning' && issue.code !== 'email' ) && ! isHigh( row.draft, offerOf( row ) );
 	}
 
 	/** Whether a refusal means that eAWB itself does not answer, so the other orders would get the same one. */
@@ -77,8 +94,48 @@
 			if ( refused.code !== 'too_many' || ! tries ) {
 				throw refused;
 			}
-			return new Promise( ( done ) => setTimeout( done, 15000 ) ).then( () => patiently( ask, tries - 1 ) );
+			return pause( 15 ).then( () => patiently( ask, tries - 1 ) );
 		} );
+	}
+
+	/** Make the AWB of an order in line; while somebody else does it, wait for them. */
+	function runOne( id, tries = BUSY_TRIES ) {
+		return patiently( () => request( 'POST', 'orders/' + id + '/run' ) ).catch( ( refused ) => {
+			if ( refused.code !== 'busy' || ! tries ) {
+				throw refused;
+			}
+			return pause( 4 ).then( () => runOne( id, tries - 1 ) );
+		} );
+	}
+
+	/**
+	 * Which of the orders are in line or have an AWB, asked after the answer to "make them" was lost
+	 *
+	 * @param {Array} list Rows.
+	 * @return {Promise<Array|null>} Rows, null when the shop does not answer.
+	 */
+	async function lineOf( list ) {
+		let heard = 0;
+		for ( const wait of [ 0, 3, 8 ] ) {
+			await pause( wait );
+			try {
+				const { orders } = await request( 'GET', 'ready', { ids: list.map( ( row ) => row.order.id ).join( ',' ) } );
+				const inLine = list.filter( ( row ) => {
+					const now = orders.find( ( item ) => item.order.id === row.order.id );
+					return ! now || now.checking || ( now.queue && now.queue.state === 'waiting' );
+				} );
+				if ( inLine.length ) {
+					return inLine;
+				}
+				// The request may still have been on its way, so one look is not enough
+				if ( ++heard > 1 ) {
+					return [];
+				}
+			} catch ( refused ) {
+				// Asked again
+			}
+		}
+		return null;
 	}
 
 	/** What a run did with an order, from how the order looks after it. */
@@ -114,22 +171,28 @@
 		const [ trouble, setTrouble ] = useState( null );
 		const [ down, setDown ] = useState( null );
 		const [ looks, setLooks ] = useState( 0 );
+		const [ unsure, setUnsure ] = useState( null );
 		const here = useRef( true );
 		const reading = useRef( 0 );
+		const readAt = useRef( 0 );
+		const resumed = useRef( false );
+		// Read by the clocks and by the answers that come later
+		const latest = useRef( {} );
+		latest.current = { rows, run, shown };
 
 		const change = ( id, added ) => setRows( ( before ) => before && before.map( ( row ) => ( row.order.id === id ? { ...row, ...added } : row ) ) );
 
 		const price = ( list ) => {
 			const mine = ++reading.current;
 			setDown( null );
-			const waiting = app.canShip ? list.filter( ( row ) => ! row.checking && ! row.quotes && ! madeOf( row ) && ! problems( row.draft, null ).length ).map( ( row ) => row.order.id ) : [];
+			const waiting = list.filter( ( row ) => ! isGoing( row ) && ! row.quotes && ! row.quotes_error && ! row.asked && ! row.order.closed && ! madeOf( row ) && ! problems( row.draft, null ).length ).map( ( row ) => row.order.id );
 			const next = () => {
 				const id = waiting.shift();
 				if ( ! id || ! here.current || mine !== reading.current ) {
 					return Promise.resolve();
 				}
 				const ask = () =>
-					request( 'POST', 'orders/' + id ).then( ( view ) => {
+					request( 'POST', 'orders/' + id, { listed: true } ).then( ( view ) => {
 						if ( view.quotes_error && view.quotes_error.code === 'too_many' ) {
 							throw view.quotes_error;
 						}
@@ -139,7 +202,7 @@
 					.then(
 						( view ) => {
 							const refused = view.quotes_error && isDown( view.quotes_error ) ? view.quotes_error : null;
-							change( id, refused ? { ...view, quotes_error: null } : view );
+							change( id, refused ? { ...view, quotes_error: null } : { ...view, asked: true } );
 							return refused ? Promise.reject( refused ) : null;
 						},
 						( refused ) => ( isDown( refused ) ? Promise.reject( refused ) : change( id, { quotes_error: refused } ) )
@@ -157,21 +220,30 @@
 
 		const load = () => {
 			setError( null );
+			readAt.current = Date.now();
 			return request( 'GET', 'ready', only ? { ids: only } : {} ).then( ( answer ) => {
+				if ( latest.current.run ) {
+					// The run knows better what happens with its orders
+					return;
+				}
 				// What was read or chosen for an order that did not change stays, also the AWBs made since the page was opened
-				const known = rows || [];
+				const known = latest.current.rows || [];
 				const orders = answer.orders.reverse().map( ( row ) => {
 					const before = known.find( ( item ) => item.order.id === row.order.id );
-					return before && JSON.stringify( before.draft ) === JSON.stringify( row.draft ) ? { ...row, quotes: before.quotes, chosen: before.chosen, failed: before.failed } : row;
+					if ( ! before || JSON.stringify( before.draft ) !== JSON.stringify( row.draft ) ) {
+						return row;
+					}
+					const refused = before.quotes_error && Object.keys( before.quotes_error.fields || {} ).length ? before.quotes_error : null;
+					return { ...row, quotes: before.quotes, quotes_error: refused, asked: before.asked && ( ! before.quotes_error || !! refused ), chosen: before.chosen, failed: before.failed, quick: before.quick };
 				} );
 				const made = known.filter( ( row ) => madeOf( row ) && ! orders.some( ( item ) => item.order.id === row.order.id ) );
 				setRows( orders.concat( made ) );
 				setInfo( answer );
 				setAccount( answer.account );
-				if ( shown && answer.account.connected ) {
+				if ( latest.current.shown && answer.account.connected ) {
 					price( orders );
 				}
-			}, setError );
+			}, ( refused ) => ( latest.current.rows ? null : setError( refused ) ) );
 		};
 		useEffect( () => {
 			here.current = true;
@@ -199,12 +271,30 @@
 			// eslint-disable-next-line react-hooks/exhaustive-deps -- change only writes rows.
 		}, [ rows, run, shown, looks ] );
 
+		useEffect( () => {
+			// New orders appear while the page stays open, and at once when the shop owner comes back to it
+			const read = ( age ) => {
+				if ( latest.current.shown && latest.current.rows && ! latest.current.run && ! document.hidden && Date.now() - readAt.current > age * 1000 ) {
+					load();
+				}
+			};
+			const timer = setInterval( () => read( READ_AGAIN - 5 ), READ_AGAIN * 1000 );
+			const back = () => read( OLD_AFTER );
+			document.addEventListener( 'visibilitychange', back );
+			return () => {
+				clearInterval( timer );
+				document.removeEventListener( 'visibilitychange', back );
+			};
+			// eslint-disable-next-line react-hooks/exhaustive-deps -- the clock starts again only with another choice of orders.
+		}, [ only ] );
+
 		const waiting = ( rows || [] ).filter( ( row ) => ! madeOf( row ) && ! row.skipped );
 		const ready = waiting.filter( ( row ) => ! stopOf( row ) && ! row.working );
 		const isPicked = ( row ) => ( picked[ row.order.id ] === undefined ? isClean( row ) || !! only : picked[ row.order.id ] );
 		const selected = ready.filter( isPicked );
 
-		const start = ( list ) => {
+		/** Make the AWBs of orders that are already in line, one by one, and show each as it is ready. */
+		const work = async ( list, isResumed ) => {
 			const done = [];
 			const settle = ( row, view, refused ) => {
 				const group = outcome( view );
@@ -229,61 +319,128 @@
 					}
 					return;
 				}
-				const checking = [ 'checking', 'busy' ].includes( refused.code );
+				if ( refused.code === 'busy' ) {
+					// Another colleague or the shop itself still works at it, so it stays in line
+					done.push( { row, group: 'later' } );
+					change( id, { working: false } );
+					return;
+				}
+				const checking = refused.code === 'checking';
 				done.push( { row, error: refused, group: checking ? 'checking' : 'failed' } );
 				change( id, { working: false, checking, queue: null, failed: checking ? '' : refused.message } );
 			};
+			const ids = list.map( ( row ) => row.order.id );
+			setUnsure( null );
+			setRows( ( before ) => before.map( ( row ) => ( ids.includes( row.order.id ) ? { ...row, queue: { state: 'waiting' }, failed: '' } : row ) ) );
+			setRun( { list, done: [], now: 0, isResumed } );
+			let stopped = false;
+			for ( const row of list ) {
+				const { id } = row.order;
+				if ( stopped ) {
+					// The shop goes on by itself with the orders in line
+					done.push( { row, group: 'later' } );
+					continue;
+				}
+				change( id, { working: true } );
+				setRun( { list, done: done.slice(), now: id, isResumed } );
+				try {
+					const view = await runOne( id );
+					if ( view.account ) {
+						setAccount( view.account );
+					}
+					settle( row, view );
+				} catch ( refused ) {
+					await refuse( row, refused );
+					stopped = isDown( refused );
+				}
+				setRun( { list, done: done.slice(), now: 0, isResumed } );
+			}
+			// The ticks of the other orders stay as they were
+			setPicked( ( before ) => Object.fromEntries( Object.entries( before ).filter( ( [ id ] ) => ! ids.includes( Number( id ) ) ) ) );
+			setRun( null );
+			setResults( done );
+			// A price or an address may be what stopped them
+			done.filter( ( item ) => item.group === 'failed' ).forEach( ( item ) => request( 'POST', 'orders/' + item.row.order.id ).then( ( view ) => change( item.row.order.id, { ...view, failed: item.error ? item.error.message : '' } ), () => {} ) );
+		};
+
+		/** After the answer was lost: go on with the orders that are in line, or say that nothing was started. */
+		const findOut = async ( list, refused ) => {
+			setUnsure( { list, busy: true } );
+			const inLine = await lineOf( list );
+			setUnsure( inLine ? null : { list } );
+			if ( inLine && inLine.length ) {
+				await work( inLine );
+				return;
+			}
+			setRun( null );
+			if ( inLine ) {
+				setTrouble( refused || { message: __( 'You can press the button again.', 'europarcel-com' ) } );
+			}
+		};
+
+		const start = ( list ) => {
 			const orders = list.map( ( row ) => ( { id: row.order.id, offer: offerOf( row ).key, price: offerOf( row ).price } ) );
 			setResults( null );
 			setTrouble( null );
+			// From now on nobody can press again
+			latest.current.run = true;
 			setRun( { list, done: [], now: 0 } );
 			return request( 'POST', 'queue', { orders } ).then(
-				async () => {
-					let stopped = false;
-					for ( const { id } of orders ) {
-						const row = list.find( ( item ) => item.order.id === id );
-						if ( stopped ) {
-							// The shop goes on by itself with the orders in line
-							done.push( { row, group: 'later' } );
-							change( id, { queue: { state: 'waiting' } } );
-							continue;
-						}
-						change( id, { working: true } );
-						setRun( { list, done: done.slice(), now: id } );
-						try {
-							const view = await patiently( () => request( 'POST', 'orders/' + id + '/run' ) );
-							if ( view.account ) {
-								setAccount( view.account );
-							}
-							settle( row, view );
-						} catch ( refused ) {
-							await refuse( row, refused );
-							stopped = isDown( refused );
-						}
-						setRun( { list, done: done.slice(), now: 0 } );
-					}
-					setPicked( {} );
-					setRun( null );
-					setResults( done );
-					// A price or an address may be what stopped them
-					done.filter( ( item ) => item.group === 'failed' ).forEach( ( item ) => request( 'POST', 'orders/' + item.row.order.id ).then( ( view ) => change( item.row.order.id, { ...view, failed: item.error ? item.error.message : '' } ), () => {} ) );
-				},
+				() => work( list ),
 				( refused ) => {
+					if ( refused.lost ) {
+						return findOut( list );
+					}
 					setRun( null );
 					setTrouble( refused );
+					return null;
 				}
 			);
 		};
+		useEffect( () => {
+			// Orders left in line by a page that was closed: this one goes on with them, once
+			const left = ! shown || ! app.canShip || run || resumed.current ? [] : waiting.filter( ( row ) => stopOf( row ) === 'waiting' );
+			if ( left.length ) {
+				resumed.current = true;
+				work( left, true );
+			}
+			// eslint-disable-next-line react-hooks/exhaustive-deps -- looked at when the orders were read.
+		}, [ rows, shown ] );
+
+		/** The results as the orders look now: what was still checked at the end of the run may be clear meanwhile. */
+		const settled = results && results.map( ( item ) => {
+			const now = ( rows || [] ).find( ( row ) => row.order.id === item.row.order.id );
+			if ( ! now || item.group === 'had' ) {
+				return item;
+			}
+			if ( madeOf( now ) ) {
+				return { ...item, view: now, error: null, group: 'made' };
+			}
+			if ( now.checking || stopOf( now ) === 'waiting' ) {
+				return { ...item, group: now.checking ? 'checking' : 'later' };
+			}
+			if ( item.group === 'made' ) {
+				// Cancelled after the run
+				return null;
+			}
+			return item.group === 'failed' ? item : { ...item, view: now, error: { message: ( now.queue && now.queue.message ) || __( 'eAWB says that it was not made.', 'europarcel-com' ) }, group: 'failed' };
+		} ).filter( Boolean );
 
 		const skip = ( id, skipped ) => request( 'POST', 'orders/' + id + '/skip', { skip: skipped } ).then( () => change( id, { skipped, queue: null } ), ( refused ) => change( id, { failed: refused.message } ) );
 
 		return {
-			rows, info, error, load, change, only, setOnly, waiting, ready, selected, isPicked, down, trouble, run, results, start, skip,
+			rows, info, error, load, change, only, setOnly, waiting, ready, selected, isPicked, down, trouble, run, start, skip, unsure,
+			results: settled && settled.length ? settled : null,
+			askAgain: () => findOut( unsure.list ),
 			pick: ( id, on ) => setPicked( ( before ) => ( { ...before, [ id ]: on } ) ),
 			pickAll: ( on ) => setPicked( Object.fromEntries( waiting.map( ( row ) => [ row.order.id, on ] ) ) ),
-			again: () => price( rows ),
+			again: () => {
+				const next = rows.map( ( row ) => ( row.quotes_error ? { ...row, quotes_error: null, asked: false } : row ) );
+				setRows( next );
+				price( next );
+			},
 			forget: () => setResults( null ),
-			pricing: app.canShip ? waiting.filter( ( row ) => stopOf( row ) === 'price' ).length : 0,
+			pricing: app.canShip && ! down ? waiting.filter( ( row ) => stopOf( row ) === 'price' ).length : 0,
 		};
 	}
 
@@ -308,8 +465,9 @@
 			null,
 			! app.sameSite && h( Message, { type: 'warning', title: __( 'Copy of the shop', 'europarcel-com' ), actions: app.canManage && h( Btn, { size: 'small', href: app.settingsUrl }, __( 'Open the settings', 'europarcel-com' ) ) }, __( 'The shop has another address than the one where you turned AWBs on, so they are stopped here.', 'europarcel-com' ) ),
 			account && ! account.connected && h( Message, { type: 'error', title: __( 'The shop does not reach your eAWB account', 'europarcel-com' ), actions: app.canManage && h( Btn, { size: 'small', href: app.settingsUrl }, __( 'Open the settings', 'europarcel-com' ) ) }, account.error && account.error.message ),
-			store.error && h( Message, { type: 'error', title: __( 'The orders could not be read', 'europarcel-com' ), actions: h( Btn, { size: 'small', onClick: store.load }, __( 'Try again', 'europarcel-com' ) ) }, store.error.message ),
+			store.error && h( Message, { type: 'error', title: __( 'The orders could not be read', 'europarcel-com' ), actions: h( Btn, { size: 'small', onClick: () => store.load() }, __( 'Try again', 'europarcel-com' ) ) }, store.error.message ),
 			store.trouble && h( Message, { type: 'error', title: __( 'The AWBs were not started. Nothing was paid.', 'europarcel-com' ) }, store.trouble.message ),
+			store.unsure && ! store.run && h( Message, { type: 'warning', focus: true, title: __( 'We do not know if the AWBs were started. Do not press again.', 'europarcel-com' ), actions: h( Btn, { size: 'small', busy: store.unsure.busy, onClick: store.askAgain }, __( 'See what happened', 'europarcel-com' ) ) }, __( 'The shop did not answer. Check your internet connection, then ask again: an AWB is never paid twice.', 'europarcel-com' ) ),
 			store.down && h( Message, { type: 'error', title: __( 'The prices cannot be read now', 'europarcel-com' ), actions: h( Btn, { size: 'small', onClick: store.again }, __( 'Try again', 'europarcel-com' ) ) }, store.down.message )
 		);
 	}
@@ -317,7 +475,7 @@
 	/** Dark panel with the number of orders and the button that leads to them; it never pays. */
 	function Hero( { store, go } ) {
 		const { waiting, selected, pricing, run } = store;
-		const fix = waiting.filter( ( row ) => [ 'fix', 'offer', 'customs', 'error' ].includes( stopOf( row ) ) ).length;
+		const fix = waiting.filter( ( row ) => WRONG.includes( stopOf( row ) ) ).length;
 		const parts = [];
 		if ( pricing ) {
 			/* translators: 1: prices read, 2: all orders */
@@ -353,29 +511,38 @@
 					'div',
 					{ className: 'ea-hero__go' },
 					run
-						? h( Btn, { kind: 'pay', size: 'big', busy: false, icon: 'arrow-right', onClick: () => go( 'ready' ) }, __( 'See how the AWBs are made', 'europarcel-com' ) )
+						? h( Btn, { kind: 'pay', size: 'big', icon: 'arrow-right', onClick: () => go( 'ready' ) }, __( 'See how the AWBs are made', 'europarcel-com' ) )
+						: pricing
+						? h( Btn, { kind: 'pay', size: 'big', onClick: () => go( 'ready' ) }, __( 'Check the orders', 'europarcel-com' ) )
 						: app.canShip && selected.length > 0
-						? h( Btn, { kind: 'pay', size: 'big', onClick: () => go( 'ready' ), price: pricing ? h( Bone, { width: 64 } ) : money( sum( selected ) ) }, /* translators: %d: number of orders */ sprintf( _n( 'Check %d order', 'Check the %d orders', selected.length, 'europarcel-com' ), selected.length ) )
+						? h( Btn, { kind: 'pay', size: 'big', onClick: () => go( 'ready' ), price: money( sum( selected ) ) }, /* translators: %d: number of orders */ sprintf( _n( 'Check %d order', 'Check the %d orders', selected.length, 'europarcel-com' ), selected.length ) )
 						: h( Btn, { size: 'big', onClick: () => go( 'ready' ) }, __( 'See the orders', 'europarcel-com' ) ),
-					! run && app.canShip && selected.length > 0 && h( 'span', null, __( 'You pay at the next step.', 'europarcel-com' ) )
+					! run && app.canShip && ( pricing > 0 || selected.length > 0 ) && h( 'span', null, __( 'You pay at the next step.', 'europarcel-com' ) )
 				)
 			)
 		);
 	}
 
 	/** The usual day of a small shop: one to three orders, each with everything it needs. */
-	function Few( { store, rows, go, setAccount } ) {
-		const waiting = rows.filter( ( row ) => ! madeOf( row ) ).length;
+	function Few( { store, rows, account, setAccount } ) {
+		const left = rows.filter( ( row ) => ! madeOf( row ) );
+		const waiting = left.length;
+		// Said once for all of them, with everything that misses
+		const total = sum( left.filter( ( row ) => row.quotes && offerOf( row ) ) );
+		const poor = app.canShip && account && account.connected && total > account.balance + 0.004;
 		return h(
 			'section',
 			{ className: 'ea-few ea-few--' + Math.min( rows.length, 3 ) },
-			h(
-				'div',
-				{ className: 'ea-few__head' },
-				h( Shield, { draws: true } ),
-				h( 'h2', null, waiting ? /* translators: %d: number of parcels */ sprintf( _n( 'You have %d parcel to send', 'You have %d parcels to send', waiting, 'europarcel-com' ), waiting ) : __( 'Everything is ready to leave', 'europarcel-com' ) ),
-				h( 'p', null, waiting ? ( app.canShip ? __( 'Check it, then make the AWB. You pay only when you press the button.', 'europarcel-com' ) : __( 'The AWBs are made by a colleague who can use the wallet.', 'europarcel-com' ) ) : __( 'Print the label and give the parcel to the courier.', 'europarcel-com' ) )
-			),
+			// After the last one, its own finish says enough
+			waiting > 0 &&
+				h(
+					'div',
+					{ className: 'ea-few__head' },
+					h( Shield ),
+					h( 'h2', null, /* translators: %d: number of parcels */ sprintf( _n( 'You have %d parcel to send', 'You have %d parcels to send', waiting, 'europarcel-com' ), waiting ) ),
+					h( 'p', null, app.canShip ? __( 'You pay only when you press the button.', 'europarcel-com' ) : __( 'The AWBs are made by a colleague who can use the wallet.', 'europarcel-com' ) )
+				),
+			poor && h( Poor, { account, price: total } ),
 			h(
 				'div',
 				{ className: 'ea-few__list' },
@@ -387,7 +554,8 @@
 							orderId: row.order.id,
 							start: row,
 							look: 'quick',
-							onOpen: () => go( 'ready', { open: row.order.id } ),
+							wallet: account,
+							poorSaid: poor,
 							onChange: ( view ) => {
 								store.change( row.order.id, view.shipments ? { ...view, failed: '', quick: true } : view );
 								if ( view.account ) {
@@ -412,13 +580,21 @@
 		back: [ 'undo-2', 'off' ],
 	};
 
+	/** Why an order that was cancelled or refunded gets no AWB. */
+	function closedText( order ) {
+		/* translators: %s: status of the order */
+		return sprintf( __( 'It has the status "%s", so it does not get an AWB.', 'europarcel-com' ), order.status_label );
+	}
+
 	/** Orders that miss something and parcels that need somebody. */
 	function ToSolve( { today, fix, go, open, write } ) {
 		const [ all, setAll ] = useState( false );
 		const orders = fix.map( ( row ) => {
 			const wrong = problems( row.draft, row.quotes_error );
 			let text = row.quotes_error ? row.quotes_error.message : '';
-			if ( wrong.length ) {
+			if ( row.order.closed ) {
+				text = closedText( row.order );
+			} else if ( wrong.length ) {
 				text = wrong[ 0 ].message;
 			} else if ( stopOf( row ) === 'customs' ) {
 				text = __( 'Needs the customs data of the products.', 'europarcel-com' );
@@ -431,11 +607,11 @@
 			const { order } = shipment;
 			const see = () => open( shipment );
 			let act = h( Btn, { size: 'small', onClick: see }, __( 'See', 'europarcel-com' ) );
-			if ( order && order.phone && kind === 'problem' ) {
+			if ( order && order.phone && kind === 'problem' && ! shipment.comes_back ) {
 				act = h( Btn, { size: 'small', icon: 'phone', href: 'tel:' + order.phone, title: order.phone }, __( 'Call', 'europarcel-com' ) );
 			} else if ( order && ( order.phone || order.email ) && kind === 'locker' ) {
 				act = h( Btn, { size: 'small', icon: 'message-square', onClick: () => write( shipment ) }, __( 'Write', 'europarcel-com' ) );
-			} else if ( shipment.can_cancel && app.canShip && [ 'stopped', 'unused' ].includes( kind ) ) {
+			} else if ( shipment.can_cancel && app.canShip && [ 'stopped', 'unused', 'pending' ].includes( kind ) && ! shipment.can_retry ) {
 				act = h( Btn, { size: 'small', onClick: see }, __( 'Get the money back', 'europarcel-com' ) );
 			}
 			return { key: 's' + shipment.id, kind, name: order ? '#' + order.number + ' ' + order.customer : shipment.awb, text, act, see };
@@ -476,7 +652,7 @@
 		return h(
 			'section',
 			{ className: 'ea-card ea-out' },
-			h( 'header', null, h( 'h2', null, __( 'To hand over', 'europarcel-com' ) ), h( Act, { href: app.sheetUrl + '&type=handover&ids=' + ids.slice( 0, 100 ).join( ',' ), target: '_blank' }, h( Icon, { name: 'clipboard-list', size: 17 } ), __( 'Handover list', 'europarcel-com' ) ) ),
+			h( 'header', null, h( 'h2', null, __( 'To hand over', 'europarcel-com' ) ), h( Act, { href: sheetUrl( 'handover', ids ), target: '_blank' }, h( Icon, { name: 'clipboard-list', size: 17 } ), __( 'Handover list', 'europarcel-com' ) ) ),
 			h(
 				'ul',
 				null,
@@ -503,7 +679,7 @@
 		const { unprinted, cod } = today;
 		const rows = [];
 		if ( unprinted.length ) {
-			rows.push( h( 'li', { key: 'print' }, h( 'span', { className: 'ea-sign ea-sign--go' }, h( Icon, { name: 'printer' } ) ), h( 'div', null, h( 'b', null, /* translators: %d: number of labels */ sprintf( _n( '%d label is not printed', '%d labels are not printed', unprinted.length, 'europarcel-com' ), unprinted.length ) ) ), h( Btn, { size: 'small', href: app.labelsUrl + '&ids=' + unprinted.slice( 0, 100 ).join( ',' ), tab: true }, __( 'Print', 'europarcel-com' ) ) ) );
+			rows.push( h( 'li', { key: 'print' }, h( 'span', { className: 'ea-sign ea-sign--go' }, h( Icon, { name: 'printer' } ) ), h( 'div', null, h( 'b', null, /* translators: %d: number of labels */ sprintf( _n( '%d label is not printed', '%d labels are not printed', unprinted.length, 'europarcel-com' ), unprinted.length ) ) ), h( LabelsBtn, { ids: unprinted, size: 'small', icon: undefined }, __( 'Print', 'europarcel-com' ) ) ) );
 		}
 		if ( cod && ( cod.due > 0 || cod.moving > 0 ) ) {
 			rows.push( h( 'li', { key: 'cod' }, h( 'span', { className: 'ea-sign ea-sign--go' }, h( Icon, { name: 'banknote' } ) ), h( 'div', null, h( 'b', null, cod.due > 0 ? /* translators: %s: amount */ sprintf( __( '%s from cash on delivery are on their way to you', 'europarcel-com' ), money( cod.due ) ) : /* translators: %s: amount */ sprintf( __( '%s to collect from customers', 'europarcel-com' ), money( cod.moving ) ) ), cod.due > 0 && cod.moving > 0 && h( 'p', null, /* translators: %s: amount */ sprintf( __( '%s more at parcels on the road', 'europarcel-com' ), money( cod.moving ) ) ) ), h( Btn, { size: 'small', onClick: () => go( 'money' ) }, __( 'Details', 'europarcel-com' ) ) ) );
@@ -531,9 +707,10 @@
 			return h( Fragment, null, h( 'section', { className: 'ea-hero is-loading', role: 'status' }, h( 'span', { className: 'screen-reader-text' }, __( 'Reading the orders...', 'europarcel-com' ) ), h( 'div', { className: 'ea-hero__in' }, h( Bone, { width: 380, height: 40 } ), h( Bone, { width: 260, height: 18 } ), h( Bone, { width: 220, height: 52 } ) ) ) );
 		}
 		const { waiting } = store;
-		const quick = ( store.rows || [] ).filter( ( row ) => ! row.skipped && ( ! madeOf( row ) || row.quick ) );
+		const fix = waiting.filter( ( row ) => WRONG.includes( stopOf( row ) ) && ! row.quick );
+		const quick = ( store.rows || [] ).filter( ( row ) => ! row.skipped && ( row.quick || ( ! madeOf( row ) && ! fix.includes( row ) ) ) );
 		const few = quick.length > 0 && waiting.length <= FEW && ! store.run;
-		const fix = few ? [] : waiting.filter( ( row ) => [ 'fix', 'offer', 'customs' ].includes( stopOf( row ) ) );
+		const handover = today && h( HandOver, { groups: today.handover } );
 		return h(
 			Fragment,
 			null,
@@ -542,13 +719,15 @@
 			h(
 				'div',
 				{ className: 'ea-today' },
-				few && h( Few, { store, rows: quick, go, setAccount } ),
+				few && h( Few, { store, rows: quick, account, setAccount } ),
 				h(
 					'div',
 					{ className: 'ea-today__main' },
 					! few && waiting.length > 0 && h( Hero, { store, go } ),
+					// With no order left, what has to leave today comes first
+					waiting.length === 0 && handover,
 					! few && ! waiting.length && ! store.error && h( Nothing, { today, go } ),
-					today && h( HandOver, { groups: today.handover } ),
+					waiting.length > 0 && handover,
 					today && h( Rows, { today, go } )
 				),
 				today && h( ToSolve, { today, fix, go, open, write } )
@@ -556,14 +735,22 @@
 		);
 	}
 
-	/** Nothing to send now. */
+	/** Nothing to send now: where the other parcels are, or what a new shop can look at meanwhile. */
 	function Nothing( { today, go } ) {
+		const { moving = 0, locker = 0 } = ( today && today.road ) || {};
+		const road = [
+			/* translators: %d: number of parcels */
+			moving > 0 && sprintf( _n( '%d parcel is on its way.', '%d parcels are on their way.', moving, 'europarcel-com' ), moving ),
+			/* translators: %d: number of parcels */
+			locker > 0 && sprintf( _n( '%d waits for the customer in a locker.', '%d wait for the customers in lockers.', locker, 'europarcel-com' ), locker ),
+		].filter( Boolean );
 		return h(
 			'section',
 			{ className: 'ea-card ea-nothing' },
 			h( Cube, { size: 40 } ),
-			h( 'div', null, h( 'h2', null, __( 'Nothing to send now', 'europarcel-com' ) ), h( 'p', null, __( 'A new order appears here by itself, with its price and its courier.', 'europarcel-com' ) ) ),
-			today && today.has_any && h( Btn, { onClick: () => go( 'shipments' ) }, __( 'See the shipments', 'europarcel-com' ) )
+			h( 'div', null, h( 'h2', null, __( 'Nothing to send now', 'europarcel-com' ) ), h( 'p', null, road.length ? road.join( ' ' ) : __( 'A new order appears here by itself, with its price and its courier.', 'europarcel-com' ) ) ),
+			today && today.has_any && h( Btn, { onClick: () => go( 'shipments' ) }, __( 'See the shipments', 'europarcel-com' ) ),
+			today && ! today.has_any && app.canManage && h( Btn, { href: app.settingsUrl + '#shop' }, __( 'See what your customers see', 'europarcel-com' ) )
 		);
 	}
 
@@ -586,8 +773,11 @@
 		} else if ( row.working ) {
 			line = __( 'Making the AWB...', 'europarcel-com' );
 		} else if ( stop === 'checking' || stop === 'waiting' ) {
-			line = stop === 'checking' ? __( 'We are checking if the AWB was made', 'europarcel-com' ) : __( 'In line, the AWB is made by itself', 'europarcel-com' );
+			line = stop === 'checking' ? __( 'We are checking if the AWB was made', 'europarcel-com' ) : store.run ? __( 'In line', 'europarcel-com' ) : __( 'In line, the AWB is made by itself', 'europarcel-com' );
 			tone = 'is-wait';
+		} else if ( stop === 'closed' ) {
+			line = closedText( order );
+			tone = 'is-bad';
 		} else if ( stop === 'fix' ) {
 			line = wrong[ 0 ].message;
 			tone = 'is-bad';
@@ -627,7 +817,7 @@
 		if ( offers.length < 2 || disabled ) {
 			return h( 'span', { className: 'ea-courier' }, offerName( offer ) );
 		}
-		const way = ( item ) => ( item.handover === 'locker' ? __( 'you take it to a locker', 'europarcel-com' ) : '' );
+		const way = ( item ) => ( item.handover === 'locker' ? wayOf( item ) : '' );
 		return h(
 			'span',
 			{ className: 'ea-courier ea-courier--pick' },
@@ -701,6 +891,9 @@
 	/** What the chosen orders cost, by courier, and the button that pays. */
 	function Batch( { store, account } ) {
 		const rows = store.selected;
+		if ( store.unsure ) {
+			return h( 'div', { className: 'ea-panel ea-panel--empty' }, h( Cube, { size: 40 } ), h( 'p', null, __( 'First we find out what happened with the orders you sent.', 'europarcel-com' ) ) );
+		}
 		if ( ! rows.length ) {
 			return h( 'div', { className: 'ea-panel ea-panel--empty' }, h( Cube, { size: 40 } ), h( 'p', null, store.pricing ? __( 'Reading the prices...', 'europarcel-com' ) : __( 'Tick the orders that leave together, or open one.', 'europarcel-com' ) ) );
 		}
@@ -779,7 +972,7 @@
 				h( 'h2', { role: 'status' }, sprintf( __( 'Making %1$d of %2$d', 'europarcel-com' ), at, run.list.length ) ),
 				h( 'progress', { max: run.list.length, value: run.done.length } ),
 				h( 'ul', { className: 'ea-labels' }, run.list.map( ( row ) => h( Label, { key: row.order.id, row, now: run.now === row.order.id, item: run.done.find( ( item ) => item.row.order.id === row.order.id ) } ) ) ),
-				h( 'p', { className: 'ea-sub' }, __( 'You can close the page, the rest continue by themselves.', 'europarcel-com' ) )
+				h( 'p', { className: 'ea-sub' }, run.isResumed ? __( 'These orders were left in line, so the page goes on with them.', 'europarcel-com' ) : __( 'You can close the page, the rest continue by themselves.', 'europarcel-com' ) )
 			)
 		);
 	}
@@ -798,9 +991,8 @@
 		const checking = group( 'checking' );
 		const later = group( 'later' );
 		const had = group( 'had' );
-		const ids = made.map( ( item ) => madeOf( item.view ) ).filter( ( shipment ) => shipment.can_print ).map( ( shipment ) => shipment.id );
-		const link = app.labelsUrl + '&ids=' + ids.join( ',' );
-		const sheet = ( type ) => app.sheetUrl + '&type=' + type + '&ids=' + ids.join( ',' );
+		// Also those found on eawb.ro: they leave with the others
+		const ids = made.concat( had ).map( ( item ) => madeOf( item.view ) ).filter( ( shipment ) => shipment && shipment.can_print ).map( ( shipment ) => shipment.id );
 		useEffect( () => {
 			if ( print.current ) {
 				print.current.focus( { preventScroll: true } );
@@ -810,21 +1002,21 @@
 		return h(
 			'div',
 			{ className: 'ea-panel ea-after', ref: place, tabIndex: -1 },
-			made.length > 0 &&
+			( made.length > 0 || ids.length > 0 ) &&
 				h(
 					'div',
 					{ className: 'ea-after__top' },
 					h( Shield, { draws: true } ),
 					/* translators: %d: number of AWBs */
-					h( 'h2', { role: 'status' }, sprintf( _n( '%d AWB is ready', '%d AWBs are ready', made.length, 'europarcel-com' ), made.length ) ),
+					h( 'h2', { role: 'status' }, sprintf( _n( '%d AWB is ready', '%d AWBs are ready', made.length || ids.length, 'europarcel-com' ), made.length || ids.length ) ),
 					account && account.connected && h( 'p', null, /* translators: %s: balance */ sprintf( __( '%s stay in the wallet.', 'europarcel-com' ), money( account.balance ) ) ),
 					ids.length > 0 &&
 						h(
 							'div',
 							{ className: 'ea-acts' },
 							printed
-								? h( Fragment, null, h( 'span', null, __( 'Did all of them come out?', 'europarcel-com' ) ), h( Btn, { href: link, tab: true, icon: 'printer' }, __( 'Print again', 'europarcel-com' ) ) )
-								: h( Btn, { ref: print, size: 'big', icon: 'printer', href: link, tab: true, onClick: () => setPrinted( true ) }, /* translators: %d: number of labels */ sprintf( _n( 'Print %d label', 'Print %d labels', ids.length, 'europarcel-com' ), ids.length ) )
+								? h( Fragment, null, h( 'span', null, __( 'Did all of them come out?', 'europarcel-com' ) ), h( LabelsBtn, { ids }, __( 'Print again', 'europarcel-com' ) ) )
+								: h( LabelsBtn, { ids, first: print, size: 'big', onClick: () => setPrinted( ids.length <= 100 ) }, /* translators: %d: number of labels */ sprintf( _n( 'Print %d label', 'Print %d labels', ids.length, 'europarcel-com' ), ids.length ) )
 						)
 				),
 			h(
@@ -833,14 +1025,14 @@
 				failed.length > 0 && h( Message, { type: 'error', title: /* translators: %d: number of orders */ sprintf( _n( '%d AWB was not made and was not paid', '%d AWBs were not made and were not paid', failed.length, 'europarcel-com' ), failed.length ) }, names( failed, __( 'Open', 'europarcel-com' ) ) ),
 				checking.length > 0 && h( Message, { type: 'warning', title: __( 'The connection was lost. Do not press again.', 'europarcel-com' ) }, __( 'We check which AWBs were made. The answer appears here by itself.', 'europarcel-com' ), names( checking ) ),
 				later.length > 0 && h( Message, { type: 'warning', title: /* translators: %d: number of orders */ sprintf( _n( '%d order waits in line', '%d orders wait in line', later.length, 'europarcel-com' ), later.length ) }, __( 'eAWB does not answer now. Their AWBs are made by themselves when it answers again.', 'europarcel-com' ), names( later ) ),
-				pending.length > 0 && h( Message, { type: 'warning', title: /* translators: %d: number of orders */ sprintf( _n( '%d order is paid, but the courier did not give its AWB number yet', '%d orders are paid, but the courier did not give their AWB numbers yet', pending.length, 'europarcel-com' ), pending.length ) }, __( 'The number appears by itself. Do not make another AWB.', 'europarcel-com' ), names( pending ) ),
+				pending.length > 0 && h( Message, { type: 'warning', title: /* translators: %d: number of orders */ sprintf( _n( '%d order is paid, but the courier did not give its AWB number yet', '%d orders are paid, but the courier did not give their AWB numbers yet', pending.length, 'europarcel-com' ), pending.length ) }, __( 'Do not make another AWB. Open the order to ask for the number again, or to cancel it and get the money back.', 'europarcel-com' ), names( pending, __( 'Open', 'europarcel-com' ) ) ),
 				had.length > 0 && h( Message, { type: 'info', title: __( 'These orders already had an AWB, nothing was paid for them', 'europarcel-com' ) }, names( had ) ),
 				made.length > 0 &&
 					h(
 						'ol',
 						{ className: 'ea-steps' },
-						ids.length > 0 && h( 'li', null, h( 'div', null, h( 'b', null, __( 'Prepare the parcels', 'europarcel-com' ) ), h( 'p', null, __( 'The list has the products of each order, in the order of the labels.', 'europarcel-com' ) ) ), h( Btn, { size: 'small', icon: 'list-checks', href: sheet( 'pick' ), tab: true }, __( 'List of products', 'europarcel-com' ) ) ),
-						ids.length > 0 && h( 'li', null, h( 'div', null, h( 'b', null, __( 'Hand them over', 'europarcel-com' ) ), h( 'p', null, __( 'The courier signs the list, so you have a proof.', 'europarcel-com' ) ) ), h( Btn, { size: 'small', icon: 'clipboard-list', href: sheet( 'handover' ), tab: true }, __( 'Handover list', 'europarcel-com' ) ) )
+						ids.length > 0 && h( 'li', null, h( 'div', null, h( 'b', null, __( 'Prepare the parcels', 'europarcel-com' ) ), h( 'p', null, __( 'The list has the products of each order, in the order of the labels.', 'europarcel-com' ) ) ), h( Btn, { size: 'small', icon: 'list-checks', href: sheetUrl( 'pick', ids ), tab: true }, __( 'List of products', 'europarcel-com' ) ) ),
+						ids.length > 0 && h( 'li', null, h( 'div', null, h( 'b', null, __( 'Hand them over', 'europarcel-com' ) ), h( 'p', null, __( 'The courier signs the list, so you have a proof.', 'europarcel-com' ) ) ), h( Btn, { size: 'small', icon: 'clipboard-list', href: sheetUrl( 'handover', ids ), tab: true }, __( 'Handover list', 'europarcel-com' ) ) )
 					),
 				h( 'div', { className: 'ea-links' }, h( Act, { onClick: () => go( 'shipments' ) }, __( 'See the shipments', 'europarcel-com' ) ), h( Act, { onClick: store.forget }, __( 'Back to the orders', 'europarcel-com' ) ) )
 			)
@@ -856,23 +1048,32 @@
 	/** The orders to ship, with one of them or all the chosen ones open next to the list. */
 	function Ready( { store, account, setAccount, go, start } ) {
 		const wide = useWide();
-		const [ open, setOpen ] = useState( start || 0 );
+		// Only one order was asked for, so it is shown at once
+		const [ open, setOpen ] = useState( start.open || ( /^\d+$/.test( store.only ) ? Number( store.only ) : 0 ) );
 		const [ sort, setSort ] = useState( 'old' );
 		const [ sheet, setSheet ] = useState( false );
 		const { rows, waiting, ready, selected, run, results, info, only } = store;
+		const pressed = !! run && ! run.isResumed;
 		useEffect( () => {
-			if ( run ) {
+			if ( pressed ) {
 				setOpen( 0 );
 				setSheet( true );
 			}
-		}, [ run ] );
+		}, [ pressed ] );
+		useEffect( () => {
+			// Asked for from the search while the list is already open
+			if ( start.open ) {
+				setOpen( start.open );
+			}
+		}, [ start ] );
 		if ( ! rows ) {
 			return h( Fragment, null, h( Troubles, { store, account } ), ! store.error && h( Loading, null, __( 'Reading the orders...', 'europarcel-com' ) ) );
 		}
 		const made = rows.filter( madeOf );
 		const skipped = rows.filter( ( row ) => row.skipped );
-		const stopped = waiting.filter( ( row ) => ! [ '', 'price' ].includes( stopOf( row ) ) && ! row.working );
-		const others = waiting.filter( ( row ) => ! stopped.includes( row ) ).slice().sort( SORTS[ sort ] );
+		const going = waiting.filter( isGoing );
+		const stopped = waiting.filter( ( row ) => WRONG.includes( stopOf( row ) ) && ! row.working );
+		const others = waiting.filter( ( row ) => ! stopped.includes( row ) && ! going.includes( row ) ).slice().sort( SORTS[ sort ] );
 		const allPicked = ready.length > 0 && selected.length === ready.length;
 		const opened = rows.find( ( row ) => row.order.id === open );
 		const show = ( id ) => setOpen( id );
@@ -883,6 +1084,7 @@
 				orderId: open,
 				start: opened,
 				look,
+				wallet: account,
 				onSkip: canSkip ? () => { store.skip( open, true ); setOpen( 0 ); } : undefined,
 				onChange: ( view ) => {
 					store.change( open, view.shipments ? { ...view, failed: '' } : view );
@@ -891,7 +1093,7 @@
 					}
 				},
 			} );
-		const canSkip = opened && app.canShip && ! madeOf( opened ) && ! opened.skipped && ! [ 'checking', 'waiting' ].includes( stopOf( opened ) ) && ! opened.working;
+		const canSkip = opened && app.canShip && ! madeOf( opened ) && ! opened.skipped && ! isGoing( opened );
 		const work = run ? h( Running, { run } ) : results ? h( After, { key: results.length + '-' + results[ 0 ].row.order.id, store, account, go, onOpen: show } ) : h( Batch, { store, account } );
 		const head = h(
 			'div',
@@ -905,6 +1107,7 @@
 			h( Troubles, { store, account } ),
 			/* translators: %d: number of orders */
 			only && info.have_awb > 0 && h( Message, { type: 'info' }, sprintf( _n( '%d order already has an AWB and was left out.', '%d orders already have an AWB and were left out.', info.have_awb, 'europarcel-com' ), info.have_awb ) ),
+			! only && app.canShip && waiting.some( ( row ) => row.order.is_old && ! store.isPicked( row ) ) && h( Message, { type: 'info' }, __( 'The orders placed before you turned AWBs on here are not ticked: you may have sent them already.', 'europarcel-com' ) ),
 			info.more && h( Message, { type: 'info' }, only ? __( 'You chose more than 100 orders. Only the first 100 are here; choose the others after these are done.', 'europarcel-com' ) : __( 'You see the newest 100 orders. The others appear after these are sent.', 'europarcel-com' ) )
 		);
 		if ( ! waiting.length && ! made.length && ! skipped.length ) {
@@ -918,9 +1121,10 @@
 				h(
 					'div',
 					{ className: 'ea-list__top' },
-					h( 'label', null, h( Tick, { label: __( 'Choose all the ready orders', 'europarcel-com' ), checked: allPicked, some: selected.length > 0 && ! allPicked, disabled: !! run || ! ready.length, onChange: ( on ) => { store.pickAll( on ); setOpen( 0 ); } } ), h( 'span', null, store.pricing && ! store.down ? /* translators: 1: prices read, 2: all orders */ sprintf( __( 'Reading the prices: %1$d of %2$d', 'europarcel-com' ), waiting.length - store.pricing, waiting.length ) : selected.length ? /* translators: %d: number of orders */ sprintf( _n( '%d chosen', '%d chosen', selected.length, 'europarcel-com' ), selected.length ) : __( 'Choose all', 'europarcel-com' ) ) ),
+					h( 'label', null, h( Tick, { label: __( 'Choose all the ready orders', 'europarcel-com' ), checked: allPicked, some: selected.length > 0 && ! allPicked, disabled: !! run || ! ready.length, onChange: ( on ) => { store.pickAll( on ); setOpen( 0 ); } } ), h( 'span', null, store.pricing ? /* translators: 1: prices read, 2: all orders */ sprintf( __( 'Reading the prices: %1$d of %2$d', 'europarcel-com' ), waiting.length - store.pricing, waiting.length ) : selected.length ? /* translators: %d: number of orders */ sprintf( _n( '%d chosen', '%d chosen', selected.length, 'europarcel-com' ), selected.length ) : __( 'Choose all', 'europarcel-com' ) ) ),
 					others.length > 5 && h( 'span', { className: 'ea-courier ea-courier--pick' }, h( 'span', { 'aria-hidden': true }, { old: __( 'Oldest first', 'europarcel-com' ), courier: __( 'By courier', 'europarcel-com' ), price: __( 'Most expensive first', 'europarcel-com' ) }[ sort ], h( Icon, { name: 'chevron-down', size: 15 } ) ), h( 'select', { value: sort, 'aria-label': __( 'Order of the list', 'europarcel-com' ), onChange: ( event ) => setSort( event.target.value ) }, h( 'option', { value: 'old' }, __( 'Oldest first', 'europarcel-com' ) ), h( 'option', { value: 'courier' }, __( 'By courier', 'europarcel-com' ) ), h( 'option', { value: 'price' }, __( 'Most expensive first', 'europarcel-com' ) ) ) )
 				),
+			h( Group, { title: __( 'Being made now', 'europarcel-com' ), rows: going, store: pickAndShow, opened: open, onOpen: show } ),
 			h( Group, { title: __( 'To correct', 'europarcel-com' ), rows: stopped, store: pickAndShow, opened: open, onOpen: show } ),
 			h( Group, { title: app.canShip ? __( 'Ready for the AWB', 'europarcel-com' ) : __( 'Waiting for the AWB', 'europarcel-com' ), rows: others, store: pickAndShow, opened: open, onOpen: show } ),
 			h( Group, { title: __( 'Made now', 'europarcel-com' ), rows: made, store: pickAndShow, opened: open, onOpen: show } ),
@@ -941,7 +1145,7 @@
 			head,
 			notes,
 			list,
-			app.canShip && ! run && ! results && selected.length > 0 && h( 'div', { className: 'ea-bar' }, h( Btn, { kind: 'pay', size: 'big', onClick: () => setSheet( true ), price: money( sum( selected ) ) }, /* translators: %d: number of orders */ sprintf( _n( 'Check %d order', 'Check the %d orders', selected.length, 'europarcel-com' ), selected.length ) ) ),
+			app.canShip && ! run && ! results && ! store.unsure && selected.length > 0 && h( 'div', { className: 'ea-bar' }, h( Btn, { kind: 'pay', size: 'big', onClick: () => setSheet( true ), price: money( sum( selected ) ) }, /* translators: %d: number of orders */ sprintf( _n( 'Check %d order', 'Check the %d orders', selected.length, 'europarcel-com' ), selected.length ) ) ),
 			opened && h( Dialog, { title: opened.draft.address.contact || __( 'No name', 'europarcel-com' ), sub: ui.orderLine( opened.order ), look: 'side', back: __( 'Back', 'europarcel-com' ), onClose: () => setOpen( 0 ) }, box( 'sheet' ) ),
 			! opened && ( sheet || results ) && ( run || results || selected.length > 0 ) && h( Dialog, { title: run ? __( 'We make the AWBs', 'europarcel-com' ) : results ? __( 'Done', 'europarcel-com' ) : __( 'Before you pay', 'europarcel-com' ), look: 'side', locked: !! run, back: run ? undefined : __( 'Back', 'europarcel-com' ), onClose: () => ! run && closeSheet() }, work )
 		);
@@ -954,10 +1158,11 @@
 		const [ text, setText ] = useState( '' );
 		const [ found, setFound ] = useState( null );
 		const [ error, setError ] = useState( null );
+		// The name of a customer is searched from three letters on, a number from two digits
+		const typed = text.trim().replace( /^#/, '' );
+		const least = /^\d/.test( typed ) ? 2 : 3;
 		useEffect( () => {
-			// The name of a customer is searched from three letters on, a number from two digits
-			const typed = text.trim().replace( /^#/, '' );
-			if ( typed.length < ( /^\d/.test( typed ) ? 2 : 3 ) ) {
+			if ( typed.length < least ) {
 				setFound( null );
 				return undefined;
 			}
@@ -986,6 +1191,8 @@
 				'div',
 				{ role: 'status' },
 				error && h( Message, { type: 'error' }, error.message ),
+				/* translators: %d: number of letters */
+				typed.length > 0 && typed.length < least && h( 'p', { className: 'ea-sub' }, sprintf( __( 'Write at least %d characters.', 'europarcel-com' ), least ) ),
 				found && ! found.length && h( 'p', { className: 'ea-sub' }, __( 'Nothing found. Try the order number, the name of the customer or the AWB.', 'europarcel-com' ) ),
 				found && found.length > 0 && h( 'ul', { className: 'ea-found' }, found.map( ( item ) => h( 'li', { key: item.id }, h( 'button', { type: 'button', onClick: () => open( item ) }, h( 'span', null, h( 'b', null, '#' + item.number + ' ' + item.customer ), h( 'small', null, [ item.date, item.total, item.shipment && item.shipment.awb ].filter( Boolean ).join( ' · ' ) ) ), item.shipment ? h( State, { step: item.shipment.step, label: item.shipment.label } ) : h( 'span', { className: 'ea-sub' }, __( 'No AWB', 'europarcel-com' ) ) ) ) ) )
 			)
@@ -1020,23 +1227,34 @@
 			return known.includes( name ) ? name : 'today';
 		};
 		const [ tab, setTab ] = useState( wanted );
-		const [ start, setStart ] = useState( 0 );
+		const [ start, setStart ] = useState( {} );
 		const [ account, setAccount ] = useState( null );
 		const [ finding, setFinding ] = useState( false );
 		const [ shipment, setShipment ] = useState( null );
 		const [ writing, setWriting ] = useState( null );
 		const [ turn, setTurn ] = useState( 0 );
+		const [ leaving, setLeaving ] = useState( null );
 		const store = useReady( tab === 'today' || tab === 'ready', setAccount );
 		const main = useRef( null );
-		const go = ( name, options = {} ) => {
+		const show = ( name, options = {} ) => {
 			window.history.pushState( null, '', app.pageUrl + ( name === 'today' ? '' : '&tab=' + name ) );
-			setStart( options.open || 0 );
+			setStart( { open: options.open || 0 } );
 			setTab( name );
 			window.scrollTo( { top: 0 } );
 			main.current.focus( { preventScroll: true } );
 		};
+		// What was changed in the settings is not lost by a press on another tab
+		const go = ( name, options ) => ( ui.unsaved && name !== 'settings' ? setLeaving( { name, options } ) : show( name, options ) );
 		useEffect( () => {
-			const back = () => setTab( wanted() );
+			const back = () => {
+				if ( ui.unsaved && wanted() !== 'settings' ) {
+					const name = wanted();
+					window.history.pushState( null, '', app.settingsUrl );
+					setLeaving( { name } );
+					return;
+				}
+				setTab( wanted() );
+			};
 			const key = ( event ) => {
 				if ( event.key === '/' && ! event.ctrlKey && ! event.metaKey && ! event.altKey && ! event.target.closest( 'input, textarea, select, [contenteditable], dialog' ) ) {
 					event.preventDefault();
@@ -1053,7 +1271,7 @@
 		}, [] );
 		useReturn( () => request( 'GET', 'account', { fresh: 1 } ).then( setAccount, () => {} ) );
 		const link = ( name, content, extra ) => h( 'a', { key: name, href: app.pageUrl + '&tab=' + name, 'aria-current': tab === name ? 'page' : undefined, ...extra, onClick: ( event ) => { if ( ! event.metaKey && ! event.ctrlKey && event.button === 0 ) { event.preventDefault(); go( name ); } } }, content );
-		const nav = ( where ) => h( 'nav', { className: 'ea-nav ea-nav--' + where, 'aria-label': 'eAWB' }, tabs.map( ( item ) => link( item.name, h( Fragment, null, h( Icon, { name: item.icon, size: 22 } ), h( 'span', null, item.label ), item.name === 'ready' && ( store.run ? h( Spin ) : store.waiting.length > 0 && h( 'b', null, store.waiting.length ) ) ) ) ) );
+		const nav = ( where ) => h( 'nav', { className: 'ea-nav ea-nav--' + where, 'aria-label': 'eAWB' }, tabs.map( ( item ) => link( item.name, h( Fragment, null, h( Icon, { name: item.icon, size: 22 } ), h( 'span', null, item.label ), item.name === 'ready' && ( store.run ? h( Spin ) : store.waiting.length > 0 && h( 'b', null, store.waiting.length + ( store.info.more ? '+' : '' ) ) ) ) ) ) );
 		return h(
 			Fragment,
 			null,
@@ -1081,6 +1299,21 @@
 			),
 			nav( 'bottom' ),
 			finding && h( Finder, { store, go, onClose: () => setFinding( false ), onShipment: setShipment } ),
+			leaving &&
+				h(
+					Confirm,
+					{
+						title: __( 'Leave without saving the settings?', 'europarcel-com' ),
+						yes: __( 'Leave without saving', 'europarcel-com' ),
+						onYes: () => {
+							ui.unsaved = false;
+							setLeaving( null );
+							show( leaving.name, leaving.options );
+						},
+						onNo: () => setLeaving( null ),
+					},
+					h( 'p', null, __( 'What you changed is not kept.', 'europarcel-com' ) )
+				),
 			writing && h( ui.Write, { shipment: writing, onClose: () => setWriting( null ) } ),
 			shipment &&
 				h( ShipmentWindow, {

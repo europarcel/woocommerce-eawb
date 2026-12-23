@@ -539,7 +539,12 @@ class EuroParcelComWC_Draft {
      * @return   float|null    Null when the order is in a currency without a known rate
      */
     public static function shipping_ron($order) {
-        return EuroParcelComWC_Currency::to_ron(max(0, (float) $order->get_shipping_total() + (float) $order->get_shipping_tax() - (float) $order->get_total_shipping_refunded()), $order->get_currency());
+        $paid = (float) $order->get_shipping_total() + (float) $order->get_shipping_tax();
+        foreach ($order->get_refunds() as $refund) {
+            // The amounts of a refund are negative
+            $paid += (float) $refund->get_shipping_total() + (float) $refund->get_shipping_tax();
+        }
+        return EuroParcelComWC_Currency::to_ron(max(0, $paid), $order->get_currency());
     }
 
     /**

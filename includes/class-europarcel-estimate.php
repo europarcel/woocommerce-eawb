@@ -57,6 +57,46 @@ class EuroParcelComWC_Estimate {
     }
 
     /**
+     * The days the customer saw when they ordered, while they can still come true
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order       Order that goes to an address in Romania
+     * @param    bool        $is_moving   The parcel is on its way since at least one day, so it can also arrive today
+     * @return   string      Empty when the shop does not say the days or they have passed
+     */
+    public static function promised($order, $is_moving = false) {
+        if (!EuroParcelComWC_Settings::get('buyer_estimate') || !$order->get_date_created()) {
+            return '';
+        }
+        $days = self::range($order->get_date_created()->getTimestamp());
+        $today = wp_date('Y-m-d');
+        return $days['to'] > $today || ($is_moving && $days['to'] === $today) ? $days['text'] : '';
+    }
+
+    /**
+     * The days as something to be read under a delivery method
+     *
+     * @since    2.0.0
+     * @param    string    $days    Text of the days
+     * @return   string
+     */
+    public static function arrives($days) {
+        /* translators: %s: days, like "Monday 28 - Tuesday 29 Dec" */
+        return sprintf(__('Arrives %s', 'europarcel-com'), $days);
+    }
+
+    /**
+     * The same as a whole sentence. The short name of a month can end with a dot of its own, like "29 dec."
+     *
+     * @since    2.0.0
+     * @param    string    $days    Text of the days
+     * @return   string
+     */
+    public static function sentence($days) {
+        return rtrim(self::arrives($days), '.') . '.';
+    }
+
+    /**
      * Until when the answer of range() stays the same, for pages kept in a cache
      *
      * @since    2.0.0

@@ -7,8 +7,8 @@
 	'use strict';
 
 	const ui = window.europarcelUi;
-	const { app, h, Fragment, useState, useEffect, request, money } = ui;
-	const { Icon, Shield, Cube, Logo, Btn, Act, Message, Loading, NewTab, Copy, Tick, Pick, Dialog, State, Shipment, Write } = ui;
+	const { app, h, Fragment, useState, useEffect, request, money, sheetUrl } = ui;
+	const { Icon, Shield, Cube, Logo, Btn, LabelsBtn, Act, Message, Loading, NewTab, Copy, Tick, Pick, Dialog, State, Shipment, Write } = ui;
 	const { __, _n, _x, sprintf } = wp.i18n;
 
 	/** How far a parcel is on its way, from 1 to 4; 0 when it did not leave. */
@@ -55,7 +55,7 @@
 		if ( step === 'created' && shipment.can_print ) {
 			return h( Btn, { size: 'small', icon: 'printer', href: shipment.label_url, tab: true }, shipment.printed_at ? __( 'Again', 'europarcel-com' ) : __( 'Print', 'europarcel-com' ) );
 		}
-		if ( step === 'problem' && order && order.phone ) {
+		if ( step === 'problem' && order && order.phone && ! shipment.comes_back ) {
 			return h( Btn, { size: 'small', icon: 'phone', href: 'tel:' + order.phone, title: order.phone }, __( 'Call', 'europarcel-com' ) );
 		}
 		if ( [ 'locker', 'problem' ].includes( step ) && order && ( order.phone || order.email ) ) {
@@ -112,7 +112,7 @@
 				type: ids.length ? 'success' : 'warning',
 				/* translators: %d: number of labels */
 				title: ids.length ? sprintf( _n( '%d label is ready to print', '%d labels are ready to print', ids.length, 'europarcel-com' ), ids.length ) : __( 'None of the chosen orders has a label to print', 'europarcel-com' ),
-				actions: h( Fragment, null, ids.length > 0 && h( Btn, { kind: 'main', size: 'small', icon: 'printer', href: app.labelsUrl + '&ids=' + ids.join( ',' ), tab: true }, __( 'Print', 'europarcel-com' ) ), h( Btn, { size: 'small', onClick: close }, __( 'Close', 'europarcel-com' ) ) ),
+				actions: h( Fragment, null, ids.length > 0 && h( LabelsBtn, { ids, kind: 'main', size: 'small' }, __( 'Print', 'europarcel-com' ) ), h( Btn, { size: 'small', onClick: close }, __( 'Close', 'europarcel-com' ) ) ),
 			},
 			without
 		);
@@ -152,8 +152,9 @@
 		}
 		const printable = list.items.filter( ( shipment ) => shipment.can_print ).map( ( shipment ) => shipment.id );
 		const canPick = printable.length > 0;
-		const chosen = picked.filter( ( id ) => printable.includes( id ) );
-		const ids = chosen.join( ',' );
+		// Also from the other pages of the list
+		const chosen = picked.filter( ( id ) => list.printable.includes( id ) );
+		const isPageChosen = canPick && printable.every( ( id ) => chosen.includes( id ) );
 		const first = ( page - 1 ) * 25 + 1;
 		return h(
 			Fragment,
@@ -172,8 +173,10 @@
 					h(
 						'div',
 						{ className: 'ea-ships__top' },
-						h( 'label', null, h( Tick, { label: __( 'Choose all the labels of this page', 'europarcel-com' ), checked: chosen.length === printable.length, some: chosen.length > 0 && chosen.length < printable.length, onChange: ( on ) => setPicked( on ? printable : [] ) } ), h( 'span', null, chosen.length ? /* translators: %d: number of parcels */ sprintf( _n( '%d chosen', '%d chosen', chosen.length, 'europarcel-com' ), chosen.length ) : __( 'Choose all', 'europarcel-com' ) ) ),
-						chosen.length > 0 && h( 'div', { className: 'ea-acts' }, h( Btn, { size: 'small', kind: 'main', icon: 'printer', href: app.labelsUrl + '&ids=' + ids, tab: true }, /* translators: %d: number of labels */ sprintf( _n( 'Print %d label', 'Print %d labels', chosen.length, 'europarcel-com' ), chosen.length ) ), h( Btn, { size: 'small', icon: 'clipboard-list', href: app.sheetUrl + '&type=handover&ids=' + ids, tab: true }, __( 'Handover list', 'europarcel-com' ) ), h( Btn, { size: 'small', icon: 'list-checks', href: app.sheetUrl + '&type=pick&ids=' + ids, tab: true }, __( 'List of products', 'europarcel-com' ) ) )
+						h( 'label', null, h( Tick, { label: __( 'Choose all the labels of this page', 'europarcel-com' ), checked: isPageChosen, some: chosen.length > 0 && ! isPageChosen, onChange: ( on ) => setPicked( on ? [ ...new Set( chosen.concat( printable ) ) ] : [] ) } ), h( 'span', null, chosen.length ? /* translators: %d: number of parcels */ sprintf( _n( '%d chosen', '%d chosen', chosen.length, 'europarcel-com' ), chosen.length ) : __( 'Choose all', 'europarcel-com' ) ) ),
+						chosen.length > 0 && h( 'div', { className: 'ea-acts' }, h( LabelsBtn, { ids: chosen, size: 'small', kind: 'main' }, /* translators: %d: number of labels */ sprintf( _n( 'Print %d label', 'Print %d labels', chosen.length, 'europarcel-com' ), chosen.length ) ), h( Btn, { size: 'small', icon: 'clipboard-list', href: sheetUrl( 'handover', chosen ), tab: true }, __( 'Handover list', 'europarcel-com' ) ), h( Btn, { size: 'small', icon: 'list-checks', href: sheetUrl( 'pick', chosen ), tab: true }, __( 'List of products', 'europarcel-com' ) ) ),
+						/* translators: %d: number of parcels */
+						isPageChosen && list.printable.length > chosen.length && h( Act, { onClick: () => setPicked( list.printable ) }, sprintf( __( 'Choose all %d, from all the pages', 'europarcel-com' ), list.printable.length ) )
 					),
 				h( 'ul', null, list.items.map( ( shipment ) => h( Ship, { key: shipment.id, shipment, open, write: setWriting, picked: chosen.includes( shipment.id ), onPick: canPick ? ( on ) => setPicked( on ? chosen.concat( [ shipment.id ] ) : chosen.filter( ( id ) => id !== shipment.id ) ) : null } ) ) ),
 				list.pages > 1 &&
@@ -210,7 +213,7 @@
 		const lines = [];
 		if ( parcels ) {
 			/* translators: %d: number of parcels */
-			lines.push( sprintf( _n( 'You sent %d parcel', 'You sent %d parcels', parcels, 'europarcel-com' ), parcels ) + ( data.to_locker ? ', ' + /* translators: %d: number of parcels */ sprintf( _n( '%d of them to a locker', '%d of them to lockers', data.to_locker, 'europarcel-com' ), data.to_locker ) : '' ) + '. ' + /* translators: %d: number of parcels */ sprintf( _n( '%d arrived', '%d arrived', data.delivered, 'europarcel-com' ), data.delivered ) + ( data.returned ? ', ' + /* translators: %d: number of parcels */ sprintf( _n( '%d came back', '%d came back', data.returned, 'europarcel-com' ), data.returned ) : '' ) + '.' );
+			lines.push( sprintf( _n( 'You made %d AWB', 'You made %d AWBs', parcels, 'europarcel-com' ), parcels ) + ( data.to_locker ? ', ' + /* translators: %d: number of parcels */ sprintf( _n( '%d of them to a locker', '%d of them to lockers', data.to_locker, 'europarcel-com' ), data.to_locker ) : '' ) + '. ' + /* translators: %d: number of parcels */ sprintf( _n( '%d arrived', '%d arrived', data.delivered, 'europarcel-com' ), data.delivered ) + ( data.returned ? ', ' + /* translators: %d: number of parcels */ sprintf( _n( '%d came back', '%d came back', data.returned, 'europarcel-com' ), data.returned ) : '' ) + '.' );
 		}
 		return h(
 			'section',
@@ -227,15 +230,15 @@
 						/* translators: 1: paid by customers, 2: paid by the shop */
 						sprintf( __( 'The customers paid %1$s for delivery, the AWBs cost %2$s.', 'europarcel-com' ), money( buyers ), money( cost ) ),
 						' ',
-						h( 'b', null, left >= 0 ? /* translators: %s: amount */ sprintf( __( '%s stay with you.', 'europarcel-com' ), money( left ) ) : /* translators: %s: amount */ sprintf( __( 'You added %s.', 'europarcel-com' ), money( -left ) ) )
+						h( 'b', null, left >= 0 ? /* translators: %s: amount */ sprintf( __( '%s stay with you.', 'europarcel-com' ), money( left ) ) : /* translators: %s: amount */ sprintf( __( 'You paid the difference of %s.', 'europarcel-com' ), money( -left ) ) )
 					),
-				compared > 0 && h( 'p', { className: 'ea-sub' }, compared < parcels ? /* translators: 1: parcels with known prices, 2: all parcels */ sprintf( __( 'Counted for %1$d of %2$d parcels, without weight corrections and returns.', 'europarcel-com' ), compared, parcels ) : __( 'Without weight corrections and returns.', 'europarcel-com' ) ),
+				compared > 0 && h( 'p', { className: 'ea-sub' }, compared < parcels ? /* translators: 1: parcels with known prices, 2: all parcels */ sprintf( __( 'Counted for %1$d of %2$d parcels. Weight corrections and returns are not included.', 'europarcel-com' ), compared, parcels ) : __( 'Weight corrections and returns are not included.', 'europarcel-com' ) ),
 				carriers.length > 0 &&
 					h(
 						'table',
 						{ className: 'ea-table' },
 						h( 'thead', null, h( 'tr', null, h( 'th', { scope: 'col' }, __( 'Courier', 'europarcel-com' ) ), h( 'th', { scope: 'col', className: 'is-number' }, __( 'Parcels', 'europarcel-com' ) ), h( 'th', { scope: 'col', className: 'is-number' }, __( 'Average price', 'europarcel-com' ) ), h( 'th', { scope: 'col', className: 'is-number' }, __( 'Days on the road', 'europarcel-com' ) ), h( 'th', { scope: 'col', className: 'is-number' }, __( 'Came back', 'europarcel-com' ) ) ) ),
-						h( 'tbody', null, carriers.map( ( carrier ) => h( 'tr', { key: carrier.carrier_id }, h( 'td', null, h( 'span', { className: 'ea-carrier' }, h( Logo, { carrier: carrier.carrier_id } ), carrier.name ) ), h( 'td', { className: 'is-number', 'data-label': __( 'parcels:', 'europarcel-com' ) }, carrier.count ), h( 'td', { className: 'is-number', 'data-label': __( 'on average', 'europarcel-com' ) }, carrier.price === null ? '-' : money( carrier.price ) ), h( 'td', { className: 'is-number', 'data-label': __( 'days on the road:', 'europarcel-com' ) }, carrier.days === null ? h( 'span', { className: 'ea-sub' }, __( 'too few to say', 'europarcel-com' ) ) : ui.plain( carrier.days ) ), h( 'td', { className: 'is-number', 'data-label': __( 'came back:', 'europarcel-com' ) }, carrier.returned ) ) ) )
+						h( 'tbody', null, carriers.map( ( carrier ) => h( 'tr', { key: carrier.carrier_id }, h( 'td', null, h( 'span', { className: 'ea-carrier' }, h( Logo, { carrier: carrier.carrier_id } ), carrier.name ) ), h( 'td', { className: 'is-number', 'data-label': __( 'parcels:', 'europarcel-com' ) }, carrier.count ), h( 'td', { className: 'is-number', 'data-label': __( 'on average:', 'europarcel-com' ) }, carrier.price === null ? '-' : money( carrier.price ) ), h( 'td', { className: 'is-number', 'data-label': __( 'days on the road:', 'europarcel-com' ) }, carrier.days === null ? h( 'span', { className: 'ea-sub' }, __( 'too few to say', 'europarcel-com' ) ) : ui.plain( carrier.days ) ), h( 'td', { className: 'is-number', 'data-label': __( 'came back:', 'europarcel-com' ) }, carrier.returned ) ) ) )
 					)
 			)
 		);
@@ -294,7 +297,7 @@
 							h( 'p', { className: 'ea-sub' }, sprintf( _n( 'from %d parcel', 'from %d parcels', sums.due_count, 'europarcel-com' ), sums.due_count ) ),
 							/* translators: 1: amount, 2: number of parcels */
 							sums.moving_count > 0 && h( 'p', { className: 'ea-due__more' }, sprintf( _n( '%1$s more at %2$d parcel still on the road', '%1$s more at %2$d parcels still on the road', sums.moving_count, 'europarcel-com' ), money( sums.moving ), sums.moving_count ) ),
-							h( 'div', { className: 'ea-links' }, h( Act, { disabled: busy, onClick: () => read( true ) }, busy ? __( 'Checking...', 'europarcel-com' ) : __( 'Check now', 'europarcel-com' ) ), sums.read_at && h( 'span', { className: 'ea-sub' }, /* translators: %s: day and hour */ sprintf( __( 'Read from eAWB on %s', 'europarcel-com' ), sums.read_at ) ) )
+							h( 'div', { className: 'ea-links' }, h( Act, { disabled: busy, onClick: () => read( true ) }, busy ? __( 'Updating...', 'europarcel-com' ) : __( 'Update', 'europarcel-com' ) ), sums.read_at && h( 'span', { className: 'ea-sub' }, /* translators: %s: day and hour */ sprintf( __( 'Read from eAWB on %s', 'europarcel-com' ), sums.read_at ) ) )
 						),
 						h(
 							'section',

@@ -228,6 +228,23 @@ class EuroParcelComWC_Shipments {
     }
 
     /**
+     * Which of some orders have an AWB that stands
+     *
+     * @since    2.0.0
+     * @param    array    $order_ids    Order ids
+     * @return   array    Order ids
+     */
+    public static function with_awb($order_ids) {
+        global $wpdb;
+        $found = array();
+        foreach (array_chunk(array_values(array_unique(array_filter(array_map('absint', (array) $order_ids)))), 500) as $part) {
+            $marks = implode(',', array_fill(0, count($part), '%d'));
+            $found = array_merge($found, $wpdb->get_col($wpdb->prepare("SELECT DISTINCT order_id FROM %i WHERE step <> %s AND order_id IN ($marks)", array_merge(array(self::table(), EuroParcelComWC_Status::CANCELLED), $part))));
+        }
+        return array_map('intval', $found);
+    }
+
+    /**
      * Several shipments by id
      *
      * @since    2.0.0

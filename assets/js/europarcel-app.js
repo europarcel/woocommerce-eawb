@@ -182,6 +182,28 @@
 		return h( 'button', { type: 'button', ...props, disabled: disabled || busy }, inside );
 	} );
 
+	/** How many labels eAWB puts in one PDF. */
+	const LABELS_AT_ONCE = 100;
+
+	/** Button that opens labels to be printed. More than one PDF takes get a button for each part, so none is left out. */
+	function LabelsBtn( { ids, children, first, ...rest } ) {
+		const parts = [];
+		for ( let from = 0; from < ids.length; from += LABELS_AT_ONCE ) {
+			parts.push( ids.slice( from, from + LABELS_AT_ONCE ) );
+		}
+		return parts.map( ( part, i ) =>
+			h(
+				Btn,
+				{ icon: 'printer', tab: true, ...rest, key: i, ref: i ? undefined : first, href: app.labelsUrl + '&ids=' + part.join( ',' ) },
+				/* translators: 1: number of the first label, 2: number of the last label */
+				parts.length > 1 ? sprintf( __( 'Print labels %1$d to %2$d', 'europarcel-com' ), i * LABELS_AT_ONCE + 1, i * LABELS_AT_ONCE + part.length ) : children
+			)
+		);
+	}
+
+	/** Address of a list made for some shipments. */
+	const sheetUrl = ( type, ids ) => app.sheetUrl + '&type=' + type + '&ids=' + ids.join( ',' );
+
 	/** Words that do something, inside a text or next to a title. */
 	const Act = forwardRef( function Act( { children, danger, href, className, ...rest }, ref ) {
 		return h( href ? 'a' : 'button', { ref, type: href ? undefined : 'button', href, className: 'ea-act' + ( danger ? ' is-danger' : '' ) + ( className ? ' ' + className : '' ), ...rest }, children );
@@ -679,7 +701,7 @@
 	}
 
 	window.europarcelUi = {
-		app, h, Fragment, useState, useEffect, useRef, useCallback, useMemo, request, money, plain, toNumber, day, carrierById, mount, useReturn, useFocus,
-		Icon, Shield, Cube, Logo, Btn, Act, Spin, Bone, Message, Loading, NewTab, Copy, Segments, Choice, Tick, Switch, Pick, Text, NumberField, TownField, CountyField, LockerField, Dialog, Confirm, State,
+		app, h, Fragment, useState, useEffect, useRef, useCallback, useMemo, request, money, plain, toNumber, day, carrierById, mount, sheetUrl, useReturn, useFocus,
+		Icon, Shield, Cube, Logo, Btn, LabelsBtn, Act, Spin, Bone, Message, Loading, NewTab, Copy, Segments, Choice, Tick, Switch, Pick, Text, NumberField, TownField, CountyField, LockerField, Dialog, Confirm, State,
 	};
 } )( window.wp );

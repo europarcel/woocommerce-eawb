@@ -28,6 +28,8 @@ class EuroParcelComWC_Settings {
 
     const OPTION = 'europarcelcomwc_settings';
     const KEY_OPTION = 'europarcelcomwc_api_key';
+    /** When AWBs were turned on here: the orders from before may have been sent in another way */
+    const SINCE_OPTION = 'europarcelcomwc_since';
     /** Address of the shop for which AWBs were turned on */
     const SITE_OPTION = 'europarcelcomwc_site';
 
@@ -151,6 +153,9 @@ class EuroParcelComWC_Settings {
         if (isset($changes['mode']) && $changes['mode'] === self::MODE_FULL) {
             self::confirm_site();
             EuroParcelComWC_Shipments::maybe_create_table();
+            if (!$was_full) {
+                update_option(self::SINCE_OPTION, time(), false);
+            }
         } elseif ($was_full && $settings['mode'] !== self::MODE_FULL) {
             EuroParcelComWC_Queue::stop();
         }

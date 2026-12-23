@@ -469,7 +469,7 @@ class EuroParcelComWC_Buyer {
         }
         $days = EuroParcelComWC_Estimate::range();
         if ($way[2] === 'h2h') {
-            return self::arrives($days['text']);
+            return EuroParcelComWC_Estimate::arrives($days['text']);
         }
         $networks = EuroParcelComWC_Lockers::networks((int) $way[1]);
         $lockers = wp_list_pluck(\EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers(), 'locker');
@@ -480,19 +480,40 @@ class EuroParcelComWC_Buyer {
         $said = array_filter($names, function ($name) use ($rate) {
             return stripos($rate->get_label(), $name) === false;
         });
-        return implode(' · ', array_filter(array(self::arrives($days['text']), $said ? implode(', ', $names) : '')));
+        // The dot stays at the end of the line when the names go to the next one
+        return implode("\u{00a0}· ", array_filter(array(EuroParcelComWC_Estimate::arrives($days['text']), $said ? implode(', ', $names) : '')));
     }
 
     /**
-     * The days in a sentence
+     * When the chosen delivery arrives, and what a locker costs when it is cheaper: the cart block shows only the price
      *
      * @since    2.0.0
-     * @param    string    $days    Text of the days
-     * @return   string
+     * @return   string    Empty when the shop does not say the days
      */
-    private static function arrives($days) {
-        /* translators: %s: days, like "Monday 28 - Tuesday 29 Dec" */
-        return sprintf(__('Arrives %s', 'europarcel-com'), $days);
+    public static function cart_days() {
+        if (!self::get('buyer_estimate') || !WC()->cart || !WC()->session || !WC()->cart->needs_shipping() || (WC()->customer && !in_array(WC()->customer->get_shipping_country(), array('', 'RO'), true))) {
+            return '';
+        }
+        $chosen = (array) WC()->session->get('chosen_shipping_methods', array());
+        $cost = function ($rate) {
+            return (float) $rate->get_cost() + (WC()->cart->display_prices_including_tax() ? (float) $rate->get_shipping_tax() : 0.0);
+        };
+        $ours = '/^' . EuroParcelComWC_Lockers::METHOD . ':\d+_\w+_(h2h|locker)$/';
+        foreach (WC()->shipping()->get_packages() as $key => $package) {
+            $rates = isset($package['rates']) ? (array) $package['rates'] : array();
+            if (!isset($chosen[$key], $rates[$chosen[$key]]) || !preg_match($ours, (string) $chosen[$key], $way)) {
+                continue;
+            }
+            $text = EuroParcelComWC_Estimate::sentence(EuroParcelComWC_Estimate::range()['text']);
+            foreach ($way[1] === 'h2h' ? $rates : array() as $rate_id => $rate) {
+                if (preg_match($ours, (string) $rate_id, $other) && $other[1] === 'locker' && $cost($rate) < $cost($rates[$chosen[$key]])) {
+                    /* translators: %s: price or "Free" */
+                    return $text . ' ' . sprintf(__('In a locker: %s.', 'europarcel-com'), $cost($rate) > 0 ? html_entity_decode(wp_strip_all_tags(wc_price($cost($rate))), ENT_QUOTES, 'UTF-8') : __('Free', 'europarcel-com'));
+                }
+            }
+            return $text;
+        }
+        return '';
     }
 
     /**
@@ -524,7 +545,7 @@ class EuroParcelComWC_Buyer {
         }, array('_europarcel_locker_name', '_europarcel_locker_address', '_europarcel_locker_locality')), 'strlen')) : __('To your address', 'europarcel-com');
         self::style();
         echo '<div class="eawb-b eawb-b--order"><div class="eawb-box eawb-way"><span class="eawb-way__i">' . EuroParcelComWC_Icons::svg($is_locker ? 'package-check' : 'house', 22) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG of the plugin
-            . '<span class="eawb-way__t"><b>' . esc_html(self::arrives($days['text'])) . '</b><small>' . esc_html($place) . '</small></span></div></div>';
+            . '<span class="eawb-way__t"><b>' . esc_html(EuroParcelComWC_Estimate::arrives($days['text'])) . '</b><small>' . esc_html($place) . '</small></span></div></div>';
     }
 
     /**
@@ -715,7 +736,7 @@ class EuroParcelComWC_Buyer {
             $about = '';
             if (self::get('buyer_estimate')) {
                 $days = EuroParcelComWC_Estimate::range(null, self::$draft);
-                $about = self::arrives($days['text']) . ($is_home ? '' : ' · ' . implode(', ', $way['names']));
+                $about = EuroParcelComWC_Estimate::arrives($days['text']) . ($is_home ? '' : "\u{00a0}· " . implode(', ', $way['names']));
             }
             // With the lockers in the checkout, their method is the one shown as chosen
             $is_on = self::get('buyer_near') && count($ways) > 1 ? !$is_home : $index === 0;

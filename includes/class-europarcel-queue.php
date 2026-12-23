@@ -73,7 +73,7 @@ class EuroParcelComWC_Queue {
         if (!$queued || $queued['state'] !== 'waiting') {
             return null;
         }
-        if ($order->has_status(array('cancelled', 'refunded', 'failed', 'trash'))) {
+        if ($order->has_status(EuroParcelComWC_Awb::CLOSED)) {
             $result = new WP_Error('europarcelcomwc_order_closed', __('The order was cancelled meanwhile, so its AWB was not made.', 'europarcel-com'), array('status' => 409));
             self::fail($order, $result->get_error_message());
             return $result;

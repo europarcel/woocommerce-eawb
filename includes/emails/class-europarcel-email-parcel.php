@@ -319,7 +319,7 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
         $country = $this->object->get_shipping_country() ? $this->object->get_shipping_country() : $this->object->get_billing_country();
         /* translators: %s: courier name */
         $taken = sprintf(__('%s took your parcel from us.', 'europarcel-com'), $shipment['carrier_name']);
-        return $this->shipment === null || in_array($country, array('', 'RO'), true) ? $taken . ' ' . EuroParcelComWC_Parcel::usually() : $taken;
+        return $this->shipment === null || in_array($country, array('', 'RO'), true) ? $taken . ' ' . EuroParcelComWC_Parcel::arrival($this->object) : $taken;
     }
 
     /**

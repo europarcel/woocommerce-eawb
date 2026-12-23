@@ -46,7 +46,7 @@ class EuroParcelComWC_Api_Errors {
         }
         if ($message === '') {
             /* translators: %d: HTTP status code */
-            $message = sprintf(__('eAWB refused the request (code %d).', 'europarcel-com'), $status);
+            $message = sprintf(__('It did not work. Write to the eAWB team and tell them the code %d.', 'europarcel-com'), $status);
         }
         $name = $status === 429 && $code !== 'RETRY_LATER' ? 'too_many' : strtolower($code !== '' ? $code : 'http_' . $status);
         return new WP_Error('europarcelcomwc_' . $name, $message, array(

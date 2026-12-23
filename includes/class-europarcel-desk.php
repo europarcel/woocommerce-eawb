@@ -25,8 +25,10 @@ class EuroParcelComWC_Desk {
 
     /** eAWB statuses of a parcel that nobody will take any more: refused, kept too long, sent back */
     const COMES_BACK = array(40, 46, 48);
-    /** Days after which an AWB that was not handed over is probably forgotten */
-    const UNUSED_DAYS = 5;
+    /** Days after which an AWB that was not handed over is probably forgotten: soon enough to cancel it, which eAWB allows for four days */
+    const UNUSED_DAYS = 2;
+    /** Days after which nobody looks for it any more */
+    const FORGOTTEN_DAYS = 30;
     const LIMIT = 30;
 
     /**
@@ -36,14 +38,13 @@ class EuroParcelComWC_Desk {
      * @return   array
      */
     public static function today() {
-        $created = EuroParcelComWC_Shipments::where(array('step = %s' => EuroParcelComWC_Status::CREATED), 500);
-        $unused = gmdate('Y-m-d H:i:s', time() - self::UNUSED_DAYS * DAY_IN_SECONDS);
-        $fresh = array_filter($created, function ($shipment) use ($unused) {
-            return $shipment['created_at'] > $unused;
-        });
-        $attention = self::attention(array_filter($created, function ($shipment) use ($unused) {
-            return $shipment['created_at'] <= $unused && EuroParcelComWC_Awb::is_cancellable($shipment);
-        }));
+        $created = EuroParcelComWC_Shipments::where(array(
+            'step = %s' => EuroParcelComWC_Status::CREATED,
+            'created_at > %s' => gmdate('Y-m-d H:i:s', time() - self::FORGOTTEN_DAYS * DAY_IN_SECONDS),
+        ), 1000);
+        $unused = array_filter($created, array(__CLASS__, 'is_unused'));
+        $fresh = array_diff_key($created, $unused);
+        $attention = self::attention($unused);
         return array(
             'attention' => array_map(function ($item) {
                 $order = wc_get_order($item['shipment']['order_id']);
@@ -59,8 +60,47 @@ class EuroParcelComWC_Desk {
                 return !$shipment['printed_at'] && $shipment['source'] === 'shop' && EuroParcelComWC_Awb::is_printable($shipment);
             }), 'id')),
             'cod' => EuroParcelComWC_Access::can_ship() ? EuroParcelComWC_Money::summary() : null,
+            'road' => self::road(),
             'has_any' => (bool) EuroParcelComWC_Shipments::where(array('id > %d' => 0), 1),
         );
+    }
+
+    /**
+     * How many parcels are on their way, for the day without orders
+     *
+     * @since    2.0.0
+     * @return   array    moving, locker
+     */
+    private static function road() {
+        $counts = EuroParcelComWC_Shipments::counts();
+        $of = function ($steps) use ($counts) {
+            return array_sum(array_intersect_key($counts, array_flip($steps)));
+        };
+        $groups = EuroParcelComWC_Rest::groups();
+        return array('moving' => $of($groups['moving']), 'locker' => $of($groups['locker']));
+    }
+
+    /**
+     * Whether a parcel comes back to the shop: refused, not picked up in time or sent back
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment
+     * @return   bool
+     */
+    public static function comes_back($shipment) {
+        return $shipment['step'] === EuroParcelComWC_Status::PROBLEM && in_array($shipment['status_id'], self::COMES_BACK, true);
+    }
+
+    /**
+     * Whether an AWB was probably forgotten: the day on which the parcel had to leave has passed and the courier does not have it
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment with a new AWB
+     * @return   bool
+     */
+    private static function is_unused($shipment) {
+        $days = (time() - strtotime($shipment['created_at'] . ' UTC')) / DAY_IN_SECONDS;
+        return $days > self::UNUSED_DAYS && ($days > self::UNUSED_DAYS + 2 || !$shipment['pickup_date'] || $shipment['pickup_date'] < current_time('Y-m-d'));
     }
 
     /**
@@ -76,7 +116,7 @@ class EuroParcelComWC_Desk {
             EuroParcelComWC_Shipments::in('step', $steps) => $steps,
             'created_at > %s' => gmdate('Y-m-d H:i:s', time() - 60 * DAY_IN_SECONDS),
         ), 300), array_values($unused));
-        $order_of = array_flip(array('locker', 'problem', 'stopped', 'pending', 'lost', 'unused', 'back'));
+        $order_of = array_flip(array('pending', 'locker', 'problem', 'stopped', 'lost', 'unused', 'back'));
         $found = array();
         foreach ($rows as $shipment) {
             $kind = self::kind($shipment);
@@ -104,7 +144,7 @@ class EuroParcelComWC_Desk {
             case EuroParcelComWC_Status::LOCKER:
                 return $since > DAY_IN_SECONDS ? 'locker' : '';
             case EuroParcelComWC_Status::PROBLEM:
-                return in_array($shipment['status_id'], self::COMES_BACK, true) ? 'back' : 'problem';
+                return self::comes_back($shipment) ? 'back' : 'problem';
             case EuroParcelComWC_Status::RETURNED:
                 return $since < 7 * DAY_IN_SECONDS ? 'back' : '';
             case EuroParcelComWC_Status::LOST:
@@ -136,12 +176,18 @@ class EuroParcelComWC_Desk {
                 /* translators: %s: how long, e.g. "2 days" */
                 return $shipment['to_locker'] ? sprintf(__('Waits in the locker for %s.', 'europarcel-com'), $since) : sprintf(__('Waits at the courier for %s.', 'europarcel-com'), $since);
             case 'unused':
-                /* translators: %s: how long, e.g. "6 days" */
-                return sprintf(__('The AWB was made %s ago and the courier does not have the parcel.', 'europarcel-com'), $since);
+                return sprintf(
+                    EuroParcelComWC_Awb::is_cancellable($shipment)
+                        /* translators: %s: how long, e.g. "3 days" */
+                        ? __('The AWB was made %s ago and the courier does not have the parcel. If it does not leave any more, cancel it now.', 'europarcel-com')
+                        /* translators: %s: how long, e.g. "6 days" */
+                        : __('The AWB was made %s ago and the courier does not have the parcel. It can no longer be cancelled from here: write to eAWB if it did not leave.', 'europarcel-com'),
+                    $since
+                );
             case 'stopped':
                 return __('The courier dropped this AWB. Cancel it here too, to get the money back.', 'europarcel-com');
             case 'pending':
-                return __('Paid, but the courier did not give the AWB number yet.', 'europarcel-com');
+                return __('Paid, but the courier did not give the number. Ask for it again, or cancel it and get the money back.', 'europarcel-com');
             case 'back':
                 return $shipment['step'] === EuroParcelComWC_Status::RETURNED ? __('The parcel came back to you.', 'europarcel-com') : /* translators: %s: status of the courier */ sprintf(__('%s. The parcel comes back to you.', 'europarcel-com'), rtrim($status, '. '));
         }

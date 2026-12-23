@@ -185,6 +185,7 @@ class EuroParcelComWC_Checkout {
             'near' => $field('Whether some lockers are shown in the checkout.', 'boolean'),
             'phone' => $field('Phone where the code of the locker comes.', 'string'),
             'free' => $field('How much is left until free delivery.', array('object', 'null')),
+            'days' => $field('When the order arrives and what a locker costs, for the cart.', 'string'),
             'cod' => $field('Whether the prices are for payment at delivery.', 'boolean'),
         );
     }
@@ -232,7 +233,7 @@ class EuroParcelComWC_Checkout {
      * @return   string
      */
     private static function refused_message() {
-        return __('This locker is not available for the selected shipping method. Please choose another locker.', 'europarcel-com');
+        return __('This locker is not available. Choose another one.', 'europarcel-com');
     }
 
     /**
@@ -242,7 +243,7 @@ class EuroParcelComWC_Checkout {
      */
     private function check_nonce() {
         if (!check_ajax_referer(self::NONCE, 'security', false)) {
-            wp_send_json_error(array('message' => __('Security check failed. Please refresh the page and try again.', 'europarcel-com')), 403);
+            wp_send_json_error(array('message' => __('This page was open for too long. Reload it and try again.', 'europarcel-com')), 403);
         }
     }
 

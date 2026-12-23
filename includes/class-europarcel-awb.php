@@ -45,6 +45,9 @@ class EuroParcelComWC_Awb {
     /** eAWB refuses to cancel an AWB older than this */
     const CANCEL_SECONDS = 345600;
 
+    /** Statuses of an order that nothing is sent for */
+    const CLOSED = array('cancelled', 'refunded', 'failed', 'trash');
+
     /** eAWB can work on a request for one minute; after this long it has either made the AWB or never will */
     const ATTEMPT_SECONDS = 600;
 
@@ -112,12 +115,18 @@ class EuroParcelComWC_Awb {
             }
         }
 
+        if ($order->has_status(self::CLOSED)) {
+            /* translators: %s: status of the order */
+            return new WP_Error('europarcelcomwc_order_closed', sprintf(__('The order has the status "%s", so its AWB was not made. Change the status first if it still has to leave.', 'europarcel-com'), wc_get_order_status_name($order->get_status())), array('status' => 409));
+        }
+
         $draft = EuroParcelComWC_Draft::for_order($order, EuroParcelComWC_Draft::next_parcel($order, $args['changes']));
         $errors = EuroParcelComWC_Draft::errors($draft);
         if ($errors) {
             return new WP_Error('europarcelcomwc_needs_fix', implode(' ', wp_list_pluck($errors, 'message')), array('status' => 422, 'issues' => $errors));
         }
-        $quotes = EuroParcelComWC_Quotes::for_draft($draft, $order);
+        // Asked again now: a price kept from some minutes ago can be lower than what eAWB takes
+        $quotes = EuroParcelComWC_Quotes::for_draft($draft, $order, true);
         if (is_wp_error($quotes)) {
             return $quotes;
         }
@@ -234,7 +243,7 @@ class EuroParcelComWC_Awb {
             'awb' => self::awb_number(isset($made['awb_number']) ? $made['awb_number'] : ''),
             // What eAWB made is written, also when it is not what was asked for now
             'carrier_id' => !empty($made['carrier_id']) ? absint($made['carrier_id']) : $offer['carrier_id'],
-            'carrier_name' => !empty($made['carrier_id']) && (int) $made['carrier_id'] !== $offer['carrier_id'] && !empty($made['carrier']) ? sanitize_text_field($made['carrier']) : $offer['carrier_name'],
+            'carrier_name' => !empty($made['carrier_id']) && !empty($made['carrier']) ? EuroParcelComWC_Quotes::carrier_name((int) $made['carrier_id'], $made) : $offer['carrier_name'],
             'service_id' => !empty($made['service_id']) ? absint($made['service_id']) : $offer['service_id'],
             'cod_amount' => isset($made['extra']) ? (float) (isset($made['extra']['bank_repayment_amount']) ? $made['extra']['bank_repayment_amount'] : 0) : $attempt['cod_amount'],
             'price' => isset($made['price']['total']) ? (float) $made['price']['total'] : $offer['price'],
@@ -676,7 +685,10 @@ class EuroParcelComWC_Awb {
         if (is_wp_error($response)) {
             if ($response->get_error_code() === EuroParcelComWC_Api::NO_ANSWER) {
                 // Asking twice is safe here, so the shipment just gets its real state
-                EuroParcelComWC_Tracking::refresh(array($shipment));
+                $shipment = EuroParcelComWC_Tracking::refresh(array($shipment))[0];
+                if ($shipment['step'] === EuroParcelComWC_Status::CANCELLED) {
+                    return array('shipment' => $shipment, 'result' => 'cancelled');
+                }
             }
             $data = (array) $response->get_error_data();
             if (isset($data['api_code']) && $data['api_code'] === 'INVALID_PARAMETER') {
@@ -713,6 +725,14 @@ class EuroParcelComWC_Awb {
         if ($shipment['step'] === EuroParcelComWC_Status::CANCELLED || !EuroParcelComWC_Shipments::move($shipment, array('step' => EuroParcelComWC_Status::CANCELLED, 'fulfillment_id' => 0, 'status_at' => current_time('mysql', true)))) {
             return EuroParcelComWC_Shipments::find($shipment['id']);
         }
+        $user = wp_get_current_user();
+        EuroParcelComWC_Shipments::update($shipment['id'], array('history' => array_merge(array(array(
+            'at' => current_time('mysql', true),
+            /* translators: %s: name of a colleague */
+            'text' => $user->exists() ? sprintf(__('Cancelled by %s', 'europarcel-com'), $user->display_name) : __('Cancelled', 'europarcel-com'),
+            'place' => '',
+            'step' => EuroParcelComWC_Status::CANCELLED,
+        )), $shipment['history'])));
         EuroParcelComWC_Fulfillments::cancelled($shipment);
         $shipment = EuroParcelComWC_Shipments::find($shipment['id']);
         if ($order) {
@@ -851,7 +871,7 @@ class EuroParcelComWC_Awb {
             'eawb_order_id' => absint($found['id']),
             'awb' => self::awb_number(isset($found['awb']) ? $found['awb'] : ''),
             'carrier_id' => absint($found['carrier_id']),
-            'carrier_name' => sanitize_text_field(isset($found['carrier_name']) ? $found['carrier_name'] : ''),
+            'carrier_name' => EuroParcelComWC_Quotes::carrier_name(absint($found['carrier_id']), array('carrier' => isset($found['carrier_name']) ? $found['carrier_name'] : '')),
             'service_id' => absint($found['service_id']),
             'price' => (float) $found['total_amount'],
             'cod_amount' => (float) $found['repayment_amount'],

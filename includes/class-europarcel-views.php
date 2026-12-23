@@ -93,6 +93,10 @@ class EuroParcelComWC_Views {
             'total_ron' => EuroParcelComWC_Draft::total_ron($order),
             // What the customer paid for the delivery, next to what it costs
             'shipping_ron' => EuroParcelComWC_Draft::shipping_ron($order),
+            // Nothing is sent for it: cancelled, refunded or not paid at all
+            'closed' => $order->has_status(EuroParcelComWC_Awb::CLOSED),
+            // From before AWBs were made here, so it may already be on its way
+            'is_old' => $created && $created->getTimestamp() < (int) get_option(EuroParcelComWC_Settings::SINCE_OPTION, 0),
             'unpaid' => $order->has_status(array('pending', 'on-hold')) && !$order->get_date_paid() && !EuroParcelComWC_Draft::is_cod($order),
             'items' => $items,
             'needs_shipping' => EuroParcelComWC_Draft::needs_shipping($order),
@@ -194,6 +198,8 @@ class EuroParcelComWC_Views {
             'history' => $history,
             'can_print' => $can_print,
             'can_email' => $shipment['awb'] !== '' && !$shipment['is_final'] && !in_array($shipment['step'], array(EuroParcelComWC_Status::STOPPED, EuroParcelComWC_Status::CANCEL_ASKED), true),
+            // Refused or sent back: there is nothing left to arrange with the customer about this parcel
+            'comes_back' => EuroParcelComWC_Desk::comes_back($shipment),
             'can_retry' => $shipment['step'] === EuroParcelComWC_Status::PENDING,
             'can_cancel' => EuroParcelComWC_Awb::is_cancellable($shipment),
             'label_url' => $can_print ? self::label_url(array($shipment['id'])) : '',

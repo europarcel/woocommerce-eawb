@@ -10,7 +10,7 @@
 
 	const ui = window.europarcelUi;
 	const { app, h, Fragment, useState, useEffect, useRef, request, money, plain, day, carrierById, useReturn } = ui;
-	const { Icon, Logo, Btn, Act, Bone, Message, Loading, NewTab, Copy, Segments, Choice, Tick, Switch, Pick, Text, NumberField, TownField, CountyField, LockerField, Dialog, Confirm, State } = ui;
+	const { Icon, Logo, Shield, Btn, Act, Bone, Message, Loading, NewTab, Copy, Segments, Choice, Tick, Pick, Text, NumberField, TownField, CountyField, LockerField, Dialog, Confirm, State } = ui;
 	const { __, _n, sprintf } = wp.i18n;
 
 	/** Street number the API takes for a street without numbers. */
@@ -388,24 +388,24 @@
 	/** How many couriers are shown before the others are asked for. */
 	const FIRST_OFFERS = 3;
 
+	/** Why an offer is the one proposed. */
+	function tagOf( offer, offers ) {
+		if ( app.preferred && offer.carrier_id === app.preferred ) {
+			return __( 'Your usual one', 'europarcel-com' );
+		}
+		return offers.length > 1 && offers.every( ( other ) => offer.price <= other.price ) ? __( 'Cheapest', 'europarcel-com' ) : '';
+	}
+
 	/** Couriers with their prices; the chosen one is always among those shown. */
-	function Offers( { offers, chosen, onChange, few } ) {
+	function Offers( { offers, chosen, onChange } ) {
 		const [ all, setAll ] = useState( false );
-		const cheapest = offers.reduce( ( least, offer ) => ( offer.price < least.price ? offer : least ), offers[ 0 ] );
-		const first = few ? 1 : FIRST_OFFERS;
 		let shown = offers;
-		if ( ! all && offers.length > first ) {
-			shown = offers.slice( 0, first );
+		if ( ! all && offers.length > FIRST_OFFERS ) {
+			shown = offers.slice( 0, FIRST_OFFERS );
 			if ( ! shown.includes( chosen ) ) {
-				shown = few ? [ chosen ] : shown.slice( 0, -1 ).concat( [ chosen ] );
+				shown = shown.slice( 0, -1 ).concat( [ chosen ] );
 			}
 		}
-		const tag = ( offer ) => {
-			if ( app.preferred && offer.carrier_id === app.preferred ) {
-				return __( 'Your usual one', 'europarcel-com' );
-			}
-			return offer === cheapest && offers.length > 1 ? __( 'Cheapest', 'europarcel-com' ) : '';
-		};
 		return h(
 			'div',
 			{ className: 'ea-offers' },
@@ -413,21 +413,16 @@
 				label: __( 'Courier', 'europarcel-com' ),
 				hideLabel: true,
 				value: chosen.key,
-				onChange: ( key ) => {
-					onChange( key );
-					if ( few ) {
-						setAll( false );
-					}
-				},
+				onChange,
 				options: shown.map( ( offer ) => ( {
 					value: offer.key,
 					label: offerName( offer ),
 					logo: offer.carrier_id,
-					tag: tag( offer ),
+					tag: tagOf( offer, offers ),
 					aside: h( Fragment, null, h( 'b', null, money( offer.price ) ), offer.price > chosen.price && h( 'small', null, '+' + money( offer.price - chosen.price ) ) ),
 				} ) ),
 			} ),
-			offers.length > shown.length && h( Act, { className: 'ea-more', 'aria-expanded': false, onClick: () => setAll( true ) }, few ? __( 'Change courier', 'europarcel-com' ) : /* translators: %d: number of offers */ sprintf( __( 'See all %d offers', 'europarcel-com' ), offers.length ), h( Icon, { name: 'chevron-down', size: 18 } ) )
+			offers.length > shown.length && h( Act, { className: 'ea-more', 'aria-expanded': false, onClick: () => setAll( true ) }, /* translators: %d: number of offers */ sprintf( __( 'See all %d offers', 'europarcel-com' ), offers.length ), h( Icon, { name: 'chevron-down', size: 18 } ) )
 		);
 	}
 
@@ -441,6 +436,10 @@
 		}
 		/* translators: %s: price */
 		const from = ( price ) => ( price === null ? '' : sprintf( __( 'from %s', 'europarcel-com' ), money( price ) ) );
+		if ( locker === null ) {
+			// Nothing to choose between yet, only the way to get the second possibility
+			return app.canManage ? h( Act, { href: app.settingsUrl + '#handover' }, h( Icon, { name: 'package-open', size: 18 } ), __( 'Do you take parcels to a locker? Choose which one', 'europarcel-com' ) ) : null;
+		}
 		return h(
 			'section',
 			{ className: 'ea-sec' },
@@ -451,10 +450,9 @@
 				onChange,
 				options: [
 					{ value: 'door', icon: 'truck', label: __( 'The courier comes to me', 'europarcel-com' ), help: from( door ), disabled: door === null },
-					{ value: 'locker', icon: 'package-open', label: __( 'I take it to a locker', 'europarcel-com' ), help: from( locker ), disabled: locker === null },
+					{ value: 'locker', icon: 'package-open', label: __( 'I take it to a locker', 'europarcel-com' ), help: from( locker ) },
 				],
-			} ),
-			locker === null && app.canManage && h( Act, { href: app.settingsUrl + '#handover' }, __( 'Choose the lockers you use', 'europarcel-com' ) )
+			} )
 		);
 	}
 
@@ -512,6 +510,7 @@
 						'li',
 						{ key: extra.name },
 						h( 'label', null, h( Tick, { label: extra.label, checked: on, disabled: busy || ( without && ! on ), onChange: pick } ), h( 'span', null, extra.label, extra.name === 'insurance_amount' && on && h( Fragment, null, ' ', /* translators: %s: amount */ sprintf( __( 'for %s', 'europarcel-com' ), money( draft.insurance_amount ) ) ) ) ),
+						extra.name === 'open_package' && ! on && app.promisesOpen && h( 'span', { className: 'ea-warn' }, __( 'Your shop promises it before the order.', 'europarcel-com' ) ),
 						extra.name === 'insurance_amount' && on && h( Act, { onClick: () => onOpen( 'insurance' ) }, __( 'Change', 'europarcel-com' ) ),
 						h( 'span', { className: 'ea-extras__cost' }, cost )
 					);
@@ -525,7 +524,7 @@
 		return h(
 			Message,
 			{ type: 'warning', title: /* translators: 1: balance, 2: missing amount */ sprintf( __( 'You have %1$s in the wallet. You need %2$s more.', 'europarcel-com' ), money( account.balance ), money( price - account.balance ) ), actions: h( NewTab, { href: app.walletUrl, kind: 'main', size: 'small' }, __( 'Add money on eawb.ro', 'europarcel-com' ) ) },
-			__( 'At least 25 lei. No money was taken.', 'europarcel-com' )
+			__( 'You can add at least 25 lei. No money was taken.', 'europarcel-com' )
 		);
 	}
 
@@ -590,7 +589,7 @@
 
 	/** What happened with the parcel, newest first. */
 	function Road( { shipment } ) {
-		const made = { at: shipment.created_at, text: shipment.source === 'eawb' ? __( 'AWB made on eawb.ro', 'europarcel-com' ) : shipment.made_by ? /* translators: %s: name of a colleague */ sprintf( __( 'AWB made by %s', 'europarcel-com' ), shipment.made_by ) : __( 'AWB made', 'europarcel-com' ), place: '' };
+		const made = { at: shipment.created_at, text: shipment.source === 'eawb' ? __( 'AWB made on eawb.ro', 'europarcel-com' ) : shipment.made_by && ! shipment.awb ? /* translators: %s: name of a colleague */ sprintf( __( 'AWB asked for by %s', 'europarcel-com' ), shipment.made_by ) : shipment.made_by ? /* translators: %s: name of a colleague */ sprintf( __( 'AWB made by %s', 'europarcel-com' ), shipment.made_by ) : __( 'AWB made', 'europarcel-com' ), place: '' };
 		return h( 'ol', { className: 'ea-road' }, shipment.history.concat( [ made ] ).map( ( event, i ) => h( 'li', { key: i }, h( 'b', null, event.text ), h( 'span', { className: 'ea-sub' }, [ event.at, event.place ].filter( Boolean ).join( ' · ' ) ) ) ) );
 	}
 
@@ -622,25 +621,39 @@
 					done( answer );
 				},
 				( error ) => {
+					if ( name === 'cancel' && ( error.lost || error.code === 'no_answer' ) ) {
+						// It may have been cancelled: the AWB itself tells, before the button comes back
+						request( 'POST', 'shipments/' + shipment.id + '/refresh' ).then(
+							( answer ) => {
+								setBusy( '' );
+								setAsking( '' );
+								setSaid( answer.shipment.step === 'cancelled' ? cancelledNow( shipment.price ) : { type: 'warning', text: __( 'The answer about the cancellation did not come. This is how the AWB looks now.', 'europarcel-com' ) } );
+								onChange( answer.shipment );
+							},
+							() => {
+								setBusy( '' );
+								setAsking( '' );
+								setSaid( { type: 'warning', text: __( 'We do not know yet if it was cancelled. Press Update in a minute.', 'europarcel-com' ) } );
+							}
+						);
+						return;
+					}
 					setBusy( '' );
 					setAsking( '' );
 					setSaid( { type: 'error', text: error.message } );
 				}
 			);
 		};
+		const cancelledNow = ( price ) => ( {
+			type: 'success',
+			// The button that cancels is gone now
+			focus: true,
+			/* translators: %s: amount */
+			text: price ? sprintf( __( 'Cancelled. %s are back in your eAWB wallet.', 'europarcel-com' ), money( price ) ) : __( 'Cancelled.', 'europarcel-com' ),
+		} );
 		const cancel = () =>
 			act( 'cancel', 'cancel', ( answer ) => {
-				setSaid(
-					answer.result === 'cancelled'
-						? {
-								type: 'success',
-								// The button that cancels is gone now
-								focus: true,
-								/* translators: %s: amount */
-								text: answer.price ? sprintf( __( 'Cancelled. %s are back in your eAWB wallet.', 'europarcel-com' ), money( answer.price ) ) : __( 'Cancelled.', 'europarcel-com' ),
-						  }
-						: null
-				);
+				setSaid( answer.result === 'cancelled' ? cancelledNow( answer.price ) : null );
 				onChange( answer.shipment, answer.account );
 			} );
 		const check = () =>
@@ -655,21 +668,28 @@
 		const cancelled = step === 'cancelled';
 		const reachable = shipment.order && ( shipment.order.phone || shipment.order.email );
 		const canCancel = shipment.can_cancel && app.canShip && step !== 'cancel_asked';
+		// Right after it was made: the number and the label are all that matters
+		const isDone = isNew && look !== 'side' && step === 'created' && !! shipment.awb;
+		// A parcel that was refused or that comes back has nothing left to arrange by phone
+		const callable = step === 'problem' && shipment.order && shipment.order.phone && ! shipment.comes_back;
 		const buttons = [];
 		if ( step === 'pending' && shipment.can_retry && app.canShip ) {
 			buttons.push( h( Btn, { key: 'retry', kind: 'main', icon: 'refresh-cw', busy: busy === 'retry', disabled: !! busy, onClick: () => act( 'retry', 'retry', ( answer ) => onChange( answer.shipment ) ) }, __( 'Ask for the number again', 'europarcel-com' ) ) );
 		}
+		if ( step === 'pending' && canCancel ) {
+			buttons.push( h( Btn, { key: 'give-up', icon: 'wallet', disabled: !! busy, onClick: () => setAsking( 'cancel' ) }, __( 'Cancel it and get the money back', 'europarcel-com' ) ) );
+		}
 		if ( step === 'stopped' && canCancel ) {
 			buttons.push( h( Btn, { key: 'back', kind: 'main', icon: 'wallet', disabled: !! busy, onClick: () => setAsking( 'cancel' ) }, __( 'Cancel it and get the money back', 'europarcel-com' ) ) );
 		}
-		if ( step === 'created' && shipment.can_print ) {
+		if ( step === 'created' && shipment.can_print && ! isDone ) {
 			buttons.push( h( Btn, { key: 'print', kind: 'main', icon: 'printer', href: shipment.label_url, tab: true }, __( 'Print the label', 'europarcel-com' ) ) );
 		}
-		if ( step === 'problem' && shipment.order && shipment.order.phone ) {
+		if ( callable ) {
 			buttons.push( h( Btn, { key: 'call', kind: 'main', icon: 'phone', href: 'tel:' + shipment.order.phone }, __( 'Call the customer', 'europarcel-com' ) ) );
 		}
 		if ( reachable && [ 'locker', 'problem', 'returned' ].includes( step ) ) {
-			buttons.push( h( Btn, { key: 'write', kind: step === 'problem' ? 'plain' : 'main', icon: 'message-square', onClick: () => setAsking( 'write' ) }, step === 'problem' ? __( 'Write', 'europarcel-com' ) : __( 'Write to the customer', 'europarcel-com' ) ) );
+			buttons.push( h( Btn, { key: 'write', kind: callable ? 'plain' : 'main', icon: 'message-square', onClick: () => setAsking( 'write' ) }, callable ? __( 'Write', 'europarcel-com' ) : __( 'Write to the customer', 'europarcel-com' ) ) );
 		}
 		if ( shipment.track_url && ! cancelled && step !== 'pending' ) {
 			buttons.push( h( Btn, { key: 'track', icon: 'map-pin', href: shipment.customer_url || shipment.track_url, tab: true }, __( 'Track', 'europarcel-com' ) ) );
@@ -677,14 +697,24 @@
 		return h(
 			'div',
 			{ className: 'ea-shipment' + ( cancelled ? ' is-cancelled' : '' ) },
+			isDone &&
+				h(
+					'div',
+					{ className: 'ea-done', ref: head, tabIndex: -1 },
+					h( Shield, { draws: true } ),
+					h( 'h3', null, __( 'The AWB is ready', 'europarcel-com' ) ),
+					h( 'p', { className: 'ea-done__awb' }, h( 'span', null, shipment.carrier_name ), h( 'b', null, shipment.awb ), h( Copy, { text: shipment.awb, label: __( 'Copy the AWB', 'europarcel-com' ) } ) ),
+					shipment.can_print && h( Btn, { size: 'big', icon: 'printer', href: shipment.label_url, tab: true }, __( 'Print the label', 'europarcel-com' ) )
+				),
 			look !== 'side' &&
+				! isDone &&
 				h(
 					'div',
 					{ className: 'ea-shipment__head', ref: head, tabIndex: -1 },
 					h( 'div', { className: 'ea-shipment__awb' }, h( Logo, { carrier: shipment.carrier_id } ), h( 'b', null, shipment.awb || shipment.carrier_name ), shipment.awb && ! cancelled && h( Copy, { text: shipment.awb, label: __( 'Copy the AWB', 'europarcel-com' ) } ) ),
 					h( 'div', { className: 'ea-shipment__state' }, h( State, { step, label: shipment.label } ), /* translators: %s: amount */ shipment.price > 0 && ! cancelled && app.canShip && h( 'span', { className: 'ea-sub' }, sprintf( __( 'paid %s', 'europarcel-com' ), money( shipment.price ) ) ) )
 				),
-			step === 'pending' && h( Message, { type: 'warning' }, __( 'The order is paid, but the courier did not give the AWB number yet. Do not make another one: the number appears here by itself.', 'europarcel-com' ) ),
+			step === 'pending' && h( Message, { type: 'warning' }, shipment.can_retry && app.canShip ? __( 'The AWB is paid, but it has no number yet. Do not make another one: ask for the number again, or cancel it and get the money back.', 'europarcel-com' ) : __( 'The AWB is paid, but it has no number yet. Do not make another one: the number appears here by itself.', 'europarcel-com' ) ),
 			step === 'cancel_asked' && h( Message, { type: 'warning' }, __( 'The cancellation was asked for. The money is not back yet. Do not give the parcel to the courier.', 'europarcel-com' ) ),
 			shipment.order_changed && h( Message, { type: 'warning' }, __( 'The order was changed after this AWB was made. The label keeps the old data.', 'europarcel-com' ) ),
 			said && h( Message, { key: said.text, type: said.type, focus: said.focus }, said.text ),
@@ -701,24 +731,25 @@
 						look === 'side' && shipment.order && fact( __( 'Customer', 'europarcel-com' ), h( Act, { href: shipment.order.url }, shipment.order.customer ) ),
 						look === 'side' && shipment.order && fact( __( 'Order', 'europarcel-com' ), h( Act, { href: shipment.order.url }, '#' + shipment.order.number ) ),
 						fact( __( 'Cash on delivery', 'europarcel-com' ), shipment.cod_amount > 0 ? money( shipment.cod_amount ) : __( 'none', 'europarcel-com' ) ),
-						app.canShip && shipment.price > 0 && fact( __( 'Delivery cost', 'europarcel-com' ), money( shipment.price ), shipment.buyer_paid !== null && /* translators: %s: amount */ sprintf( __( 'the customer paid %s', 'europarcel-com' ), money( shipment.buyer_paid ) ) ),
+						app.canShip && shipment.price > 0 && fact( __( 'Delivery cost', 'europarcel-com' ), money( shipment.price ), shipment.buyer_paid > 0 && /* translators: %s: amount */ sprintf( __( 'the customer paid %s', 'europarcel-com' ), money( shipment.buyer_paid ) ) ),
 						fact( __( 'Label opened', 'europarcel-com' ), shipment.printed_at ),
 						fact( __( 'eAWB order', 'europarcel-com' ), String( shipment.eawb_order_id || '' ) )
 					),
 					h( Road, { shipment } )
 				),
-			! cancelled &&
+			open &&
+				! cancelled &&
 				h(
 					'div',
 					{ className: 'ea-links' },
-					look !== 'side' && h( Act, { onClick: () => setOpen( ! open ), 'aria-expanded': open }, open ? __( 'Fewer details', 'europarcel-com' ) : __( 'Details', 'europarcel-com' ) ),
-					h( Act, { disabled: !! busy, onClick: check }, busy === 'refresh' ? __( 'Checking...', 'europarcel-com' ) : __( 'Check now', 'europarcel-com' ) ),
+					h( Act, { disabled: !! busy, onClick: check }, busy === 'refresh' ? __( 'Updating...', 'europarcel-com' ) : __( 'Update', 'europarcel-com' ) ),
 					shipment.can_print && step !== 'created' && h( Act, { href: shipment.label_url, target: '_blank' }, __( 'Label', 'europarcel-com' ) ),
 					shipment.can_email && h( Act, { disabled: !! busy, onClick: () => setAsking( 'email' ) }, __( 'E-mail with the tracking', 'europarcel-com' ) ),
 					reachable && ! [ 'locker', 'problem', 'returned', 'pending', 'cancel_asked', 'stopped' ].includes( step ) && h( Act, { onClick: () => setAsking( 'write' ) }, __( 'Write to the customer', 'europarcel-com' ) ),
 					shipment.source === 'eawb' && app.canShip && h( Act, { danger: true, onClick: () => setAsking( 'unlink' ) }, __( 'This AWB is not for this order', 'europarcel-com' ) ),
-					canCancel && step !== 'stopped' && h( Act, { danger: true, disabled: !! busy, onClick: () => setAsking( 'cancel' ) }, __( 'Cancel the AWB', 'europarcel-com' ) )
+					canCancel && ! [ 'stopped', 'pending' ].includes( step ) && h( Act, { danger: true, disabled: !! busy, onClick: () => setAsking( 'cancel' ) }, __( 'Cancel the AWB', 'europarcel-com' ) )
 				),
+			look !== 'side' && ! cancelled && h( Act, { className: 'ea-more', onClick: () => setOpen( ! open ), 'aria-expanded': open }, open ? __( 'Less', 'europarcel-com' ) : canCancel && step === 'created' ? __( 'More: cancel, e-mail, history', 'europarcel-com' ) : __( 'More', 'europarcel-com' ), h( Icon, { name: open ? 'chevron-up' : 'chevron-down', size: 18 } ) ),
 			asking === 'write' && h( Write, { shipment, onClose: () => setAsking( '' ) } ),
 			asking === 'unlink' &&
 				h(
@@ -746,6 +777,7 @@
 						onYes: cancel,
 						onNo: () => setAsking( '' ),
 					},
+					shipment.order && h( 'p', null, h( 'b', null, shipment.order.customer ), ' · #' + shipment.order.number ),
 					h( 'p', null, shipment.price ? sprintf( /* translators: %s: amount */ __( 'When the cancellation is approved, %s go back to your eAWB wallet. The label must not be used any more.', 'europarcel-com' ), money( shipment.price ) ) : __( 'The label must not be used any more.', 'europarcel-com' ) )
 				),
 			asking === 'email' &&
@@ -845,8 +877,8 @@
 	}
 
 	/** A part of the order with the word that changes it. */
-	function Pane( { title, onChange, children, icon } ) {
-		return h( 'div', { className: 'ea-pane' }, h( 'h3', null, icon && h( Icon, { name: icon, size: 17 } ), title, onChange && h( Act, { onClick: onChange, 'aria-label': __( 'Change', 'europarcel-com' ) + ': ' + title }, __( 'Change', 'europarcel-com' ) ) ), children );
+	function Pane( { title, onChange, children } ) {
+		return h( 'div', { className: 'ea-pane' }, h( 'h3', null, title, onChange && h( Act, { onClick: onChange, 'aria-label': __( 'Change', 'europarcel-com' ) + ': ' + title }, __( 'Change', 'europarcel-com' ) ) ), children );
 	}
 
 	/** Where the buyer gets the parcel. */
@@ -878,17 +910,52 @@
 		);
 	}
 
-	/** Everything about sending one order. look: box (on the order), panel (next to the list), sheet (over the screen of a phone), quick (on the first page). */
-	function OrderBox( { orderId, start, onChange, look = 'box', onOpen, onSkip } ) {
+	/** The whole order in a few lines, to be checked at a glance: where it goes, what leaves, what the customer pays. */
+	function Glance( { order, draft } ) {
+		const { address } = draft;
+		const isLocker = draft.delivery.type === 'locker';
+		const { locker } = draft.delivery;
+		const guess = draft.issues.find( ( issue ) => issue.code === 'weight' );
+		const line = ( icon, name, value, more, isWarning ) => h( 'li', null, h( Icon, { name: icon, size: 20 } ), h( 'div', null, h( 'span', { className: 'screen-reader-text' }, name + ': ' ), h( 'b', null, value ), more && h( 'span', { className: isWarning ? 'ea-warn' : 'ea-glance__more' }, more ) ) );
+		return h(
+			'ul',
+			{ className: 'ea-glance' },
+			isLocker
+				? line( 'package-open', __( 'The customer takes it from', 'europarcel-com' ), locker ? lockerName( locker ) : __( 'No locker chosen yet.', 'europarcel-com' ), locker && locker.address )
+				: line( 'map-pin', __( 'Goes to', 'europarcel-com' ), streetLine( address ), townLine( address ) ),
+			line( 'package', __( 'Parcel', 'europarcel-com' ), parcelsLine( draft ), guess ? guess.message : order.items.map( ( item ) => item.quantity + ' × ' + item.name ).join( ', ' ), !! guess ),
+			draft.cod_amount > 0
+				? line( 'banknote', __( 'Cash on delivery', 'europarcel-com' ), money( draft.cod_amount ), __( 'the customer pays at delivery', 'europarcel-com' ) )
+				: order.is_cod && line( 'banknote', __( 'Cash on delivery', 'europarcel-com' ), __( 'nothing', 'europarcel-com' ), __( 'the customer pays nothing at delivery', 'europarcel-com' ), true )
+		);
+	}
+
+	/** How the parcel leaves the shop with an offer. */
+	function wayOf( offer ) {
+		if ( offer.handover === 'locker' ) {
+			return __( 'you take it to a locker', 'europarcel-com' );
+		}
+		/* translators: %s: day */
+		return offer.pickup_date ? sprintf( __( 'the courier comes %s (estimated)', 'europarcel-com' ), day( offer.pickup_date ) ) : __( 'the courier comes to you', 'europarcel-com' );
+	}
+
+	/**
+	 * Everything about sending one order
+	 *
+	 * look: box (on the order) and quick (on the first page) show it in a few lines until something has to be changed; panel (next to the list) and sheet (over the screen of a phone) show all of it.
+	 * wallet: the account of the page, newer than the one read with the order. poorSaid: the page says already that money is missing.
+	 */
+	function OrderBox( { orderId, start, onChange, look = 'box', onSkip, wallet, poorSaid } ) {
 		const [ view, setView ] = useState( start || null );
 		const [ error, setError ] = useState( null );
-		const [ busy, setBusy ] = useState( start && ( start.quotes || start.checking || ! app.canShip ) ? '' : 'load' );
+		const [ busy, setBusy ] = useState( start && ( start.quotes || start.checking || start.order.closed || ! app.canShip ) ? '' : 'load' );
 		const [ chosen, setChosen ] = useState( ( start && start.chosen ) || '' );
 		const [ handover, setHandover ] = useState( '' );
 		const [ dialog, setDialog ] = useState( '' );
 		const [ another, setAnother ] = useState( false );
 		const [ note, setNote ] = useState( null );
 		const [ made, setMade ] = useState( [] );
+		const [ whole, setWhole ] = useState( look === 'panel' || look === 'sheet' );
 		const turn = useRef( 0 );
 
 		const show = ( next ) => {
@@ -915,18 +982,25 @@
 			);
 		};
 		useEffect( () => {
-			if ( ! start || ( app.canShip && ! start.checking && ! start.quotes ) ) {
+			if ( ! start || ( app.canShip && ! start.checking && ! start.quotes && ! start.order.closed ) ) {
 				load();
 			}
 			// eslint-disable-next-line react-hooks/exhaustive-deps -- read once for each order.
 		}, [ orderId ] );
-		useReturn( () => request( 'GET', 'account', { fresh: 1 } ).then( ( account ) => setView( ( before ) => before && { ...before, account } ), () => {} ) );
+		useReturn( () => {
+			if ( ! wallet ) {
+				request( 'GET', 'account', { fresh: 1 } ).then( ( account ) => setView( ( before ) => before && { ...before, account } ), () => {} );
+			}
+			// The money may have been added meanwhile
+			setError( ( before ) => ( before && [ 'payment_failed', 'http_402' ].includes( before.code ) ? null : before ) );
+		} );
 
 		if ( ! view ) {
 			return error ? h( Message, { type: 'error', actions: h( Btn, { size: 'small', onClick: () => load() }, __( 'Try again', 'europarcel-com' ) ) }, error.message ) : h( Loading, null, __( 'Reading the prices...', 'europarcel-com' ) );
 		}
 
-		const { order, draft, shipments, quotes, account } = view;
+		const { order, draft, shipments, quotes } = view;
+		const account = wallet || view.account;
 		const save = ( changes ) => {
 			turn.current++;
 			setBusy( 'save' );
@@ -946,12 +1020,12 @@
 			setDialog( '' );
 			setError( null );
 		};
-		const replaced = ( shipment, wallet ) => {
+		const replaced = ( shipment, paid ) => {
 			if ( ! shipment ) {
 				load();
 				return;
 			}
-			const next = { ...view, shipments: shipments.map( ( item ) => ( item.id === shipment.id ? shipment : item ) ), account: wallet || account };
+			const next = { ...view, shipments: shipments.map( ( item ) => ( item.id === shipment.id ? shipment : item ) ), account: paid || view.account };
 			setView( next );
 			if ( onChange ) {
 				onChange( next );
@@ -985,9 +1059,10 @@
 			return frame(
 				shown,
 				app.canShip &&
+					! order.closed &&
 					h(
 						'div',
-						{ key: 'another', className: 'ea-links' },
+						{ key: 'another', className: 'ea-links ea-links--end' },
 						h( Act, { onClick: () => ( replaces ? setDialog( 'another' ) : begin() ) }, replaces ? __( 'Make a new AWB', 'europarcel-com' ) : __( 'Send another parcel for this order', 'europarcel-com' ) )
 					),
 				dialog === 'another' &&
@@ -1009,6 +1084,11 @@
 
 		if ( ! order.needs_shipping && ! another ) {
 			return frame( h( 'p', { key: 'none', className: 'ea-sub' }, __( 'This order has nothing to send: the products are virtual or the customer picks them up.', 'europarcel-com' ) ) );
+		}
+
+		if ( order.closed ) {
+			/* translators: %s: status of the order */
+			return frame( h( 'p', { key: 'closed', className: 'ea-sub' }, sprintf( __( 'The order has the status "%s", so it does not get an AWB. Change the status first if it still has to leave.', 'europarcel-com' ), order.status_label ) ) );
 		}
 
 		const wrong = problems( draft, view.quotes_error || error );
@@ -1070,7 +1150,7 @@
 			{ key: 'notes' },
 			said,
 			past.map( ( shipment ) => h( 'p', { key: shipment.id, className: 'ea-sub' }, sprintf( /* translators: %s: AWB number */ __( 'AWB %s was cancelled.', 'europarcel-com' ), shipment.awb || shipment.carrier_name ) ) ),
-			view.queue && ! another && h( Message, view.queue.state === 'failed' ? { type: 'warning', title: __( 'The AWB was not made', 'europarcel-com' ) } : { type: 'info' }, view.queue.state === 'failed' ? view.queue.message : __( 'This order waits in line. Its AWB is made by itself in a few minutes.', 'europarcel-com' ) ),
+			view.queue && ! another && h( Message, view.queue.state === 'failed' ? { type: 'warning', title: __( 'The AWB was not made', 'europarcel-com' ) } : { type: 'info' }, view.queue.state === 'failed' ? view.queue.message : __( 'The AWB of this order is being made. It appears here in a few minutes.', 'europarcel-com' ) ),
 			another && h( Message, { type: 'info', actions: h( Act, { onClick: () => setAnother( false ) }, __( 'Back to the AWB made', 'europarcel-com' ) ) }, replaces ? __( 'You are making a new AWB in place of the old one. It is paid separately.', 'europarcel-com' ) : __( 'You are making one more AWB for this order. It is paid separately and starts without cash on delivery.', 'europarcel-com' ) ),
 			! app.sameSite && look === 'box' && h( Message, { type: 'warning', title: __( 'Copy of the shop', 'europarcel-com' ), actions: app.canManage && h( Act, { href: app.settingsUrl }, __( 'Open the settings', 'europarcel-com' ) ) }, __( 'The shop has another address than the one where you turned AWBs on, so they are stopped here.', 'europarcel-com' ) ),
 			/* translators: %s: status of the order */
@@ -1078,7 +1158,7 @@
 			/* translators: %s: month and year */
 			order.came_back && h( Message, { type: 'info' }, sprintf( __( 'A parcel for this customer came back to you in %s.', 'europarcel-com' ), order.came_back ) )
 		);
-		const cod = ( draft.cod_amount > 0 || order.is_cod ) && h( 'div', { key: 'cod', className: 'ea-cod' }, h( 'span', null, __( 'Pays at delivery', 'europarcel-com' ) ), h( 'b', null, draft.cod_amount > 0 ? money( draft.cod_amount ) : __( 'nothing', 'europarcel-com' ) ), app.canShip && h( Act, { onClick: change( 'money' ), 'aria-label': __( 'Change', 'europarcel-com' ) + ': ' + __( 'Pays at delivery', 'europarcel-com' ) }, __( 'Change', 'europarcel-com' ) ) );
+		const cod = ( draft.cod_amount > 0 || order.is_cod ) && h( 'div', { key: 'cod', className: 'ea-cod' }, h( 'span', null, __( 'The customer pays at delivery', 'europarcel-com' ) ), h( 'b', null, draft.cod_amount > 0 ? money( draft.cod_amount ) : __( 'nothing', 'europarcel-com' ) ), app.canShip && h( Act, { onClick: change( 'money' ), 'aria-label': __( 'Change', 'europarcel-com' ) + ': ' + __( 'The customer pays at delivery', 'europarcel-com' ) }, __( 'Change', 'europarcel-com' ) ) );
 		const panes = h( 'div', { key: 'panes', className: 'ea-panes' }, h( Destination, { draft, onChange: change( 'address' ) } ), h( Contents, { order, draft, onChange: change( 'parcel' ) } ) );
 		const fixing = wrong.length > 0 && h( Fix, { key: 'fix' + wrong.map( ( item ) => item.field ).join(), order, draft, items: wrong, busy: busy === 'save', error, onSave: save } );
 		const dialogs = h(
@@ -1089,22 +1169,82 @@
 		);
 
 		if ( ! app.canShip ) {
-			return frame( notes, panes, cod, fixing || h( Message, { key: 'role', type: 'info', title: __( 'The order is prepared.', 'europarcel-com' ) }, __( 'The AWB is made by a colleague who can use the wallet. You can print and follow it here after that.', 'europarcel-com' ) ) );
+			return frame( notes, whole ? h( Fragment, { key: 'parts' }, panes, cod ) : h( Glance, { key: 'glance', order, draft } ), fixing || h( Message, { key: 'role', type: 'info', title: __( 'The order waits for its AWB.', 'europarcel-com' ) }, __( 'It is made by a colleague who can use the wallet. After that, you print it and follow it here.', 'europarcel-com' ) ) );
 		}
-		const links = h( 'div', { key: 'links', className: 'ea-links ea-links--end' }, look === 'quick' && onOpen && h( Act, { onClick: onOpen }, __( 'All the options', 'europarcel-com' ) ), ! another && h( Act, { onClick: () => setDialog( 'link' ) }, __( 'I already have an AWB', 'europarcel-com' ) ), onSkip && h( Act, { onClick: onSkip }, __( 'This order does not go with eAWB', 'europarcel-com' ) ) );
+		const links = h( 'div', { key: 'links', className: 'ea-links ea-links--end' }, ! another && h( Act, { onClick: () => setDialog( 'link' ) }, __( 'I already have an AWB', 'europarcel-com' ) ), onSkip && h( Act, { onClick: onSkip }, __( 'This order does not go with eAWB', 'europarcel-com' ) ) );
 		if ( fixing ) {
-			return frame( notes, fixing, panes, cod, links, dialogs );
+			return whole ? frame( notes, fixing, panes, cod, links, dialogs ) : frame( notes, fixing, h( Glance, { key: 'glance', order, draft } ), h( Act, { key: 'whole', className: 'ea-more', onClick: () => setWhole( true ) }, __( 'Change something else', 'europarcel-com' ), h( Icon, { name: 'chevron-down', size: 18 } ) ), dialogs );
 		}
 
 		const waiting = busy === 'load' || busy === 'save';
 		const paid = order.shipping_ron !== null && offer ? order.shipping_ron - offer.price : null;
 		const pickup = offer && offer.handover === 'door' && offer.pickup_date;
+		// A second parcel is not paid by the customer: its delivery was paid with the first one
+		const share = paid !== null && order.shipping_ron > 0 && ! another;
+		const who = order.is_cod || order.unpaid;
+		let shared = '';
+		if ( share && paid < -0.004 ) {
+			/* translators: 1: paid by the customer, 2: paid by the shop */
+			shared = sprintf( who ? __( 'The customer pays %1$s for delivery. You pay the other %2$s.', 'europarcel-com' ) : __( 'The customer paid %1$s for delivery. You pay the other %2$s.', 'europarcel-com' ), money( order.shipping_ron ), money( -paid ) );
+		} else if ( share ) {
+			/* translators: %s: paid by the customer */
+			shared = sprintf( who ? __( 'The customer pays %s for delivery.', 'europarcel-com' ) : __( 'The customer paid %s for delivery.', 'europarcel-com' ), money( order.shipping_ron ) );
+		}
+		const pay =
+			offer &&
+			h(
+				'div',
+				{ key: 'pay', className: 'ea-pay' },
+				poor && ! poorSaid
+					? h( Poor, { account, price: offer.price } )
+					: h(
+							Fragment,
+							null,
+							h(
+								'div',
+								{ className: 'ea-pay__text' },
+								look !== 'panel' && look !== 'box' && h( 'b', { className: 'ea-pay__who' }, draft.address.contact ),
+								busy === 'create'
+									? h( 'span', { role: 'status' }, __( 'It can take up to a minute. You can leave the page, the AWB is still made.', 'europarcel-com' ) )
+									: h( Fragment, null, ! poor && account && account.connected && h( 'span', null, /* translators: %s: balance */ sprintf( __( 'From the wallet. %s stay.', 'europarcel-com' ), money( account.balance - offer.price ) ) ), whole && shared && h( 'span', null, shared ) )
+							),
+							h( Btn, { kind: 'pay', size: 'big', onClick: create, busy: busy === 'create', disabled: !! busy || poor || incomplete || ! app.sameSite, price: busy === 'create' ? undefined : waiting ? h( Bone, { width: 64 } ) : money( offer.price ) }, busy === 'create' ? __( 'Making the AWB...', 'europarcel-com' ) : __( 'Make the AWB', 'europarcel-com' ) )
+					  )
+			);
+		const high = offer && isHigh( draft, offer ) && h( 'p', { key: 'high', className: 'ea-warn' }, __( 'The price is higher than usual. Check the weight and the size of the parcel.', 'europarcel-com' ) );
+		const stops = [
+			error && ! dialog && h( Message, { key: 'error', type: 'error' }, error.message ),
+			view.quotes_error && h( Message, { key: 'noprices', type: 'error', actions: h( Btn, { size: 'small', onClick: () => load() }, __( 'Try again', 'europarcel-com' ) ) }, view.quotes_error.message ),
+			quotes && ! offer && h( Message, { key: 'nooffer', type: 'warning', actions: h( Btn, { size: 'small', onClick: change( 'parcel' ) }, __( 'Change the parcel', 'europarcel-com' ) ) }, noOffer( quotes, draft ) ),
+			incomplete && h( Message, { key: 'customs', type: 'warning', actions: h( Btn, { size: 'small', onClick: () => setDialog( 'customs' ) }, __( 'Fill in the customs data', 'europarcel-com' ) ) }, __( 'This country needs a customs code and the origin of each product.', 'europarcel-com' ) ),
+		];
+		const odd = warnings.map( ( issue ) => h( 'p', { key: issue.code, className: 'ea-warn' }, issue.message ) );
+		if ( ! whole ) {
+			return frame(
+				notes,
+				h(
+					'div',
+					{ key: 'short', className: 'ea-short' },
+					h( 'div', { className: 'ea-short__what' }, h( Glance, { order, draft } ), odd, h( Act, { className: 'ea-more', 'aria-expanded': false, onClick: () => setWhole( true ) }, __( 'Change the address, the parcel or the courier', 'europarcel-com' ), h( Icon, { name: 'chevron-down', size: 18 } ) ) ),
+					h(
+						'div',
+						{ className: 'ea-short__go' },
+						stops,
+						! offer && waiting && h( 'div', { className: 'ea-with', role: 'status' }, h( Bone, { width: 60, height: 30 } ), h( Bone, { width: '50%', height: 18 } ), h( 'span', { className: 'screen-reader-text' }, __( 'Reading the prices...', 'europarcel-com' ) ) ),
+						offer && h( 'div', { className: 'ea-with' }, h( Logo, { carrier: offer.carrier_id } ), h( 'div', null, h( 'b', null, offerName( offer ) ), ' ', tagOf( offer, visible ) && h( 'span', { className: 'ea-tag' }, tagOf( offer, visible ) ), h( 'span', { className: 'ea-glance__more' }, wayOf( offer ) ) ) ),
+						shared && h( 'p', { className: 'ea-sub' }, shared ),
+						high,
+						pay
+					)
+				),
+				dialogs
+			);
+		}
 		return frame(
 			notes,
 			panes,
 			cod,
-			error && ! dialog && h( Message, { key: 'error', type: 'error' }, error.message ),
-			view.quotes_error && h( Message, { key: 'noprices', type: 'error', actions: h( Btn, { size: 'small', onClick: () => load() }, __( 'Try again', 'europarcel-com' ) ) }, view.quotes_error.message ),
+			stops,
 			quotes && h( Handover, { key: 'handover', quotes, value: offer ? offer.handover : usual, onChange: ( value ) => { setHandover( value ); choose( '' ); } } ),
 			offer && ! fitting.length && h( 'p', { key: 'otherway', className: 'ea-sub' }, usual === 'locker' ? __( 'This parcel cannot be left at your lockers, so the courier comes to you.', 'europarcel-com' ) : __( 'No courier comes to you for this parcel, so you take it to a locker.', 'europarcel-com' ) ),
 			! quotes && waiting && h( 'section', { key: 'waiting', className: 'ea-sec', role: 'status' }, h( 'h3', null, __( 'Courier', 'europarcel-com' ) ), h( 'div', { className: 'ea-bones' }, h( Bone, { width: '70%', height: 18 } ), h( Bone, { width: '55%', height: 18 } ), h( Bone, { width: '62%', height: 18 } ) ), h( 'span', { className: 'screen-reader-text' }, __( 'Reading the prices...', 'europarcel-com' ) ) ),
@@ -1113,38 +1253,12 @@
 					'section',
 					{ key: 'courier', className: 'ea-sec' },
 					h( 'h3', null, __( 'Courier', 'europarcel-com' ), pickup && h( 'small', null, /* translators: %s: day */ sprintf( __( 'estimated pickup %s', 'europarcel-com' ), day( pickup ) ) ) ),
-					h( Offers, { offers: visible, chosen: offer, onChange: choose, few: look === 'quick' } ),
-					isHigh( draft, offer ) && h( 'p', { className: 'ea-warn' }, __( 'The price is higher than usual. Check the weight and the size of the parcel.', 'europarcel-com' ) )
+					h( Offers, { offers: visible, chosen: offer, onChange: choose } ),
+					high
 				),
-			quotes && ! offer && h( Message, { key: 'nooffer', type: 'warning', actions: h( Btn, { size: 'small', onClick: change( 'parcel' ) }, __( 'Change the parcel', 'europarcel-com' ) ) }, noOffer( quotes, draft ) ),
-			incomplete && h( Message, { key: 'customs', type: 'warning', actions: h( Btn, { size: 'small', onClick: () => setDialog( 'customs' ) }, __( 'Fill in the customs data', 'europarcel-com' ) ) }, __( 'This country needs a customs code and the origin of each product.', 'europarcel-com' ) ),
-			offer && draft.address.country_code === 'RO' && look !== 'quick' && h( look === 'box' ? Folded : Fragment, { key: 'extras', title: __( 'Extra options', 'europarcel-com' ) }, h( Extras, { orderId, order, draft, offer, busy: !! busy, onSave: save, onOpen: setDialog } ) ),
-			warnings.map( ( issue ) => h( 'p', { key: issue.code, className: 'ea-warn' }, issue.message ) ),
-			offer &&
-				h(
-					'div',
-					{ key: 'pay', className: 'ea-pay' },
-					poor
-						? h( Poor, { account, price: offer.price } )
-						: h(
-								Fragment,
-								null,
-								h(
-									'div',
-									{ className: 'ea-pay__text' },
-									look === 'sheet' && h( 'b', null, draft.address.contact ),
-									busy === 'create'
-										? h( 'span', { role: 'status' }, __( 'It can take up to a minute. You can leave the page, the AWB is still made.', 'europarcel-com' ) )
-										: h(
-												Fragment,
-												null,
-												account && account.connected && h( 'span', null, /* translators: %s: balance */ sprintf( __( 'From the wallet. %s stay.', 'europarcel-com' ), money( account.balance - offer.price ) ) ),
-												paid !== null && order.shipping_ron > 0 && h( 'span', null, paid < -0.004 ? /* translators: 1: paid by the customer, 2: paid by the shop */ sprintf( __( 'The customer paid %1$s. You add %2$s.', 'europarcel-com' ), money( order.shipping_ron ), money( -paid ) ) : /* translators: %s: paid by the customer */ sprintf( __( 'The customer paid %s for delivery.', 'europarcel-com' ), money( order.shipping_ron ) ) )
-										  )
-								),
-								h( Btn, { kind: 'pay', size: 'big', onClick: create, busy: busy === 'create', disabled: !! busy || incomplete || ! app.sameSite, price: busy === 'create' ? undefined : waiting ? h( Bone, { width: 64 } ) : money( offer.price ) }, busy === 'create' ? __( 'Making the AWB...', 'europarcel-com' ) : __( 'Make the AWB', 'europarcel-com' ) )
-						  )
-				),
+			offer && draft.address.country_code === 'RO' && h( look === 'panel' || look === 'sheet' ? Fragment : Folded, { key: 'extras', title: __( 'Extra options', 'europarcel-com' ) }, h( Extras, { orderId, order, draft, offer, busy: !! busy, onSave: save, onOpen: setDialog } ) ),
+			odd,
+			pay,
 			links,
 			dialogs
 		);
@@ -1159,7 +1273,7 @@
 	/** Number, day and payment of an order. */
 	function orderLine( order ) {
 		/* translators: %s: order number */
-		return [ sprintf( __( 'Order %s', 'europarcel-com' ), '#' + order.number ), order.date, order.total ].filter( Boolean ).join( ' · ' );
+		return [ sprintf( __( 'Order %s', 'europarcel-com' ), '#' + order.number ), order.date, order.total ].filter( Boolean ).map( ( part ) => part.replace( / /g, '\u00a0' ) ).join( ' · ' );
 	}
 
 	/** Why no courier is proposed. */
@@ -1176,6 +1290,6 @@
 		return __( 'No courier takes this parcel to this address. Check the weight and the size.', 'europarcel-com' );
 	}
 
-	Object.assign( ui, { OrderBox, Shipment, Fix, Poor, Write, addressLine, townLine, weightLine, problems, offerName, lockerName, orderLine, customsMissing, noOffer, isHigh } );
+	Object.assign( ui, { OrderBox, Shipment, Fix, Poor, Write, addressLine, townLine, weightLine, problems, offerName, lockerName, orderLine, customsMissing, noOffer, isHigh, wayOf } );
 	ui.mount( 'europarcel-order', ( { order } ) => h( OrderBox, { orderId: Number( order ) } ) );
 } )( window.wp );

@@ -315,12 +315,12 @@ class EuroParcelComWC_Lockers {
      * Everything the checkout shows for the chosen locker rate
      *
      * @since    2.0.0
-     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, street, home, locker, question, near, phone, free, cod
+     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, street, home, locker, question, near, phone, free, days, cod
      */
     public static function view() {
         $instance_id = self::chosen_instance();
         // cod tells the script which payment method the prices were made for
-        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'street' => '', 'home' => null, 'locker' => null, 'question' => '', 'near' => (bool) EuroParcelComWC_Settings::get('buyer_near'), 'phone' => '', 'free' => EuroParcelComWC_Buyer::cart_state(), 'cod' => EuroParcelComWC_Live_Price::is_cod());
+        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'street' => '', 'home' => null, 'locker' => null, 'question' => '', 'near' => (bool) EuroParcelComWC_Settings::get('buyer_near'), 'phone' => '', 'free' => EuroParcelComWC_Buyer::cart_state(), 'days' => EuroParcelComWC_Buyer::cart_days(), 'cod' => EuroParcelComWC_Live_Price::is_cod());
         if (!$instance_id) {
             return $view;
         }

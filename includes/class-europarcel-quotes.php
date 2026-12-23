@@ -31,9 +31,10 @@ class EuroParcelComWC_Quotes {
      * @since    2.0.0
      * @param    array       $draft    Draft
      * @param    WC_Order    $order    Order
+     * @param    bool        $fresh    Ask eAWB now instead of using prices read some minutes ago
      * @return   array|WP_Error    offers (cheapest first), recommended (offer key), missing_dropoff (couriers that need a drop-off locker)
      */
-    public static function for_draft($draft, $order) {
+    public static function for_draft($draft, $order, $fresh = false) {
         foreach (array('shipping', 'billing') as $type) {
             $address_id = EuroParcelComWC_Account::address_id($type);
             if (is_wp_error($address_id)) {
@@ -42,12 +43,12 @@ class EuroParcelComWC_Quotes {
         }
         $body = EuroParcelComWC_Draft::payload($draft, $order);
         if (!$body['address_from']['address_id']) {
-            return new WP_Error('europarcelcomwc_no_sender', __('Your eAWB account has no pickup address. Add one on eawb.ro, then choose it in the eAWB settings.', 'europarcel-com'), array('status' => 422));
+            return new WP_Error('europarcelcomwc_no_sender', __('Your eAWB account has no sender address. Add one on eawb.ro, then choose it in the eAWB settings.', 'europarcel-com'), array('status' => 422));
         }
         // The order number changes nothing in the price
         unset($body['extra']['internal_identifier']);
         $cache = 'europarcelcomwc_q_' . md5((string) wp_json_encode($body) . EuroParcelComWC_Settings::api_key());
-        $rates = get_transient($cache);
+        $rates = $fresh ? false : get_transient($cache);
         if (!is_array($rates)) {
             $response = EuroParcelComWC_Api::post('orders/prices', $body, 30);
             if (is_wp_error($response)) {
@@ -164,7 +165,7 @@ class EuroParcelComWC_Quotes {
      * @param    array    $rate          Rate from the API
      * @return   string
      */
-    private static function carrier_name($carrier_id, $rate) {
+    public static function carrier_name($carrier_id, $rate) {
         $carriers = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers();
         return isset($carriers[$carrier_id]) ? $carriers[$carrier_id]['name'] : sanitize_text_field(isset($rate['carrier']) ? $rate['carrier'] : '');
     }

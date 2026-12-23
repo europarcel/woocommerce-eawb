@@ -268,12 +268,15 @@ class EuroParcelComWC_Parcel {
             case 37:
                 $day = self::when($shipment['status_at'], false);
                 return $make('missed', $shipment['status_id'] === 35 ? __('The courier could not deliver the parcel', 'europarcel-com') : __('The courier did not find you', 'europarcel-com'), implode(' ', array_filter(array(
-                    /* translators: %s: day, like "today" or "23 Dec" */
-                    $day === '' ? '' : sprintf(__('Last try: %s.', 'europarcel-com'), $day),
-                    __('Call now, otherwise the parcel may go back.', 'europarcel-com'),
+                    /* translators: %s: day in the middle of a sentence, like "today" or "23 Dec" */
+                    $day === '' ? '' : sprintf(__('They tried %s.', 'europarcel-com'), $day),
+                    $call[0] === 'courier'
+                        /* translators: %s: courier name */
+                        ? sprintf(__('Call %s and choose another day, otherwise the parcel may go back.', 'europarcel-com'), $courier)
+                        : __('Write to us and choose another day, otherwise the parcel may go back.', 'europarcel-com'),
                 ))), 'stopped', $call);
             case 40:
-                return $make('back', __('The parcel is going back to the shop', 'europarcel-com'), __('It was refused at delivery.', 'europarcel-com'), 'stopped', array('shop', __('I still want it', 'europarcel-com'), $again));
+                return $make('back', __('The parcel is going back to the shop', 'europarcel-com'), __('The courier wrote that it was refused. Is that wrong? Write to us.', 'europarcel-com'), 'stopped', array('shop', __('I still want it', 'europarcel-com'), $again));
             case 46:
                 return $make('expired', __('The time in the locker has passed', 'europarcel-com'), __('The parcel may go back to the shop.', 'europarcel-com'), 'stopped', array('shop', __('I still want it', 'europarcel-com'), $again));
             case 47:
@@ -290,9 +293,9 @@ class EuroParcelComWC_Parcel {
             case EuroParcelComWC_Status::CANCEL_ASKED:
                 return $make('prepared', __('We are preparing your parcel', 'europarcel-com'), EuroParcelComWC_Customer_Tracking::customer_gets_mail($shipment) ? __('You get an e-mail when it leaves.', 'europarcel-com') : '', 'going', array(
                     'shop',
-                    __('The address is wrong', 'europarcel-com'),
+                    __('I want another address', 'europarcel-com'),
                     /* translators: %s: order number */
-                    sprintf(__('Hello! The address of order %s is wrong. The right one is:', 'europarcel-com'), $order->get_order_number()),
+                    sprintf(__('Hello! I want another address for order %s. The new one is:', 'europarcel-com'), $order->get_order_number()),
                 ));
             case EuroParcelComWC_Status::DELIVERY:
                 if ($to_locker) {
@@ -330,17 +333,18 @@ class EuroParcelComWC_Parcel {
         if ($shipment['step'] === EuroParcelComWC_Status::PICKED) {
             $phone = preg_replace('/\D/', '', (string) ($order->get_shipping_phone() ? $order->get_shipping_phone() : $order->get_billing_phone()));
             return $make('picked', __('The courier has your parcel', 'europarcel-com'), implode(' ', array_filter(array(
-                $in_romania ? self::usually() : '',
+                $in_romania ? self::arrival($order) : '',
                 /* translators: %s: last three digits */
                 strlen($phone) >= 9 ? sprintf(__('They have your phone number that ends in %s.', 'europarcel-com'), substr($phone, -3)) : '',
-            ))), 'going', strlen($phone) < 9 ? array('share', __('Send the link', 'europarcel-com'), $question) : array(
+            ))), 'going', strlen($phone) < 9 ? array('share', __('Send the tracking link', 'europarcel-com'), $question) : array(
                 'shop',
                 __('That is not my number', 'europarcel-com'),
                 /* translators: %s: order number */
                 sprintf(__('Hello! The phone number of order %s is wrong. The right one is:', 'europarcel-com'), $order->get_order_number()),
             ));
         }
-        return $make('transit', __('Your parcel is on its way', 'europarcel-com'), $last, 'going', array('share', __('Send the link', 'europarcel-com'), $question));
+        $promised = $in_romania ? EuroParcelComWC_Estimate::promised($order, true) : '';
+        return $make('transit', __('Your parcel is on its way', 'europarcel-com'), trim(($promised !== '' ? EuroParcelComWC_Estimate::sentence($promised) . ' ' : '') . $last), 'going', array('share', __('Send the tracking link', 'europarcel-com'), $question));
     }
 
     /**
@@ -371,6 +375,18 @@ class EuroParcelComWC_Parcel {
     public static function call_label($courier) {
         /* translators: %s: courier or shop name */
         return sprintf(__('Call %s', 'europarcel-com'), $courier);
+    }
+
+    /**
+     * When a parcel that just left arrives: the days the customer saw when they ordered, else how long the road takes
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order that goes to an address in Romania
+     * @return   string
+     */
+    public static function arrival($order) {
+        $promised = EuroParcelComWC_Estimate::promised($order);
+        return $promised !== '' ? EuroParcelComWC_Estimate::sentence($promised) : self::usually();
     }
 
     /**
@@ -415,6 +431,10 @@ class EuroParcelComWC_Parcel {
             // Still with the courier: the third step is the locker itself
             $place = 2;
         }
+        if (!$shipment['to_locker'] && in_array($shipment['status_id'], array(35, 36, 37), true)) {
+            // The courier was at the door, so the parcel got as far as that
+            $place = 3;
+        }
         $close = $shipment['to_locker'] ? EuroParcelComWC_Status::LOCKER : EuroParcelComWC_Status::DELIVERY;
         $days = array($shipment['created_at'], self::taken_at($shipment), '', $shipment['step'] === EuroParcelComWC_Status::DELIVERED ? $shipment['status_at'] : '');
         foreach ($shipment['history'] as $event) {
@@ -423,7 +443,7 @@ class EuroParcelComWC_Parcel {
             }
         }
         $labels = array(
-            __('Prepared', 'europarcel-com'),
+            $place === 1 ? __('Being prepared', 'europarcel-com') : __('Prepared', 'europarcel-com'),
             __('At the courier', 'europarcel-com'),
             $shipment['to_locker'] ? __('In the locker', 'europarcel-com') : __('Out for delivery', 'europarcel-com'),
             $shipment['to_locker'] ? __('Picked up', 'europarcel-com') : __('Received', 'europarcel-com'),

@@ -84,7 +84,7 @@
 				: data.key_locked
 				? h( 'p', { className: 'ea-sub' }, __( 'The key is written in wp-config.php.', 'europarcel-com' ) )
 				: h( 'div', { className: 'ea-links' }, ending, h( Act, { onClick: () => setOpen( true ) }, account.connected ? __( 'Use another account', 'europarcel-com' ) : __( 'Use another key', 'europarcel-com' ) ), account.connected && h( Act, { danger: true, onClick: () => setAsking( true ) }, __( 'Disconnect', 'europarcel-com' ) ) ),
-			asking && h( Confirm, { title: __( 'Disconnect the eAWB account?', 'europarcel-com' ), yes: __( 'Disconnect', 'europarcel-com' ), danger: true, busy, onYes: disconnect, onNo: () => setAsking( false ) }, h( 'p', null, __( 'AWBs can no longer be made or followed from the shop. The ones already made stay valid on eawb.ro.', 'europarcel-com' ) ) )
+			asking && h( Confirm, { title: __( 'Disconnect the eAWB account?', 'europarcel-com' ), yes: __( 'Disconnect', 'europarcel-com' ), danger: true, busy, onYes: disconnect, onNo: () => setAsking( false ) }, h( 'p', null, __( 'AWBs can no longer be made or followed from the shop. The ones already made stay valid on eawb.ro. Your customers can still order: the delivery methods and their prices stay at checkout.', 'europarcel-com' ) ) )
 		);
 	}
 
@@ -120,7 +120,7 @@
 					{ value: 'simple', label: __( 'Only on eawb.ro', 'europarcel-com' ), help: __( 'The orders come into your eAWB account and you make the AWBs there.', 'europarcel-com' ) },
 				],
 			} ),
-			asking && h( ChangePlace, { mode: asking, busy, onYes: () => save( { mode: asking } ).then( () => window.location.reload(), () => setAsking( '' ) ), onNo: () => setAsking( '' ) } )
+			asking && h( ChangePlace, { mode: asking, busy, onYes: () => save( { mode: asking } ).then( () => ( asking === 'full' ? window.location.assign( app.pageUrl ) : window.location.reload() ), () => setAsking( '' ) ), onNo: () => setAsking( '' ) } )
 		);
 	}
 
@@ -292,7 +292,7 @@
 				h( Switch, { label: __( 'Delivery on the product page', 'europarcel-com' ), help: __( 'How the product arrives and what the delivery costs, under the button that adds it to the cart.', 'europarcel-com' ), checked: now.buyer_product, onChange: ( buyer_product ) => set( { buyer_product } ) } ),
 				h( Switch, { label: __( 'How much is left until free delivery', 'europarcel-com' ), help: __( 'In the cart and at checkout, when the cart is close to the limit of the shipping zone.', 'europarcel-com' ), checked: now.buyer_free, onChange: ( buyer_free ) => set( { buyer_free } ) } ),
 				h( Switch, { label: __( 'Lockers in the checkout', 'europarcel-com' ), help: __( 'The closest lockers are listed there, with one already chosen. The customer can change it.', 'europarcel-com' ), checked: now.buyer_near, onChange: ( buyer_near ) => set( { buyer_near } ) } ),
-				h( Switch, { label: __( 'Opening the parcel in front of the courier', 'europarcel-com' ), help: __( 'It is told only for home delivery. It also turns the option on at your AWBs; some couriers charge for it.', 'europarcel-com' ), checked: now.buyer_open, onChange: ( on ) => set( on ? { buyer_open: true, open_package: true } : { buyer_open: false } ) } ),
+				h( Switch, { label: __( 'Opening the parcel in front of the courier', 'europarcel-com' ), help: __( 'Shown only for delivery to an address. The option is turned on at your AWBs too. Some couriers charge for it.', 'europarcel-com' ), checked: now.buyer_open, onChange: ( on ) => set( on ? { buyer_open: true, open_package: true } : { buyer_open: false } ) } ),
 				h(
 					Switch,
 					{ label: __( 'When the parcel arrives', 'europarcel-com' ), help: __( 'An estimated interval, on the product, at checkout and in the e-mail with the tracking.', 'europarcel-com' ), checked: now.buyer_estimate, onChange: ( buyer_estimate ) => set( { buyer_estimate } ) },
@@ -300,7 +300,7 @@
 						h(
 							'div',
 							{ className: 'ea-switch__more ea-form' },
-							h( 'div', { className: 'ea-fields' }, days( 'prep_days', __( 'You prepare it in', 'europarcel-com' ) ), h( Text, { label: __( 'Orders until this hour count today', 'europarcel-com' ), type: 'time', value: now.cutoff, onChange: ( cutoff ) => set( { cutoff } ) } ) ),
+							h( 'div', { className: 'ea-fields' }, days( 'prep_days', __( 'You prepare it in', 'europarcel-com' ) ), h( Text, { label: __( 'You prepare today the orders received until', 'europarcel-com' ), type: 'time', value: now.cutoff, onChange: ( cutoff ) => set( { cutoff } ) } ) ),
 							h( 'div', { className: 'ea-fields' }, days( 'transit_min', __( 'On the road, at least', 'europarcel-com' ) ), days( 'transit_max', __( 'On the road, at most', 'europarcel-com' ) ) ),
 							h( Switch, { label: __( 'You also send on Saturday', 'europarcel-com' ), checked: now.works_saturday, onChange: ( works_saturday ) => set( { works_saturday } ) } ),
 							h( 'p', { className: 'ea-sub' }, __( 'Before the holidays the couriers need more time: make the interval longer.', 'europarcel-com' ) )
@@ -394,7 +394,7 @@
 				Fold,
 				{ title: __( 'Cash on delivery and options', 'europarcel-com' ), help: __( 'Used at each new AWB. They can be changed at each order.', 'europarcel-com' ) },
 				h( Checks, { label: __( 'Payment methods paid at delivery', 'europarcel-com' ), options: data.gateways, value: now.cod_gateways, onChange: ( cod_gateways ) => set( { cod_gateways } ) } ),
-				h( Switch, { label: __( 'The customer may open the parcel before paying', 'europarcel-com' ), help: __( 'Only at home delivery. Some couriers charge for it.', 'europarcel-com' ), checked: now.open_package, onChange: ( on ) => set( on ? { open_package: true } : { open_package: false, buyer_open: false } ) } ),
+				h( Switch, { label: __( 'The customer may open the parcel before paying', 'europarcel-com' ), help: __( 'Only for delivery to an address. Some couriers charge for it.', 'europarcel-com' ), checked: now.open_package, onChange: ( on ) => set( on ? { open_package: true } : { open_package: false, buyer_open: false } ) } ),
 				h( Switch, { label: __( 'SMS to the customer when the courier takes the parcel', 'europarcel-com' ), help: __( 'Free.', 'europarcel-com' ), checked: now.sms_recipient, onChange: ( sms_recipient ) => set( { sms_recipient } ) } ),
 				h( Switch, { label: __( 'Insure the parcels for the value of the order', 'europarcel-com' ), help: __( 'It adds to the price of the AWB.', 'europarcel-com' ), checked: now.insurance === 'order', onChange: ( on ) => set( { insurance: on ? 'order' : 'none' } ) } )
 			)
@@ -403,7 +403,7 @@
 
 	/** What happens without a click. */
 	function Automatic( { data, now, set } ) {
-		const statuses = [ { value: '', label: __( 'Do not change it', 'europarcel-com' ) } ].concat( data.statuses );
+		const statuses = [ { value: '', label: __( 'Stays the same', 'europarcel-com' ) } ].concat( data.statuses );
 		const after = ( name, label ) => h( Pick, { label, value: now[ name ], options: statuses, onChange: ( value ) => set( { [ name ]: value } ) } );
 		return h(
 			Fragment,
@@ -454,7 +454,7 @@
 			h(
 				Fold,
 				{ title: __( 'Customs', 'europarcel-com' ), help: __( 'Outside the European Union the parcel needs a customs declaration. These values fill it in; the code of each product is written on the product, tab Shipping.', 'europarcel-com' ) },
-				h( 'div', { className: 'ea-fields' }, h( Text, { label: __( 'EORI number', 'europarcel-com' ), value: now.eori, onChange: ( eori ) => set( { eori } ) } ), h( Text, { label: __( 'VAT number', 'europarcel-com' ), value: now.vat_number, onChange: ( vat_number ) => set( { vat_number } ) } ), h( Text, { label: __( 'Usual customs code (HS)', 'europarcel-com' ), value: now.default_hs_code, inputMode: 'numeric', onChange: ( default_hs_code ) => set( { default_hs_code } ) } ), h( Pick, { label: __( 'Products usually made in', 'europarcel-com' ), value: now.default_origin, options: app.countries, onChange: ( default_origin ) => set( { default_origin } ) } ) )
+				h( 'div', { className: 'ea-fields ea-fields--level' }, h( Text, { label: __( 'EORI number', 'europarcel-com' ), value: now.eori, onChange: ( eori ) => set( { eori } ) } ), h( Text, { label: __( 'VAT number', 'europarcel-com' ), value: now.vat_number, onChange: ( vat_number ) => set( { vat_number } ) } ), h( Text, { label: __( 'Customs code (HS) when the product has none', 'europarcel-com' ), value: now.default_hs_code, inputMode: 'numeric', onChange: ( default_hs_code ) => set( { default_hs_code } ) } ), h( Pick, { label: __( 'Products usually made in', 'europarcel-com' ), value: now.default_origin, options: app.countries, onChange: ( default_origin ) => set( { default_origin } ) } ) )
 			)
 		);
 	}
@@ -506,10 +506,14 @@
 		}, [] );
 		useEffect( () => {
 			const stay = ( event ) => event.preventDefault();
+			ui.unsaved = dirty;
 			if ( dirty ) {
 				window.addEventListener( 'beforeunload', stay );
 			}
-			return () => window.removeEventListener( 'beforeunload', stay );
+			return () => {
+				ui.unsaved = false;
+				window.removeEventListener( 'beforeunload', stay );
+			};
 		}, [ dirty ] );
 		useEffect( () => {
 			const timer = saved ? setTimeout( () => setSaved( false ), 4000 ) : 0;
@@ -584,7 +588,7 @@
 				h(
 					Message,
 					{ type: 'warning', title: __( 'Copy of the shop. AWBs are stopped here.', 'europarcel-com' ), actions: h( Btn, { size: 'small', busy, onClick: () => request( 'POST', 'confirm-site' ).then( setData, setError ) }, __( 'Turn AWBs on here', 'europarcel-com' ) ) },
-					__( 'The shop has another address than the one where you turned AWBs on. If this is a test copy, leave it like this. If the shop moved to a new address, turn them on.', 'europarcel-com' )
+					__( 'The shop has another address than the one where you turned AWBs on. If this is a test copy, leave it like this. If you moved the shop to another domain, turn them on.', 'europarcel-com' )
 				),
 			( ! before || started ) &&
 				h(

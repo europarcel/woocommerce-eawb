@@ -38,7 +38,7 @@ class EuroParcelComWC_Rest {
         $order = '/orders/(?P<id>\d+)';
         $shipment = '/shipments/(?P<id>\d+)';
         $view = array('EuroParcelComWC_Access', 'can_view');
-        $ship = array('EuroParcelComWC_Access', 'can_ship');
+        $ship = array('EuroParcelComWC_Access', 'can_spend');
         $manage = array('EuroParcelComWC_Access', 'can_manage');
         $change = array('EuroParcelComWC_Access', 'can_change');
         // The lockers are chosen for orders, and in the settings also before AWBs are made here
@@ -115,7 +115,7 @@ class EuroParcelComWC_Rest {
      * An order with its draft and offers; changes are tried without being saved
      *
      * @since    2.0.0
-     * @param    WP_REST_Request    $request    id, changes, quotes
+     * @param    WP_REST_Request    $request    id, changes, quotes, listed (it comes from the list, where the AWBs made on eawb.ro were looked for)
      * @return   array|WP_Error
      */
     public static function order($request) {
@@ -125,11 +125,33 @@ class EuroParcelComWC_Rest {
         }
         $changes = (array) $request->get_param('changes');
         // Opened for the first time: the AWB may already be made on eawb.ro
-        if (!$changes && !EuroParcelComWC_Shipments::for_order($order->get_id()) && EuroParcelComWC_Awb::discover(array($order))) {
+        if (!$changes && !$request->get_param('listed') && !EuroParcelComWC_Shipments::for_order($order->get_id()) && EuroParcelComWC_Awb::discover(array($order))) {
             $order = wc_get_order($order->get_id());
         }
-        $view = EuroParcelComWC_Views::order($order, $changes, $request->get_param('quotes') !== false && EuroParcelComWC_Access::can_ship());
+        $view = self::order_view($order, $changes, $request->get_param('quotes') !== false);
         $view['account'] = self::account_view();
+        return $view;
+    }
+
+    /**
+     * An order as the one who asks may see it
+     *
+     * Only the answer with the prices tells that a town or a locker is wrong, so they are read for everybody; a colleague who cannot pay sees only what has to be corrected.
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order          Order
+     * @param    array       $changes        Changes tried without being saved
+     * @param    bool        $with_quotes    Whether the prices are read
+     * @return   array
+     */
+    private static function order_view($order, $changes, $with_quotes) {
+        $view = EuroParcelComWC_Views::order($order, $changes, $with_quotes);
+        if (!EuroParcelComWC_Access::can_ship()) {
+            $view['quotes'] = null;
+            if ($view['quotes_error'] && empty($view['quotes_error']['fields'])) {
+                $view['quotes_error'] = null;
+            }
+        }
         return $view;
     }
 
@@ -157,7 +179,7 @@ class EuroParcelComWC_Rest {
         if (EuroParcelComWC_Queue::state($order)) {
             EuroParcelComWC_Queue::clear($order);
         }
-        return EuroParcelComWC_Views::order(wc_get_order($order->get_id()), array(), EuroParcelComWC_Access::can_ship());
+        return self::order_view(wc_get_order($order->get_id()), array(), true);
     }
 
     /**
@@ -207,14 +229,27 @@ class EuroParcelComWC_Rest {
         }
         $another = rest_sanitize_boolean($request->get_param('another'));
         $price = $request->get_param('price');
+        if (!is_numeric($price)) {
+            return self::no_price();
+        }
         $result = EuroParcelComWC_Awb::create($order, array(
             'changes' => (array) $request->get_param('changes'),
             'offer' => sanitize_text_field((string) $request->get_param('offer')),
-            'expected_price' => is_numeric($price) ? (float) $price : null,
+            'expected_price' => (float) $price,
             'another' => $another,
             'known' => array_map('absint', (array) $request->get_param('known')),
         ));
         return is_wp_error($result) ? $result : self::after($order->get_id());
+    }
+
+    /**
+     * Nothing is paid without the price that was shown on the button
+     *
+     * @since    2.0.0
+     * @return   WP_Error
+     */
+    private static function no_price() {
+        return new WP_Error('europarcelcomwc_no_price', __('The price that was shown is missing, so nothing was paid. Reload the page and try again.', 'europarcel-com'), array('status' => 400));
     }
 
     /**
@@ -438,11 +473,25 @@ class EuroParcelComWC_Rest {
                 return EuroParcelComWC_Views::shipment($shipment, self::order_of($shipment));
             }, $found['items']),
             'total' => $found['total'],
+            // Those with a label on all the pages, to be printed together
+            'printable' => self::printable(isset($groups[$group]) ? $groups[$group] : array()),
             'pages' => (int) ceil($found['total'] / 25),
             'counts' => array_map(function ($steps) use ($counts) {
                 return array_sum(array_intersect_key($counts, array_flip($steps)));
             }, $groups),
         );
+    }
+
+    /**
+     * Shipments of a group whose label can be printed, newest first
+     *
+     * @since    2.0.0
+     * @param    array    $steps    Steps of the group, empty for all
+     * @return   array    Shipment ids
+     */
+    private static function printable($steps) {
+        $found = EuroParcelComWC_Shipments::where($steps ? array(EuroParcelComWC_Shipments::in('step', $steps) => $steps) : array('id > %d' => 0));
+        return array_values(wp_list_pluck(array_filter($found, array('EuroParcelComWC_Awb', 'is_printable')), 'id'));
     }
 
     /**
@@ -500,49 +549,62 @@ class EuroParcelComWC_Rest {
     }
 
     /**
-     * Orders that wait for an AWB, without prices
+     * Orders that wait for an AWB, without prices, newest first
      *
      * @since    2.0.0
      * @param    WP_REST_Request    $request    ids (only these orders, when the user came from the orders list)
-     * @return   array
+     * @return   array    orders, more (whether others wait too), have_awb, account
      */
     public static function ready($request) {
-        $chosen = array_filter(array_map('absint', explode(',', (string) $request->get_param('ids'))));
-        $args = array('type' => 'shop_order', 'limit' => self::READY_LIMIT + 1, 'orderby' => 'date', 'order' => 'DESC');
-        if ($chosen) {
-            $orders = array_filter(array_map('wc_get_order', array_slice($chosen, 0, self::READY_LIMIT)), function ($order) {
-                return $order instanceof WC_Order;
-            });
-        } else {
-            $args['status'] = (array) EuroParcelComWC_Settings::get('ready_statuses');
-            $args['date_created'] = '>' . (time() - self::READY_DAYS * DAY_IN_SECONDS);
-            $orders = $args['status'] ? wc_get_orders($args) : array();
+        $chosen = array_values(array_unique(array_filter(array_map('absint', explode(',', (string) $request->get_param('ids'))))));
+        $statuses = (array) EuroParcelComWC_Settings::get('ready_statuses');
+        $all = $chosen;
+        if (!$chosen && $statuses) {
+            $all = wc_get_orders(array('type' => 'shop_order', 'limit' => -1, 'return' => 'ids', 'status' => $statuses, 'date_created' => '>' . (time() - self::READY_DAYS * DAY_IN_SECONDS), 'orderby' => 'date', 'order' => 'DESC'));
         }
-        $more = count($chosen ? $chosen : $orders) > self::READY_LIMIT;
-        $order_ids = array_map(function ($order) {
-            return $order->get_id();
-        }, $orders);
-        $shipments = EuroParcelComWC_Shipments::for_orders($order_ids);
-        $without = array_filter($orders, function ($order) use ($shipments) {
-            return empty($shipments[$order->get_id()]);
-        });
-        if (EuroParcelComWC_Awb::discover($without)) {
-            $shipments = EuroParcelComWC_Shipments::for_orders($order_ids);
-        }
+        // Those that have an AWB are left out first, so a shop that never closes its orders still sees the ones that wait
+        $waiting = array_values(array_diff($all, EuroParcelComWC_Shipments::with_awb($all)));
+        $have_awb = count($all) - count($waiting);
         $rows = array();
-        $have_awb = 0;
-        foreach (array_slice($orders, 0, self::READY_LIMIT) as $order) {
-            $made = isset($shipments[$order->get_id()]) ? array_filter($shipments[$order->get_id()], array('EuroParcelComWC_Shipments', 'is_active')) : array();
-            if ($made) {
-                $have_awb++;
-                continue;
+        $more = false;
+        foreach (array_chunk($waiting, self::READY_LIMIT) as $part) {
+            $orders = array_filter(self::orders_of($part), function ($order) use ($chosen) {
+                return ($chosen || !$order->get_meta(EuroParcelComWC_Awb::SKIP_META)) && EuroParcelComWC_Draft::needs_shipping($order);
+            });
+            if (EuroParcelComWC_Awb::discover(array_diff_key($orders, EuroParcelComWC_Shipments::for_orders($part)))) {
+                $found = array_flip(EuroParcelComWC_Shipments::with_awb($part));
+                $have_awb += count($found);
+                $orders = array_diff_key($orders, $found);
             }
-            if ((!$chosen && $order->get_meta(EuroParcelComWC_Awb::SKIP_META)) || !EuroParcelComWC_Draft::needs_shipping($order)) {
-                continue;
+            $more = count($rows) + count($orders) > self::READY_LIMIT;
+            foreach (array_slice($orders, 0, self::READY_LIMIT - count($rows)) as $order) {
+                $rows[] = EuroParcelComWC_Views::order($order, array(), false);
             }
-            $rows[] = EuroParcelComWC_Views::order($order, array(), false);
+            if ($more) {
+                break;
+            }
+        }
+        if ($rows && EuroParcelComWC_Access::can_ship()) {
+            // The page asks for several prices at once, and each of them needs the addresses of the account
+            EuroParcelComWC_Account::addresses('shipping');
+            EuroParcelComWC_Account::addresses('billing');
         }
         return array('orders' => $rows, 'more' => $more, 'have_awb' => $have_awb, 'account' => self::account_view());
+    }
+
+    /**
+     * Several orders read at once
+     *
+     * @since    2.0.0
+     * @param    array    $order_ids    Order ids
+     * @return   array    order id => WC_Order, in the same order
+     */
+    private static function orders_of($order_ids) {
+        $orders = array_fill_keys($order_ids, null);
+        foreach (wc_get_orders(array('type' => 'shop_order', 'limit' => -1, 'post__in' => $order_ids, 'status' => array_keys(wc_get_order_statuses()))) as $order) {
+            $orders[$order->get_id()] = $order;
+        }
+        return array_filter($orders);
     }
 
     /**
@@ -607,10 +669,16 @@ class EuroParcelComWC_Rest {
             return new WP_Error('europarcelcomwc_off', __('Making AWBs in WooCommerce is turned off in the eAWB settings.', 'europarcel-com'), array('status' => 403));
         }
         $added = array();
-        foreach (array_slice((array) $request->get_param('orders'), 0, self::READY_LIMIT) as $place => $item) {
+        $items = array_slice((array) $request->get_param('orders'), 0, self::READY_LIMIT);
+        foreach ($items as $item) {
+            if (!isset($item['price']) || !is_numeric($item['price'])) {
+                return self::no_price();
+            }
+        }
+        foreach ($items as $place => $item) {
             $order = isset($item['id']) ? wc_get_order(absint($item['id'])) : null;
             if ($order instanceof WC_Order) {
-                EuroParcelComWC_Queue::add($order, sanitize_text_field(isset($item['offer']) ? (string) $item['offer'] : ''), isset($item['price']) && is_numeric($item['price']) ? (float) $item['price'] : null, (int) $place);
+                EuroParcelComWC_Queue::add($order, sanitize_text_field(isset($item['offer']) ? (string) $item['offer'] : ''), (float) $item['price'], (int) $place);
                 $added[] = $order->get_id();
             }
         }
@@ -656,7 +724,14 @@ class EuroParcelComWC_Rest {
             return array('connected' => false, 'error' => null);
         }
         $account = EuroParcelComWC_Account::get($fresh);
-        return is_wp_error($account) ? array('connected' => false, 'error' => EuroParcelComWC_Views::error($account)) : array('connected' => true, 'error' => null) + $account;
+        if (is_wp_error($account)) {
+            return array('connected' => false, 'error' => EuroParcelComWC_Views::error($account));
+        }
+        if (!EuroParcelComWC_Access::can_ship()) {
+            // How much money is in the wallet is for those who can spend it
+            $account['balance'] = null;
+        }
+        return array('connected' => true, 'error' => null) + $account;
     }
 
     /**

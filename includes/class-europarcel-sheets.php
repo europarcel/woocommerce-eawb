@@ -24,7 +24,7 @@ if (!defined('ABSPATH')) {
 class EuroParcelComWC_Sheets {
 
     const ACTION = 'europarcelcomwc_sheet';
-    const MOST = 100;
+    const MOST = 1000;
 
     /**
      * Address of a list; the screen adds what goes in it
@@ -43,7 +43,7 @@ class EuroParcelComWC_Sheets {
      */
     public static function send() {
         if (!check_admin_referer(self::ACTION) || !EuroParcelComWC_Access::can_view()) {
-            wp_die(esc_html__('You are not allowed to see this list.', 'europarcel-com'), '', array('response' => 403));
+            wp_die(esc_html__('Your account cannot open this list. Ask an administrator for access.', 'europarcel-com'), '', array('response' => 403));
         }
         $type = isset($_GET['type']) ? sanitize_key(wp_unslash($_GET['type'])) : '';
         nocache_headers();
@@ -57,7 +57,7 @@ class EuroParcelComWC_Sheets {
             wp_die(esc_html__('None of these parcels is in the shop any more.', 'europarcel-com'), '', array('response' => 404, 'back_link' => true));
         }
         if ($type === 'pick') {
-            self::page(__('To prepare', 'europarcel-com'), $couriers, array(__CLASS__, 'pick'));
+            self::page(__('List of products', 'europarcel-com'), $couriers, array(__CLASS__, 'pick'));
         } else {
             self::page(__('Handover list', 'europarcel-com'), $couriers, array(__CLASS__, 'handover'));
         }
@@ -134,11 +134,16 @@ class EuroParcelComWC_Sheets {
      * @param    array    $courier    name, shipments
      */
     private static function pick($courier) {
+        static $packed = array();
         echo '<table><thead><tr><th class="box"></th><th>' . esc_html__('Order', 'europarcel-com') . '</th><th>' . esc_html__('Products', 'europarcel-com') . '</th><th>AWB</th></tr></thead><tbody>';
         foreach ($courier['shipments'] as $shipment) {
             $order = $shipment['order'];
             echo '<tr><td class="box"><i></i></td><td><strong>' . esc_html($order ? '#' . $order->get_order_number() : '') . '</strong><br>' . esc_html(self::customer($order)) . '</td><td><ul>';
-            foreach ($order ? $order->get_items() : array() as $item) {
+            // An order with two AWBs has its products listed once: what goes in each parcel is known only by the person who packs
+            $is_next = in_array($shipment['order_id'], $packed, true);
+            $packed[] = $shipment['order_id'];
+            echo $is_next ? '<li>' . esc_html__('One more parcel of this order, its products are listed at the other AWB.', 'europarcel-com') . '</li>' : '';
+            foreach ($order && !$is_next ? $order->get_items() : array() as $item) {
                 $product = $item instanceof WC_Order_Item_Product ? $item->get_product() : null;
                 $quantity = (int) $item->get_quantity() + (int) $order->get_qty_refunded_for_item($item->get_id());
                 if ($quantity < 1 || ($product && !$product->needs_shipping())) {
@@ -147,7 +152,7 @@ class EuroParcelComWC_Sheets {
                 $details = implode(', ', array_filter(array($product && $product->get_sku() !== '' ? $product->get_sku() : '', self::choices($item))));
                 echo '<li><b>' . esc_html((string) $quantity) . ' ×</b> ' . esc_html(wp_strip_all_tags($item->get_name())) . ($details !== '' ? ' <small>' . esc_html($details) . '</small>' : '') . '</li>';
             }
-            $note = $order ? trim($order->get_customer_note()) : '';
+            $note = $order && !$is_next ? trim($order->get_customer_note()) : '';
             echo '</ul>' . ($note !== '' ? '<p class="note">' . esc_html($note) . '</p>' : '') . '</td><td class="awb">' . esc_html($shipment['awb']) . '</td></tr>';
         }
         echo '</tbody></table>';
@@ -231,7 +236,8 @@ class EuroParcelComWC_Sheets {
     }
 
     /**
-     * Write a line; a text that starts like a formula stays a text in Excel
+     * Write a line; a text that starts like a formula stays a text in Excel. Nothing escapes the quotes but another quote,
+     * as Excel reads them.
      *
      * @since    2.0.0
      * @param    resource    $out     Where to write
@@ -241,7 +247,7 @@ class EuroParcelComWC_Sheets {
         fputcsv($out, array_map(function ($cell) {
             $cell = (string) $cell;
             return $cell !== '' && strpos('=+-@' . "\t\r", $cell[0]) !== false && !is_numeric($cell) && !preg_match('/^="\d+"$/', $cell) ? "'" . $cell : $cell;
-        }, $cells), self::decimal_mark() === ',' ? ';' : ',', '"', '\\');
+        }, $cells), self::decimal_mark() === ',' ? ';' : ',', '"', '');
     }
 
     /**

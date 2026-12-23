@@ -25,10 +25,14 @@ class EuroParcelComWC_Money {
 
     /** When the cash on delivery was last read from eAWB */
     const READ_OPTION = 'europarcelcomwc_cod_read';
+    /** The last eAWB order asked for by itself, so the next time others are */
+    const ASKED_OPTION = 'europarcelcomwc_cod_asked';
     /** Not read again sooner, in seconds */
     const FRESH = 600;
     /** Pages of eAWB read at once, 15 parcels each */
     const PAGES = 8;
+    /** Parcels that were not on those pages are asked for one by one, this many at a time */
+    const REST = 15;
     /** Up to this many parcels, each one is asked for by itself */
     const SINGLE = 5;
     /** Older parcels are not followed any more */
@@ -52,17 +56,20 @@ class EuroParcelComWC_Money {
     }
 
     /**
-     * Parcels with cash on delivery that did not reach the customer yet
+     * Parcels with cash on delivery that can still reach the customer
      *
      * @since    2.0.0
      * @return   array
      */
     private static function moving() {
         $steps = array(EuroParcelComWC_Status::PICKED, EuroParcelComWC_Status::TRANSIT, EuroParcelComWC_Status::DELIVERY, EuroParcelComWC_Status::LOCKER, EuroParcelComWC_Status::PROBLEM);
-        return EuroParcelComWC_Shipments::where(array(
+        return array_filter(EuroParcelComWC_Shipments::where(array(
             EuroParcelComWC_Shipments::in('step', $steps) => $steps,
             'cod_amount > %d' => 0,
-        ), 1000);
+        ), 1000), function ($shipment) {
+            // Refused or sent back: nobody pays for it any more
+            return !EuroParcelComWC_Desk::comes_back($shipment);
+        });
     }
 
     /**
@@ -107,7 +114,7 @@ class EuroParcelComWC_Money {
     }
 
     /**
-     * Read the newest pages until every parcel was found
+     * Read the newest pages until every parcel was found, then ask for some of those that were not there, the oldest first
      *
      * @since    2.0.0
      * @param    array    $by_order    eAWB order id => shipment
@@ -124,7 +131,15 @@ class EuroParcelComWC_Money {
                 break;
             }
         }
-        return null;
+        $asked = (int) get_option(self::ASKED_OPTION, 0);
+        ksort($by_order);
+        // Each time the next ones, so all of them are asked for sooner or later
+        $rest = array_filter($by_order, function ($eawb_order_id) use ($asked) {
+            return $eawb_order_id > $asked;
+        }, ARRAY_FILTER_USE_KEY);
+        $rest = array_slice($rest ? $rest : $by_order, 0, self::REST, true);
+        update_option(self::ASKED_OPTION, $rest ? max(array_keys($rest)) : 0, false);
+        return self::read_each($rest);
     }
 
     /**

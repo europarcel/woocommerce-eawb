@@ -53,7 +53,8 @@ class EuroParcelComWC_Admin {
             return;
         }
         add_action('admin_post_' . EuroParcelComWC_Sheets::ACTION, array('EuroParcelComWC_Sheets', 'send'));
-        add_action('add_meta_boxes', array($this, 'add_order_box'), 10, 2);
+        // After the box with the actions of WooCommerce, which is the first one on the right
+        add_action('add_meta_boxes', array($this, 'add_order_box'), 40, 2);
         add_action('admin_post_europarcelcomwc_labels', array($this, 'print_labels'));
         // Orders list, with the new order storage and with the old one
         add_filter('manage_' . self::orders_screen() . '_columns', array($this, 'add_column'), 20);
@@ -322,6 +323,8 @@ class EuroParcelComWC_Admin {
             'currencies' => array_values(array_diff(array_unique(array(get_woocommerce_currency(), 'EUR', 'USD', 'GBP', 'HUF', 'BGN')), array('RON'))),
             'shopCurrency' => get_woocommerce_currency(),
             'shopName' => html_entity_decode(get_bloginfo('name'), ENT_QUOTES, 'UTF-8'),
+            // Said to the customers before they buy
+            'promisesOpen' => (bool) $settings['buyer_open'],
             'preferred' => (int) $settings['preferred_carrier'],
             'dropoff' => (object) $settings['dropoff_lockers'],
             'box' => array('weight' => $settings['default_weight'], 'length' => $settings['default_length'], 'width' => $settings['default_width'], 'height' => $settings['default_height']),

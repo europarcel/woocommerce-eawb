@@ -90,13 +90,13 @@ class EuroParcelComWC_Status {
      */
     public static function labels() {
         return array(
-            self::PENDING => __('Waiting for the AWB number', 'europarcel-com'),
+            self::PENDING => __('Paid, without a number', 'europarcel-com'),
             self::CREATED => __('AWB ready', 'europarcel-com'),
             self::PICKED => __('Picked up by the courier', 'europarcel-com'),
             self::TRANSIT => __('On its way', 'europarcel-com'),
             self::DELIVERY => __('Out for delivery', 'europarcel-com'),
-            self::LOCKER => __('Ready to be picked up', 'europarcel-com'),
-            self::PROBLEM => __('Needs attention', 'europarcel-com'),
+            self::LOCKER => __('Waits for the customer', 'europarcel-com'),
+            self::PROBLEM => __('With problems', 'europarcel-com'),
             self::DELIVERED => __('Delivered', 'europarcel-com'),
             self::RETURNED => __('Returned', 'europarcel-com'),
             self::LOST => __('Lost or damaged', 'europarcel-com'),
@@ -124,7 +124,7 @@ class EuroParcelComWC_Status {
             46 => __('Not picked up in time', 'europarcel-com'),
             47 => __('Problem with the locker', 'europarcel-com'),
             48 => __('Comes back to you', 'europarcel-com'),
-            49 => __('Customs papers needed', 'europarcel-com'),
+            49 => __('The customs ask for papers', 'europarcel-com'),
         );
     }
 
