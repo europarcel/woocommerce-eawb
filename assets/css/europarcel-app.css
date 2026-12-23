@@ -1657,7 +1657,8 @@ html.ea-still {
 }
 
 /* One order: in its own page, next to the list, over a phone, on the first screen */
-.ea-order {
+.ea-order,
+.ea-dialog__body {
 	container: ea-order / inline-size;
 }
 
@@ -4227,6 +4228,11 @@ html.ea-still {
 }
 
 @media (max-width:782px) {
+	.ea-filters {
+		padding-right: 36px;
+		mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+	}
+
 	.eawb .ea-courier select {
 		inset: -12px -8px;
 		width: calc(100% + 16px);
@@ -4235,6 +4241,13 @@ html.ea-still {
 }
 
 @media (max-width:389px) {
+	.ea-ship b,
+	.ea-ship small,
+	.ea-row__open b,
+	.ea-row__open > span {
+		white-space: normal;
+	}
+
 	.ea-top__logo img {
 		width: 36px;
 		margin-left: -3px;

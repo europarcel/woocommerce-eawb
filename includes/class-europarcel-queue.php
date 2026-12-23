@@ -84,7 +84,8 @@ class EuroParcelComWC_Queue {
         }
         $order = wc_get_order($order_id);
         if ($order && is_wp_error($result) && !in_array($result->get_error_code(), self::NOT_FAILED, true)) {
-            self::fail($order, $result->get_error_message());
+            // What was asked for is kept, to know when the price is back
+            self::fail($order, $result->get_error_message(), $result->get_error_code() === 'europarcelcomwc_price_changed' ? array('offer' => $queued['offer'], 'price' => $queued['price']) : array());
         } elseif ($order) {
             self::clear($order);
         }
@@ -195,9 +196,10 @@ class EuroParcelComWC_Queue {
      * @since    2.0.0
      * @param    WC_Order    $order      Order
      * @param    string      $message    Reason
+     * @param    array       $asked      Offer and price that were asked for, when the price went up
      */
-    public static function fail($order, $message) {
-        $order->update_meta_data(self::META, array('state' => 'failed', 'offer' => '', 'price' => null, 'message' => $message, 'user_id' => 0));
+    public static function fail($order, $message, $asked = array()) {
+        $order->update_meta_data(self::META, array_merge(array('state' => 'failed', 'offer' => '', 'price' => null, 'message' => $message, 'user_id' => 0), $asked));
         $order->save_meta_data();
         as_unschedule_action(self::RUN_HOOK, array($order->get_id()), 'europarcel-com');
     }
@@ -215,6 +217,51 @@ class EuroParcelComWC_Queue {
     }
 
     /**
+     * Forget why the AWB was not made, once this is no longer true
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     * @return   bool        Whether there was something to forget
+     */
+    public static function forget_failed($order) {
+        $queued = self::state($order);
+        if (!$queued || $queued['state'] !== 'failed') {
+            return false;
+        }
+        self::clear($order);
+        return true;
+    }
+
+    /**
+     * The order was saved in its own page of WooCommerce: what was wrong may be corrected now
+     *
+     * @since    2.0.0
+     * @param    int    $order_id    Order id
+     */
+    public static function on_save($order_id) {
+        $order = wc_get_order($order_id);
+        if ($order) {
+            self::forget_failed($order);
+        }
+    }
+
+    /**
+     * Whether the price that went up is again the one that was asked for
+     *
+     * @since    2.0.0
+     * @param    array    $queued    Place in line, see state()
+     * @param    array    $quotes    Offers read now
+     * @return   bool
+     */
+    public static function is_price_back($queued, $quotes) {
+        if ($queued['state'] !== 'failed' || $queued['price'] === null) {
+            return false;
+        }
+        $offer = EuroParcelComWC_Quotes::find($quotes, $queued['offer'] !== '' ? $queued['offer'] : $quotes['recommended']);
+        return $offer && $offer['price'] <= (float) $queued['price'] + 0.009;
+    }
+
+    /**
      * An order reached a status: forget why its AWB was not made before, and plan the AWB when the owner turned this on
      *
      * @since    2.0.0
@@ -224,9 +271,8 @@ class EuroParcelComWC_Queue {
      */
     public static function on_status($order_id, $from, $to) {
         $order = wc_get_order($order_id);
-        $queued = $order ? self::state($order) : null;
-        if ($queued && $queued['state'] === 'failed') {
-            self::clear($order);
+        if ($order) {
+            self::forget_failed($order);
         }
         if (!EuroParcelComWC_Settings::is_full() || !EuroParcelComWC_Settings::get('auto_create') || !in_array($to, (array) EuroParcelComWC_Settings::get('ready_statuses'), true)) {
             return;

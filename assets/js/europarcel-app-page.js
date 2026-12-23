@@ -827,7 +827,7 @@
 		return h(
 			'li',
 			{ className: 'ea-row' + ( open ? ' is-open' : '' ) + ( free && store.isPicked( row ) && app.canShip ? ' is-picked' : '' ) + ( made ? ' is-made' : '' ) },
-			app.canShip && ( free ? h( Tick, { /* translators: %s: order number */ label: sprintf( __( 'Choose the order %s', 'europarcel-com' ), order.number ), checked: store.isPicked( row ), disabled: !! store.run, onChange: ( on ) => store.pick( order.id, on ) } ) : h( 'span', { className: 'ea-row__sign ' + tone }, row.working || stop === 'making' ? h( Spin ) : made ? h( Icon, { name: 'circle-check' } ) : stop === 'price' ? null : h( Icon, { name: tone === 'is-wait' ? 'clock-alert' : 'octagon-alert' } ) ) ),
+			app.canShip && ( free ? h( Tick, { alone: true, /* translators: %s: order number */ label: sprintf( __( 'Choose the order %s', 'europarcel-com' ), order.number ), checked: store.isPicked( row ), disabled: !! store.run, onChange: ( on ) => store.pick( order.id, on ) } ) : h( 'span', { className: 'ea-row__sign ' + tone }, row.working || stop === 'making' ? h( Spin ) : made ? h( Icon, { name: 'circle-check' } ) : stop === 'price' ? null : h( Icon, { name: tone === 'is-wait' ? 'clock-alert' : 'octagon-alert' } ) ) ),
 			h( 'button', { type: 'button', className: 'ea-row__open', 'aria-current': open || undefined, onClick: onOpen }, h( 'b', null, draft.address.contact || __( 'No name', 'europarcel-com' ), ' ', h( 'small', null, '#' + order.number ) ), h( 'span', { className: tone }, line ) ),
 			h(
 				'div',

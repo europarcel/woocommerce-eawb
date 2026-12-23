@@ -137,7 +137,8 @@ class EuroParcelComWC_Awb {
             return new WP_Error('europarcelcomwc_no_offer', __('No courier takes this parcel with these options any more. Choose another offer.', 'europarcel-com'), array('status' => 422));
         }
         if ($args['expected_price'] !== null && $offer['price'] > (float) $args['expected_price'] + 0.009) {
-            return new WP_Error('europarcelcomwc_price_changed', __('The price went up meanwhile, so nothing was paid. Check the new price and press again.', 'europarcel-com'), array('status' => 409, 'price' => $offer['price']));
+            /* translators: %s: courier name */
+            return new WP_Error('europarcelcomwc_price_changed', sprintf(__('The price at %s went up meanwhile, so nothing was paid. Check the new price and press again.', 'europarcel-com'), $offer['carrier_name']), array('status' => 409, 'price' => $offer['price']));
         }
         if ($offer['needs_customs'] && array_filter($draft['articles'], function ($article) {
             return !EuroParcelComWC_Draft::is_article_complete($article);
@@ -542,10 +543,8 @@ class EuroParcelComWC_Awb {
     private static function give_up($order, $attempt, $message) {
         self::end_attempt($order);
         $order->add_order_note('eAWB: ' . $message);
-        // Nobody was looking when it was asked for, so the list of orders says it too
-        if (!empty($attempt['queued']) || EuroParcelComWC_Queue::state($order)) {
-            EuroParcelComWC_Queue::fail($order, $message);
-        }
+        // The page where it was asked for may be closed by now, so the order and the list of orders say it
+        EuroParcelComWC_Queue::fail($order, $message);
         return null;
     }
 

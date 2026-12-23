@@ -152,6 +152,8 @@ class EuroParcelComWC_Main {
 		add_action(EuroParcelComWC_Queue::RUN_HOOK, array('EuroParcelComWC_Queue', 'run'));
 		add_action(EuroParcelComWC_Queue::AUTO_HOOK, array('EuroParcelComWC_Queue', 'auto_create'));
 		add_action('woocommerce_order_status_changed', array('EuroParcelComWC_Queue', 'on_status'), 10, 3);
+		// After WooCommerce has saved the address
+		add_action('woocommerce_process_shop_order_meta', array('EuroParcelComWC_Queue', 'on_save'), 60);
 		add_action('woocommerce_delete_order', array('EuroParcelComWC_Shipments', 'delete_for_order'));
 		add_action('before_delete_post', array('EuroParcelComWC_Shipments', 'delete_for_order'));
 		EuroParcelComWC_Product_Customs::register();

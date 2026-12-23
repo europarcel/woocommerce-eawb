@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: eAWB for WooCommerce 2.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woocommerce-eawb\n"
-"POT-Creation-Date: 2026-12-23T11:12:36+00:00\n"
+"POT-Creation-Date: 2026-12-23T12:04:36+00:00\n"
 "PO-Revision-Date: 2026-12-23T12:00:00+00:00\n"
 "Last-Translator: EuroParcel Team\n"
 "Language-Team: Romanian\n"
@@ -58,7 +58,7 @@ msgid "Video tutorial"
 msgstr "Tutorial video"
 
 #: includes/class-europarcel-access.php:60 includes/class-europarcel-awb.php:71
-#: includes/class-europarcel-rest.php:686
+#: includes/class-europarcel-rest.php:695
 msgid "Making AWBs in WooCommerce is turned off in the eAWB settings."
 msgstr "AWB-urile din WooCommerce sunt oprite în setările eAWB."
 
@@ -140,7 +140,7 @@ msgid "Checking"
 msgstr "Se verifică"
 
 #: includes/class-europarcel-admin.php:405
-#: assets/js/europarcel-app-order.js:1273
+#: assets/js/europarcel-app-order.js:1284
 msgid "Make the AWB"
 msgstr "Generează AWB"
 
@@ -204,7 +204,7 @@ msgstr ""
 "în contul tău eawb.ro."
 
 #: includes/class-europarcel-api-errors.php:98
-#: includes/class-europarcel-awb.php:145
+#: includes/class-europarcel-awb.php:146
 msgid ""
 "This country needs a customs declaration: fill in the customs code and the "
 "origin of each product."
@@ -400,8 +400,8 @@ msgstr ""
 msgid "eAWB has a temporary problem. Please try again in a few minutes."
 msgstr "eAWB are o problemă temporară. Încearcă din nou peste câteva minute."
 
-#: includes/class-europarcel-awb.php:74 includes/class-europarcel-awb.php:345
-#: includes/class-europarcel-awb.php:683
+#: includes/class-europarcel-awb.php:74 includes/class-europarcel-awb.php:346
+#: includes/class-europarcel-awb.php:682
 msgid ""
 "This looks like a copy of your shop, so AWBs are turned off here. Confirm "
 "the new address in the eAWB settings."
@@ -413,8 +413,8 @@ msgstr ""
 msgid "The AWB of this order is being made right now."
 msgstr "AWB-ul acestei comenzi se generează chiar acum."
 
-#: includes/class-europarcel-awb.php:86 includes/class-europarcel-awb.php:428
-#: includes/class-europarcel-rest.php:99 includes/class-europarcel-rest.php:416
+#: includes/class-europarcel-awb.php:86 includes/class-europarcel-awb.php:429
+#: includes/class-europarcel-rest.php:99 includes/class-europarcel-rest.php:425
 msgid "The order does not exist any more."
 msgstr "Comanda nu mai există."
 
@@ -448,15 +448,17 @@ msgid ""
 msgstr ""
 "Niciun curier nu mai ia acest colet cu opțiunile alese. Alege altă ofertă."
 
-#: includes/class-europarcel-awb.php:140
+#. translators: %s: courier name
+#: includes/class-europarcel-awb.php:141
+#, php-format
 msgid ""
-"The price went up meanwhile, so nothing was paid. Check the new price and "
-"press again."
+"The price at %s went up meanwhile, so nothing was paid. Check the new price "
+"and press again."
 msgstr ""
-"Prețul a crescut între timp, așa că nu s-a plătit nimic. Verifică prețul nou "
-"și apasă din nou."
+"Prețul la %s a crescut între timp, așa că nu s-a plătit nimic. Verifică "
+"prețul nou și apasă din nou."
 
-#: includes/class-europarcel-awb.php:226
+#: includes/class-europarcel-awb.php:227
 msgid ""
 "eAWB: the AWB was asked for, but the answer did not come. We check if it was "
 "made, do not make another one."
@@ -464,7 +466,7 @@ msgstr ""
 "eAWB: AWB-ul a fost cerut, dar răspunsul n-a venit. Verificăm dacă s-a "
 "generat, nu genera altul."
 
-#: includes/class-europarcel-awb.php:324
+#: includes/class-europarcel-awb.php:325
 msgid ""
 "The order was already sent from eawb.ro, but the courier did not give the "
 "AWB number yet. Nothing was paid now. You see it here from now on."
@@ -473,7 +475,7 @@ msgstr ""
 "AWB. Acum nu s-a plătit nimic. De acum o vezi și aici."
 
 #. translators: %s: AWB number
-#: includes/class-europarcel-awb.php:327
+#: includes/class-europarcel-awb.php:328
 #, php-format
 msgid ""
 "The order already had the AWB %s, made on eawb.ro. Nothing was paid now. You "
@@ -483,7 +485,7 @@ msgstr ""
 "De acum îl vezi și aici."
 
 #. translators: %s: AWB number or eAWB order number
-#: includes/class-europarcel-awb.php:333
+#: includes/class-europarcel-awb.php:334
 #, php-format
 msgid ""
 "On eawb.ro this order already has the AWB %s. Nothing was paid now. Cancel "
@@ -492,13 +494,13 @@ msgstr ""
 "Pe eawb.ro comanda are deja AWB-ul %s. Acum nu s-a plătit nimic. Anulează-l "
 "acolo sau leagă-l aici."
 
-#: includes/class-europarcel-awb.php:351
+#: includes/class-europarcel-awb.php:352
 msgid ""
 "The eAWB team already follows this order. The number appears here by itself."
 msgstr ""
 "Echipa eAWB urmărește deja această comandă. Numărul apare aici automat."
 
-#: includes/class-europarcel-awb.php:360
+#: includes/class-europarcel-awb.php:361
 msgid ""
 "The courier still gives no number. Try again a little later, or cancel it "
 "and get the money back."
@@ -506,12 +508,12 @@ msgstr ""
 "Curierul încă nu dă numărul. Încearcă din nou puțin mai târziu sau anulează "
 "și primești banii înapoi."
 
-#: includes/class-europarcel-awb.php:422
+#: includes/class-europarcel-awb.php:423
 msgid "This AWB is already on an order."
 msgstr "Acest AWB e deja pe o comandă."
 
 #. translators: 1: AWB number, 2: eAWB order number
-#: includes/class-europarcel-awb.php:433
+#: includes/class-europarcel-awb.php:434
 #, php-format
 msgid ""
 "eAWB: the AWB %1$s was made (eAWB order %2$d), but it could not be saved in "
@@ -520,7 +522,7 @@ msgstr ""
 "eAWB: AWB-ul %1$s s-a generat (comanda eAWB %2$d), dar nu a putut fi salvat "
 "în magazin. Nu genera altul."
 
-#: includes/class-europarcel-awb.php:434
+#: includes/class-europarcel-awb.php:435
 msgid ""
 "The AWB was made, but the shop could not save it. Its number is in the order "
 "notes."
@@ -529,7 +531,7 @@ msgstr ""
 "notele comenzii."
 
 #. translators: %s: courier name
-#: includes/class-europarcel-awb.php:446
+#: includes/class-europarcel-awb.php:447
 #, php-format
 msgid ""
 "eAWB: %s was paid, but the courier did not give the AWB number yet. The eAWB "
@@ -539,25 +541,25 @@ msgstr ""
 "se ocupă, nu genera altul."
 
 #. translators: 1: AWB number, 2: courier name
-#: includes/class-europarcel-awb.php:449
+#: includes/class-europarcel-awb.php:450
 #, php-format
 msgid "eAWB: AWB %1$s made with %2$s."
 msgstr "eAWB: AWB %1$s generat cu %2$s."
 
 #. translators: 1: AWB number, 2: courier name
-#: includes/class-europarcel-awb.php:452
+#: includes/class-europarcel-awb.php:453
 #, php-format
 msgid "eAWB: AWB %1$s (%2$s), made on eawb.ro, was linked to this order."
 msgstr ""
 "eAWB: AWB-ul %1$s (%2$s), generat pe eawb.ro, a fost legat de această "
 "comandă."
 
-#: includes/class-europarcel-awb.php:468
+#: includes/class-europarcel-awb.php:469
 msgid "eAWB: AWB made."
 msgstr "eAWB: AWB generat."
 
 #. translators: %d: eAWB order number
-#: includes/class-europarcel-awb.php:514
+#: includes/class-europarcel-awb.php:515
 #, php-format
 msgid ""
 "The AWB was not made (eAWB order %d). If the wallet was charged for it, "
@@ -566,12 +568,12 @@ msgstr ""
 "AWB-ul nu a fost generat (comanda eAWB %d). Dacă s-au luat bani din portofel "
 "pentru el, scrie echipei eAWB cu acest număr."
 
-#: includes/class-europarcel-awb.php:530
+#: includes/class-europarcel-awb.php:531
 msgid "Checked, the AWB was not made. You can try again."
 msgstr "Am verificat, AWB-ul nu s-a generat. Poți încerca din nou."
 
 #. translators: 1: AWB number, 2: courier name
-#: includes/class-europarcel-awb.php:590
+#: includes/class-europarcel-awb.php:589
 #, php-format
 msgid ""
 "eAWB did make the AWB %1$s with %2$s at the first try. Nothing else was "
@@ -580,15 +582,15 @@ msgstr ""
 "eAWB a generat AWB-ul %1$s cu %2$s de la prima încercare. Nu s-a mai plătit "
 "nimic. Anulează-l dacă vrei altul."
 
-#: includes/class-europarcel-awb.php:667
+#: includes/class-europarcel-awb.php:666
 msgid "eAWB: marked by hand as not made. A new AWB can be made."
 msgstr "eAWB: marcat manual ca negenerat. Se poate genera un AWB nou."
 
-#: includes/class-europarcel-awb.php:688
+#: includes/class-europarcel-awb.php:687
 msgid "The cancellation of this AWB is being asked for right now."
 msgstr "Anularea acestui AWB se cere chiar acum."
 
-#: includes/class-europarcel-awb.php:718
+#: includes/class-europarcel-awb.php:717
 msgid ""
 "It cannot be cancelled any more: 96 hours have passed or the courier already "
 "works on it. Nothing was asked for."
@@ -597,7 +599,7 @@ msgstr ""
 "el. Nu s-a cerut nimic."
 
 #. translators: %s: AWB number, or the courier name when there is no number
-#: includes/class-europarcel-awb.php:732
+#: includes/class-europarcel-awb.php:731
 #, php-format
 msgid ""
 "eAWB: the cancellation of the AWB %s was asked for. The courier has not "
@@ -607,17 +609,17 @@ msgstr ""
 "s-au întors încă."
 
 #. translators: %s: name of a colleague
-#: includes/class-europarcel-awb.php:755
+#: includes/class-europarcel-awb.php:754
 #, php-format
 msgid "Cancelled by %s"
 msgstr "Anulat de %s"
 
-#: includes/class-europarcel-awb.php:755
+#: includes/class-europarcel-awb.php:754
 #: includes/class-europarcel-status.php:106
 msgid "Cancelled"
 msgstr "Anulat"
 
-#: includes/class-europarcel-awb.php:765
+#: includes/class-europarcel-awb.php:764
 #, php-format
 msgid ""
 "eAWB: the parcel paid to %s without an AWB number was cancelled. The money "
@@ -626,38 +628,38 @@ msgstr ""
 "eAWB: coletul plătit la %s, fără număr de AWB, a fost anulat. Banii sunt "
 "înapoi în portofelul eAWB."
 
-#: includes/class-europarcel-awb.php:767
+#: includes/class-europarcel-awb.php:766
 #, php-format
 msgid "eAWB: the AWB %s was cancelled. The money is back in the eAWB wallet."
 msgstr "eAWB: AWB-ul %s a fost anulat. Banii sunt înapoi în portofelul eAWB."
 
 #. translators: %s: order number
-#: includes/class-europarcel-awb.php:863
+#: includes/class-europarcel-awb.php:862
 #, php-format
 msgid "This AWB is already on the order %s."
 msgstr "Acest AWB e deja la comanda %s."
 
 #. translators: %s: order number
-#: includes/class-europarcel-awb.php:876
+#: includes/class-europarcel-awb.php:875
 #, php-format
 msgid "This AWB was made for the order %s."
 msgstr "Acest AWB a fost generat pentru comanda %s."
 
-#: includes/class-europarcel-awb.php:886
+#: includes/class-europarcel-awb.php:885
 msgid "This AWB is not in your eAWB account. Check the number."
 msgstr "Acest AWB nu e în contul tău eAWB. Verifică numărul."
 
-#: includes/class-europarcel-awb.php:921 includes/class-europarcel-rest.php:553
+#: includes/class-europarcel-awb.php:920 includes/class-europarcel-rest.php:562
 msgid "None of the chosen orders has a label to print."
 msgstr "Niciuna dintre comenzile alese nu are etichetă de printat."
 
 #. translators: %s: amount in Romanian lei
-#: includes/class-europarcel-awb.php:1037 assets/js/europarcel-app.js:56
+#: includes/class-europarcel-awb.php:1036 assets/js/europarcel-app.js:56
 #, php-format
 msgid "%s lei"
 msgstr "%s lei"
 
-#: includes/class-europarcel-awb.php:1049
+#: includes/class-europarcel-awb.php:1048
 msgid ""
 "Several AWBs made on eawb.ro in the same minute fit this order. Look there "
 "and link the right one by its number."
@@ -665,113 +667,113 @@ msgstr ""
 "Mai multe AWB-uri generate pe eawb.ro în același minut se potrivesc cu "
 "această comandă. Uită-te acolo și leagă-l pe cel bun după număr."
 
-#: includes/class-europarcel-awb.php:1050
+#: includes/class-europarcel-awb.php:1049
 msgid ""
 "We do not know yet if the AWB was made. We are checking, do not make another "
 "one."
 msgstr "Nu știm încă dacă AWB-ul s-a generat. Verificăm, nu genera altul."
 
-#: includes/class-europarcel-buyer.php:350
-#: includes/class-europarcel-buyer.php:386
+#: includes/class-europarcel-buyer.php:351
+#: includes/class-europarcel-buyer.php:387
 msgid "Delivery is free"
 msgstr "Livrarea e gratuită"
 
-#: includes/class-europarcel-buyer.php:351
+#: includes/class-europarcel-buyer.php:352
 msgid "Delivery to an address is free"
 msgstr "Livrarea la adresă e gratuită"
 
-#: includes/class-europarcel-buyer.php:352
+#: includes/class-europarcel-buyer.php:353
 msgid "Delivery to a locker is free"
 msgstr "Livrarea în locker e gratuită"
 
 #. translators: %s: amount
-#: includes/class-europarcel-buyer.php:362
+#: includes/class-europarcel-buyer.php:363
 #, php-format
 msgid "Add %s more and delivery is free"
 msgstr "Mai adaugă %s și livrarea e gratuită"
 
 #. translators: %s: amount
-#: includes/class-europarcel-buyer.php:364
+#: includes/class-europarcel-buyer.php:365
 #, php-format
 msgid "Add %s more and delivery to an address is free"
 msgstr "Mai adaugă %s și livrarea la adresă e gratuită"
 
 #. translators: %s: amount
-#: includes/class-europarcel-buyer.php:366
+#: includes/class-europarcel-buyer.php:367
 #, php-format
 msgid "Add %s more and delivery to a locker is free"
 msgstr "Mai adaugă %s și livrarea în locker e gratuită"
 
 #. translators: %s: price or "Free"
-#: includes/class-europarcel-buyer.php:511
+#: includes/class-europarcel-buyer.php:512
 #, php-format
 msgid "In a locker: %s."
 msgstr "În locker: %s."
 
-#: includes/class-europarcel-buyer.php:511
-#: includes/class-europarcel-buyer.php:657
+#: includes/class-europarcel-buyer.php:512
+#: includes/class-europarcel-buyer.php:698
 #: includes/class-europarcel-lockers.php:376
 msgid "Free"
 msgstr "Gratuit"
 
-#: includes/class-europarcel-buyer.php:548
+#: includes/class-europarcel-buyer.php:550
 #: templates/emails/europarcel-parcel.php:52
 #: templates/emails/plain/europarcel-parcel.php:32
 msgid "To your address"
 msgstr "La adresa ta"
 
-#: includes/class-europarcel-buyer.php:551
+#: includes/class-europarcel-buyer.php:552
 msgid "Your parcel leaves after we receive the payment"
 msgstr "Coletul tău pleacă după ce primim plata"
 
-#: includes/class-europarcel-buyer.php:650
+#: includes/class-europarcel-buyer.php:691
 msgid "At home"
 msgstr "La adresă"
 
-#: includes/class-europarcel-buyer.php:650
+#: includes/class-europarcel-buyer.php:691
 msgid "In a locker"
 msgstr "În locker"
 
 #. translators: 1: "At home" or "In a locker", 2: days, like "Monday 28 - Tuesday 29 Dec"
-#: includes/class-europarcel-buyer.php:654
+#: includes/class-europarcel-buyer.php:695
 #, php-format
 msgctxt "way of delivery and its days"
 msgid "%1$s, %2$s"
 msgstr "%1$s, %2$s"
 
-#: includes/class-europarcel-buyer.php:665
+#: includes/class-europarcel-buyer.php:706
 msgid "You can pay when you receive it"
 msgstr "Poți plăti la primire"
 
-#: includes/class-europarcel-buyer.php:668
+#: includes/class-europarcel-buyer.php:709
 msgid "At home you can open the parcel in front of the courier"
 msgstr "La livrarea la adresă poți deschide coletul în fața curierului"
 
-#: includes/class-europarcel-buyer.php:746
+#: includes/class-europarcel-buyer.php:787
 #: includes/class-europarcel-shipping.php:163
 #: includes/class-europarcel-shipping.php:266
 #: assets/js/europarcel-lockers.js:225
 msgid "Home delivery"
 msgstr "Livrare la adresă"
 
-#: includes/class-europarcel-buyer.php:746
+#: includes/class-europarcel-buyer.php:787
 #: includes/class-europarcel-shipping.php:175
 msgid "Locker delivery"
 msgstr "Livrare în locker"
 
-#: includes/class-europarcel-buyer.php:768 assets/js/europarcel-lockers.js:205
+#: includes/class-europarcel-buyer.php:809 assets/js/europarcel-lockers.js:205
 msgid "Where do you pick it up?"
 msgstr "De unde îl ridici?"
 
-#: includes/class-europarcel-checkout.php:253
+#: includes/class-europarcel-checkout.php:257
 msgid "This locker is not available. Choose another one."
 msgstr "Lockerul acesta nu e disponibil. Alege altul."
 
-#: includes/class-europarcel-checkout.php:263
+#: includes/class-europarcel-checkout.php:267
 msgid "This page was open for too long. Reload it and try again."
 msgstr "Pagina a stat deschisă prea mult. Reîncarc-o și încearcă din nou."
 
-#: includes/class-europarcel-checkout.php:325
+#: includes/class-europarcel-checkout.php:329
 #: includes/class-europarcel-lockers.php:485
 #: assets/js/europarcel-lockers.js:268 assets/js/europarcel-lockers.js:520
 msgid "The list of lockers did not load."
@@ -829,7 +831,7 @@ msgid "Order %1$s was placed on %2$s."
 msgstr "Comanda %1$s a fost plasată pe %2$s."
 
 #: includes/class-europarcel-customer-tracking.php:234
-#: assets/js/europarcel-app-order.js:702
+#: assets/js/europarcel-app-order.js:706
 msgid "Track"
 msgstr "Urmărește"
 
@@ -1002,7 +1004,7 @@ msgstr "Produse"
 #: templates/emails/europarcel-parcel.php:43
 #: templates/emails/plain/europarcel-parcel.php:29
 #: templates/order/europarcel-tracking-page.php:54
-#: assets/js/europarcel-app-order.js:327 assets/js/europarcel-app-order.js:1354
+#: assets/js/europarcel-app-order.js:327 assets/js/europarcel-app-order.js:1365
 #, php-format
 msgid "Order %s"
 msgstr "Comanda %s"
@@ -1112,7 +1114,7 @@ msgstr "Ultima veste: %s."
 #. translators: %s: order number
 #: includes/class-europarcel-parcel.php:249
 #: includes/class-europarcel-tracking-page.php:476
-#: includes/class-europarcel-tracking-page.php:569
+#: includes/class-europarcel-tracking-page.php:575
 #, php-format
 msgid "Hello! I have a question about order %s."
 msgstr "Bună! Am o întrebare despre comanda %s."
@@ -1489,24 +1491,24 @@ msgstr ""
 "Ce e produsul, în engleză, de exemplu „women cotton t-shirt”. Dacă e gol, se "
 "folosește numele produsului."
 
-#: includes/class-europarcel-queue.php:152
+#: includes/class-europarcel-queue.php:153
 msgid "The eAWB plugin was turned off meanwhile, so the AWB was not made."
 msgstr ""
 "Modulul eAWB a fost dezactivat între timp, așa că AWB-ul nu s-a generat."
 
-#: includes/class-europarcel-queue.php:172
+#: includes/class-europarcel-queue.php:173
 msgid "AWBs in WooCommerce were turned off meanwhile, so the AWB was not made."
 msgstr ""
 "AWB-urile din WooCommerce au fost oprite între timp, așa că AWB-ul nu a fost "
 "generat."
 
 #. translators: %s: reason
-#: includes/class-europarcel-queue.php:263
+#: includes/class-europarcel-queue.php:309
 #, php-format
 msgid "eAWB: the AWB was not made by itself. %s"
 msgstr "eAWB: AWB-ul nu s-a generat automat. %s"
 
-#: includes/class-europarcel-queue.php:288
+#: includes/class-europarcel-queue.php:334
 msgid "The price is over the limit from the eAWB settings."
 msgstr "Prețul depășește limita din setările eAWB."
 
@@ -1522,14 +1524,14 @@ msgstr ""
 msgid "The AWB is not in the shop any more."
 msgstr "AWB-ul nu mai e în magazin."
 
-#: includes/class-europarcel-rest.php:182
+#: includes/class-europarcel-rest.php:191
 msgid ""
 "You can correct the address. For the rest, ask a colleague who can make AWBs."
 msgstr ""
 "Poți corecta adresa. Pentru restul, întreabă un coleg care poate genera AWB-"
 "uri."
 
-#: includes/class-europarcel-rest.php:259
+#: includes/class-europarcel-rest.php:268
 msgid ""
 "The price that was shown is missing, so nothing was paid. Reload the page "
 "and try again."
@@ -1537,7 +1539,7 @@ msgstr ""
 "Lipsește prețul afișat, așa că nu s-a plătit nimic. Reîncarcă pagina și "
 "încearcă din nou."
 
-#: includes/class-europarcel-rest.php:272
+#: includes/class-europarcel-rest.php:281
 msgid ""
 "The order was deleted meanwhile. If its AWB was made, you find it in the "
 "list of shipments."
@@ -1545,7 +1547,7 @@ msgstr ""
 "Comanda a fost ștearsă între timp. Dacă AWB-ul ei a fost generat, îl găsești "
 "în lista de expedieri."
 
-#: includes/class-europarcel-rest.php:433
+#: includes/class-europarcel-rest.php:442
 msgid ""
 "Only an AWB made on eawb.ro can be taken off the order. Cancel this one "
 "instead."
@@ -1554,12 +1556,12 @@ msgstr ""
 "anulează-l."
 
 #. translators: %s: AWB number
-#: includes/class-europarcel-rest.php:443
+#: includes/class-europarcel-rest.php:452
 #, php-format
 msgid "eAWB: the AWB %s was taken off this order."
 msgstr "eAWB: AWB-ul %s a fost scos de la această comandă."
 
-#: includes/class-europarcel-rest.php:893
+#: includes/class-europarcel-rest.php:902
 msgid "Paste the API key first."
 msgstr "Lipește mai întâi cheia API."
 
@@ -1602,7 +1604,7 @@ msgstr[2] "%d de AWB-uri"
 #: includes/class-europarcel-sheets.php:138
 #: includes/class-europarcel-sheets.php:168
 #: includes/class-europarcel-sheets.php:222
-#: assets/js/europarcel-app-order.js:739
+#: assets/js/europarcel-app-order.js:743
 msgid "Order"
 msgstr "Comandă"
 
@@ -1619,8 +1621,8 @@ msgstr "Destinatar"
 
 #: includes/class-europarcel-sheets.php:168
 #: assets/js/europarcel-app-order.js:200 assets/js/europarcel-app-order.js:262
-#: assets/js/europarcel-app-order.js:740 assets/js/europarcel-app-order.js:964
-#: assets/js/europarcel-app-order.js:965
+#: assets/js/europarcel-app-order.js:744 assets/js/europarcel-app-order.js:968
+#: assets/js/europarcel-app-order.js:969
 msgid "Cash on delivery"
 msgstr "Ramburs"
 
@@ -1638,8 +1640,8 @@ msgstr "Ziua și ora"
 
 #: includes/class-europarcel-sheets.php:222
 #: templates/emails/europarcel-parcel.php:26
-#: assets/js/europarcel-app-order.js:420 assets/js/europarcel-app-order.js:1312
-#: assets/js/europarcel-app-order.js:1317 assets/js/europarcel-app-page.js:962
+#: assets/js/europarcel-app-order.js:420 assets/js/europarcel-app-order.js:1323
+#: assets/js/europarcel-app-order.js:1328 assets/js/europarcel-app-page.js:962
 #: assets/js/europarcel-app-shipments.js:240
 msgid "Courier"
 msgstr "Curier"
@@ -2452,7 +2454,7 @@ msgid "Copied"
 msgstr "Copiat"
 
 #: templates/order/europarcel-tracking-page.php:145
-#: assets/js/europarcel-app-order.js:713 assets/js/europarcel-app-order.js:721
+#: assets/js/europarcel-app-order.js:717 assets/js/europarcel-app-order.js:725
 #: assets/js/europarcel-app-shipments.js:30
 msgid "Copy the AWB"
 msgstr "Copiază AWB-ul"
@@ -2547,7 +2549,7 @@ msgid "Phone"
 msgstr "Telefon"
 
 #: assets/js/europarcel-app-order.js:161 assets/js/europarcel-app-order.js:275
-#: assets/js/europarcel-app-order.js:592 assets/js/europarcel-app-order.js:1097
+#: assets/js/europarcel-app-order.js:592 assets/js/europarcel-app-order.js:1101
 msgid "E-mail"
 msgstr "E-mail"
 
@@ -2612,8 +2614,8 @@ msgstr "Salvează și vezi prețul"
 msgid "Save"
 msgstr "Salvează"
 
-#: assets/js/europarcel-app-order.js:227 assets/js/europarcel-app-order.js:696
-#: assets/js/europarcel-app-order.js:1097
+#: assets/js/europarcel-app-order.js:227 assets/js/europarcel-app-order.js:700
+#: assets/js/europarcel-app-order.js:1101
 msgid "Call the customer"
 msgstr "Sună clientul"
 
@@ -2655,7 +2657,7 @@ msgid "Company (if any)"
 msgstr "Firmă (dacă e cazul)"
 
 #: assets/js/europarcel-app-order.js:286 assets/js/europarcel-app-order.js:521
-#: assets/js/europarcel-app-order.js:917 assets/js/europarcel-app-order.js:1223
+#: assets/js/europarcel-app-order.js:921 assets/js/europarcel-app-order.js:1234
 #: assets/js/europarcel-app-settings.js:201
 msgid "Change"
 msgstr "Schimbă"
@@ -2668,8 +2670,8 @@ msgstr "fără număr"
 msgid "Region"
 msgstr "Regiune"
 
-#: assets/js/europarcel-app-order.js:297 assets/js/europarcel-app-order.js:942
-#: assets/js/europarcel-app-order.js:962
+#: assets/js/europarcel-app-order.js:297 assets/js/europarcel-app-order.js:946
+#: assets/js/europarcel-app-order.js:966
 msgid "Parcel"
 msgstr "Colet"
 
@@ -2843,7 +2845,7 @@ msgstr "Asigurare suplimentară"
 msgid "Signed documents come back to you"
 msgstr "Documentele semnate se întorc la tine"
 
-#: assets/js/europarcel-app-order.js:495 assets/js/europarcel-app-order.js:1321
+#: assets/js/europarcel-app-order.js:495 assets/js/europarcel-app-order.js:1332
 msgid "Extra options"
 msgstr "Opțiuni în plus"
 
@@ -2966,60 +2968,60 @@ msgstr "AWB generat de %s"
 msgid "AWB made"
 msgstr "AWB generat"
 
-#: assets/js/europarcel-app-order.js:637
+#: assets/js/europarcel-app-order.js:639
 msgid ""
 "The answer about the cancellation did not come. This is how the AWB looks "
 "now."
 msgstr "Răspunsul despre anulare n-a venit. Așa arată AWB-ul acum."
 
-#: assets/js/europarcel-app-order.js:643
+#: assets/js/europarcel-app-order.js:645
 msgid "We do not know yet if it was cancelled. Press Update in a minute."
 msgstr "Nu știm încă dacă s-a anulat. Apasă „Actualizează” peste un minut."
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:659
+#: assets/js/europarcel-app-order.js:663
 msgid "Cancelled. %s are back in your eAWB wallet."
 msgstr "Anulat. %s s-au întors în portofelul tău eAWB."
 
-#: assets/js/europarcel-app-order.js:659
+#: assets/js/europarcel-app-order.js:663
 msgid "Cancelled."
 msgstr "Anulat."
 
-#: assets/js/europarcel-app-order.js:670
+#: assets/js/europarcel-app-order.js:674
 msgid "Checked now: nothing new."
 msgstr "Verificat acum: nimic nou."
 
-#: assets/js/europarcel-app-order.js:684
+#: assets/js/europarcel-app-order.js:688
 msgid "Ask for the number again"
 msgstr "Cere din nou numărul"
 
-#: assets/js/europarcel-app-order.js:687 assets/js/europarcel-app-order.js:690
+#: assets/js/europarcel-app-order.js:691 assets/js/europarcel-app-order.js:694
 msgid "Cancel it and get the money back"
 msgstr "Anulează-l și ia banii înapoi"
 
-#: assets/js/europarcel-app-order.js:693 assets/js/europarcel-app-order.js:714
+#: assets/js/europarcel-app-order.js:697 assets/js/europarcel-app-order.js:718
 msgid "Print the label"
 msgstr "Printează eticheta"
 
-#: assets/js/europarcel-app-order.js:699 assets/js/europarcel-app-page.js:640
+#: assets/js/europarcel-app-order.js:703 assets/js/europarcel-app-page.js:640
 #: assets/js/europarcel-app-shipments.js:62
 msgid "Write"
 msgstr "Scrie-i"
 
-#: assets/js/europarcel-app-order.js:699 assets/js/europarcel-app-order.js:755
+#: assets/js/europarcel-app-order.js:703 assets/js/europarcel-app-order.js:759
 msgid "Write to the customer"
 msgstr "Scrie-i clientului"
 
-#: assets/js/europarcel-app-order.js:712
+#: assets/js/europarcel-app-order.js:716
 msgid "The AWB is ready"
 msgstr "AWB-ul e gata"
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:722
+#: assets/js/europarcel-app-order.js:726
 msgid "paid %s"
 msgstr "plătit %s"
 
-#: assets/js/europarcel-app-order.js:724
+#: assets/js/europarcel-app-order.js:728
 msgid ""
 "The AWB is paid, but it has no number yet. Do not make another one: ask for "
 "the number again, or cancel it and get the money back."
@@ -3027,7 +3029,7 @@ msgstr ""
 "AWB-ul e plătit, dar nu are încă număr. Nu genera altul: cere din nou "
 "numărul sau anulează-l și primești banii înapoi."
 
-#: assets/js/europarcel-app-order.js:724
+#: assets/js/europarcel-app-order.js:728
 msgid ""
 "The AWB is paid, but it has no number yet. Do not make another one: the eAWB "
 "team asks the courier for the number, and it appears here."
@@ -3035,103 +3037,103 @@ msgstr ""
 "AWB-ul e plătit, dar nu are încă număr. Nu genera altul: echipa eAWB cere "
 "numărul curierului, iar el apare aici."
 
-#: assets/js/europarcel-app-order.js:725
+#: assets/js/europarcel-app-order.js:729
 msgid ""
 "The cancellation was asked for. The money is not back yet. Do not give the "
 "parcel to the courier."
 msgstr ""
 "Anularea a fost cerută. Banii nu s-au întors încă. Nu da coletul curierului."
 
-#: assets/js/europarcel-app-order.js:726
+#: assets/js/europarcel-app-order.js:730
 msgid ""
 "The order was changed after this AWB was made. The label keeps the old data."
 msgstr ""
 "Comanda a fost modificată după ce s-a generat AWB-ul. Eticheta are datele "
 "vechi."
 
-#: assets/js/europarcel-app-order.js:729
+#: assets/js/europarcel-app-order.js:733
 msgid "What to do now"
 msgstr "Ce ai de făcut acum"
 
-#: assets/js/europarcel-app-order.js:738
+#: assets/js/europarcel-app-order.js:742
 msgid "Customer"
 msgstr "Client"
 
-#: assets/js/europarcel-app-order.js:740
+#: assets/js/europarcel-app-order.js:744
 msgid "none"
 msgstr "fără"
 
-#: assets/js/europarcel-app-order.js:741
+#: assets/js/europarcel-app-order.js:745
 msgid "Delivery cost"
 msgstr "Cost livrare"
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:741
+#: assets/js/europarcel-app-order.js:745
 msgid "the customer pays %s"
 msgstr "clientul plătește %s"
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:741
+#: assets/js/europarcel-app-order.js:745
 msgid "the customer paid %s"
 msgstr "clientul a plătit %s"
 
-#: assets/js/europarcel-app-order.js:742
+#: assets/js/europarcel-app-order.js:746
 msgid "Label opened"
 msgstr "Etichetă deschisă"
 
-#: assets/js/europarcel-app-order.js:743
+#: assets/js/europarcel-app-order.js:747
 msgid "eAWB order"
 msgstr "Comandă eAWB"
 
-#: assets/js/europarcel-app-order.js:752
+#: assets/js/europarcel-app-order.js:756
 #: assets/js/europarcel-app-shipments.js:300
 msgid "Updating..."
 msgstr "Actualizăm..."
 
-#: assets/js/europarcel-app-order.js:752
+#: assets/js/europarcel-app-order.js:756
 #: assets/js/europarcel-app-shipments.js:300
 msgid "Update"
 msgstr "Actualizează"
 
-#: assets/js/europarcel-app-order.js:753
+#: assets/js/europarcel-app-order.js:757
 #: assets/js/europarcel-app-settings.js:421
 msgid "Label"
 msgstr "Etichetă"
 
-#: assets/js/europarcel-app-order.js:754
+#: assets/js/europarcel-app-order.js:758
 msgid "E-mail with the tracking"
 msgstr "E-mail cu urmărirea"
 
-#: assets/js/europarcel-app-order.js:756
+#: assets/js/europarcel-app-order.js:760
 msgid "This AWB is not for this order"
 msgstr "Acest AWB nu e al acestei comenzi"
 
-#: assets/js/europarcel-app-order.js:757
+#: assets/js/europarcel-app-order.js:761
 msgid "Cancel the AWB"
 msgstr "Anulează AWB-ul"
 
-#: assets/js/europarcel-app-order.js:759
+#: assets/js/europarcel-app-order.js:763
 msgid "Less"
 msgstr "Mai puțin"
 
-#: assets/js/europarcel-app-order.js:759
+#: assets/js/europarcel-app-order.js:763
 msgid "More: cancel, e-mail, history"
 msgstr "Mai multe: anulare, e-mail, istoric"
 
-#: assets/js/europarcel-app-order.js:759
+#: assets/js/europarcel-app-order.js:763
 msgid "More"
 msgstr "Mai multe"
 
 #. translators: %s: AWB number
-#: assets/js/europarcel-app-order.js:766
+#: assets/js/europarcel-app-order.js:770
 msgid "Take the AWB %s off this order?"
 msgstr "Scoți AWB-ul %s de pe această comandă?"
 
-#: assets/js/europarcel-app-order.js:767
+#: assets/js/europarcel-app-order.js:771
 msgid "Take it off"
 msgstr "Scoate-l"
 
-#: assets/js/europarcel-app-order.js:773
+#: assets/js/europarcel-app-order.js:777
 msgid ""
 "The AWB is not cancelled: it stays valid on eawb.ro. The order can then get "
 "another AWB."
@@ -3140,41 +3142,41 @@ msgstr ""
 "alt AWB."
 
 #. translators: %s: AWB number
-#: assets/js/europarcel-app-order.js:780
+#: assets/js/europarcel-app-order.js:784
 msgid "Cancel the AWB %s?"
-msgstr "Anulezi AWB-ul %s?"
+msgstr "Anulezi AWB-⁠ul %s?"
 
-#: assets/js/europarcel-app-order.js:780
-msgid "Cancel the order without a number?"
-msgstr "Anulezi comanda fără număr AWB?"
+#: assets/js/europarcel-app-order.js:784
+msgid "Cancel the AWB without a number?"
+msgstr "Anulezi AWB-⁠ul fără număr?"
 
-#: assets/js/europarcel-app-order.js:781
+#: assets/js/europarcel-app-order.js:785
 msgid "Yes, cancel it"
 msgstr "Da, îl anulez"
 
 #. translators: %s: amount
-#: assets/js/europarcel-app-order.js:793
+#: assets/js/europarcel-app-order.js:797
 msgid "When the cancellation is approved, %s go back to your eAWB wallet."
 msgstr "După ce eAWB aprobă anularea, %s se întorc în portofelul tău eAWB."
 
-#: assets/js/europarcel-app-order.js:794
+#: assets/js/europarcel-app-order.js:798
 msgid "The label must not be used any more."
 msgstr "Eticheta nu mai trebuie folosită."
 
-#: assets/js/europarcel-app-order.js:802
+#: assets/js/europarcel-app-order.js:806
 msgid "Send the tracking to the customer?"
 msgstr "Îi trimiți clientului linkul de urmărire?"
 
-#: assets/js/europarcel-app-order.js:803
+#: assets/js/europarcel-app-order.js:807
 msgid "Send the e-mail"
 msgstr "Trimite e-mailul"
 
 #. translators: %s: e-mail address
-#: assets/js/europarcel-app-order.js:808
+#: assets/js/europarcel-app-order.js:812
 msgid "E-mail sent to %s."
 msgstr "E-mail trimis la %s."
 
-#: assets/js/europarcel-app-order.js:813
+#: assets/js/europarcel-app-order.js:817
 msgid ""
 "The customer gets the courier, the AWB number and the tracking link, with "
 "the look of your shop e-mails."
@@ -3182,15 +3184,15 @@ msgstr ""
 "Clientul primește numele curierului, numărul AWB și linkul de urmărire, în "
 "stilul e-mailurilor magazinului tău."
 
-#: assets/js/europarcel-app-order.js:847 assets/js/europarcel-app-page.js:806
+#: assets/js/europarcel-app-order.js:851 assets/js/europarcel-app-page.js:806
 msgid "We are checking if the AWB was made"
 msgstr "Verificăm dacă AWB-ul s-a generat"
 
-#: assets/js/europarcel-app-order.js:848
+#: assets/js/europarcel-app-order.js:852
 msgid "Check now"
 msgstr "Actualizează"
 
-#: assets/js/europarcel-app-order.js:850
+#: assets/js/europarcel-app-order.js:854
 msgid ""
 "The answer from the courier did not come. Do not make another AWB: if this "
 "one was made, it appears here by itself. You can close the page."
@@ -3198,23 +3200,23 @@ msgstr ""
 "Răspunsul de la curier n-a venit. Nu genera alt AWB: dacă acesta s-a "
 "generat, apare aici automat. Poți închide pagina."
 
-#: assets/js/europarcel-app-order.js:853
+#: assets/js/europarcel-app-order.js:857
 msgid "I found its number on eawb.ro"
 msgstr "I-am găsit numărul pe eawb.ro"
 
-#: assets/js/europarcel-app-order.js:853
+#: assets/js/europarcel-app-order.js:857
 msgid "I looked on eawb.ro and it was not made"
 msgstr "M-am uitat pe eawb.ro și nu s-a generat"
 
-#: assets/js/europarcel-app-order.js:859
+#: assets/js/europarcel-app-order.js:863
 msgid "Are you sure that it was not made?"
 msgstr "Sigur nu s-a generat?"
 
-#: assets/js/europarcel-app-order.js:860
+#: assets/js/europarcel-app-order.js:864
 msgid "It was not made"
 msgstr "Nu s-a generat"
 
-#: assets/js/europarcel-app-order.js:881
+#: assets/js/europarcel-app-order.js:885
 msgid ""
 "If it was made, a new AWB is paid a second time. Look for the customer name "
 "in your orders on eawb.ro first."
@@ -3222,51 +3224,51 @@ msgstr ""
 "Dacă s-a generat, un AWB nou se plătește a doua oară. Caută mai întâi numele "
 "clientului în comenzile tale de pe eawb.ro."
 
-#: assets/js/europarcel-app-order.js:904
+#: assets/js/europarcel-app-order.js:908
 msgid "The AWB of this order is being made now. It appears here in a moment."
 msgstr "AWB-ul acestei comenzi se generează acum. Apare aici imediat."
 
-#: assets/js/europarcel-app-order.js:927 assets/js/europarcel-app-order.js:960
+#: assets/js/europarcel-app-order.js:931 assets/js/europarcel-app-order.js:964
 msgid "The customer takes it from"
 msgstr "Clientul îl ridică din"
 
-#: assets/js/europarcel-app-order.js:927 assets/js/europarcel-app-order.js:961
+#: assets/js/europarcel-app-order.js:931 assets/js/europarcel-app-order.js:965
 msgid "Goes to"
 msgstr "Destinație"
 
-#: assets/js/europarcel-app-order.js:931 assets/js/europarcel-app-order.js:960
+#: assets/js/europarcel-app-order.js:935 assets/js/europarcel-app-order.js:964
 msgid "No locker chosen yet."
 msgstr "Niciun locker ales încă."
 
-#: assets/js/europarcel-app-order.js:964
+#: assets/js/europarcel-app-order.js:968
 msgid "the customer pays at delivery"
 msgstr "clientul plătește la livrare"
 
-#: assets/js/europarcel-app-order.js:965 assets/js/europarcel-app-order.js:1223
+#: assets/js/europarcel-app-order.js:969 assets/js/europarcel-app-order.js:1234
 msgid "nothing"
 msgstr "nimic"
 
-#: assets/js/europarcel-app-order.js:965
+#: assets/js/europarcel-app-order.js:969
 msgid "the customer pays nothing at delivery"
 msgstr "clientul nu plătește nimic la livrare"
 
-#: assets/js/europarcel-app-order.js:972
+#: assets/js/europarcel-app-order.js:976
 msgid "you take it to a locker"
 msgstr "îl duci tu la un locker"
 
 #. translators: %s: day
-#: assets/js/europarcel-app-order.js:975 assets/js/europarcel-app-page.js:689
+#: assets/js/europarcel-app-order.js:979 assets/js/europarcel-app-page.js:689
 #: assets/js/europarcel-app-page.js:965
 msgid "the courier comes %s (estimated)"
 msgstr "curierul vine %s (estimat)"
 
-#: assets/js/europarcel-app-order.js:975 assets/js/europarcel-app-page.js:689
+#: assets/js/europarcel-app-order.js:979 assets/js/europarcel-app-page.js:689
 #: assets/js/europarcel-app-page.js:965
 msgid "the courier comes to you"
 msgstr "vine curierul la tine"
 
-#: assets/js/europarcel-app-order.js:1045
-#: assets/js/europarcel-app-order.js:1279 assets/js/europarcel-app-page.js:472
+#: assets/js/europarcel-app-order.js:1049
+#: assets/js/europarcel-app-order.js:1290 assets/js/europarcel-app-page.js:472
 #: assets/js/europarcel-app-page.js:475 assets/js/europarcel-app-page.js:747
 #: assets/js/europarcel-app-settings.js:106
 #: assets/js/europarcel-app-settings.js:559
@@ -3277,39 +3279,51 @@ msgid "Try again"
 msgstr "Încearcă din nou"
 
 #. translators: %d: number of orders
-#: assets/js/europarcel-app-order.js:1045
-#: assets/js/europarcel-app-order.js:1295
-#: assets/js/europarcel-app-order.js:1312 assets/js/europarcel-app-page.js:928
+#: assets/js/europarcel-app-order.js:1049
+#: assets/js/europarcel-app-order.js:1306
+#: assets/js/europarcel-app-order.js:1323 assets/js/europarcel-app-page.js:928
 #: assets/js/europarcel-app-page.js:955
 msgid "Reading the prices..."
 msgstr "Căutăm prețurile..."
 
-#: assets/js/europarcel-app-order.js:1096 assets/js/europarcel-app-page.js:831
+#: assets/js/europarcel-app-order.js:1100 assets/js/europarcel-app-page.js:831
 #: assets/js/europarcel-app-page.js:1181
 msgid "No name"
 msgstr "Fără nume"
 
-#: assets/js/europarcel-app-order.js:1097
+#: assets/js/europarcel-app-order.js:1101
 msgid "Open the order"
 msgstr "Deschide comanda"
 
 #: assets/js/europarcel-app-order.js:1122
+msgid "The other AWB was not made"
+msgstr "Celălalt AWB nu s-a generat"
+
+#: assets/js/europarcel-app-order.js:1122
+msgid "The AWB was not made"
+msgstr "AWB-ul nu s-a generat"
+
+#: assets/js/europarcel-app-order.js:1123
+msgid "The AWB of this order is being made. It appears here in a few minutes."
+msgstr "AWB-ul acestei comenzi se generează. Apare aici în câteva minute."
+
+#: assets/js/europarcel-app-order.js:1133
 msgid "Make a new AWB"
 msgstr "Generează un AWB nou"
 
-#: assets/js/europarcel-app-order.js:1122
+#: assets/js/europarcel-app-order.js:1133
 msgid "Send another parcel for this order"
 msgstr "Trimite încă un colet pentru această comandă"
 
-#: assets/js/europarcel-app-order.js:1127
+#: assets/js/europarcel-app-order.js:1138
 msgid "Is the parcel still with you?"
 msgstr "Coletul mai e la tine?"
 
-#: assets/js/europarcel-app-order.js:1127
+#: assets/js/europarcel-app-order.js:1138
 msgid "Yes, make a new AWB"
 msgstr "Da, generează un AWB nou"
 
-#: assets/js/europarcel-app-order.js:1128
+#: assets/js/europarcel-app-order.js:1139
 msgid ""
 "You pay for a new AWB now. The money for the old one comes back only if its "
 "cancellation is approved. Throw away the old label."
@@ -3317,7 +3331,7 @@ msgstr ""
 "Plătești acum un AWB nou. Banii pentru cel vechi se întorc doar dacă "
 "anularea lui e aprobată. Aruncă eticheta veche."
 
-#: assets/js/europarcel-app-order.js:1142
+#: assets/js/europarcel-app-order.js:1153
 msgid ""
 "This order has nothing to send: the products are virtual or the customer "
 "picks them up."
@@ -3326,7 +3340,7 @@ msgstr ""
 "ridică."
 
 #. translators: %s: status of the order
-#: assets/js/europarcel-app-order.js:1147
+#: assets/js/europarcel-app-order.js:1158
 msgid ""
 "The order has the status \"%s\", so it does not get an AWB. Change the "
 "status first if it still has to leave."
@@ -3334,7 +3348,7 @@ msgstr ""
 "Comanda are statusul „%s”, așa că nu primește AWB. Schimbă întâi statusul, "
 "dacă tot trebuie să plece."
 
-#: assets/js/europarcel-app-order.js:1184
+#: assets/js/europarcel-app-order.js:1195
 msgid ""
 "The connection was lost after you pressed the button. This is how the order "
 "looks now."
@@ -3342,33 +3356,25 @@ msgstr ""
 "Conexiunea s-a întrerupt după ce ai apăsat butonul. Așa arată comanda acum."
 
 #. translators: %s: AWB number
-#: assets/js/europarcel-app-order.js:1214
+#: assets/js/europarcel-app-order.js:1225
 msgid "AWB %s was cancelled."
 msgstr "AWB-ul %s a fost anulat."
 
 #. translators: %s: courier name
-#: assets/js/europarcel-app-order.js:1214
+#: assets/js/europarcel-app-order.js:1225
 msgid "The parcel paid to %s without an AWB number was cancelled."
 msgstr "Coletul plătit la %s, fără număr de AWB, a fost anulat."
 
-#: assets/js/europarcel-app-order.js:1215
-msgid "The AWB was not made"
-msgstr "AWB-ul nu s-a generat"
-
-#: assets/js/europarcel-app-order.js:1215
-msgid "The AWB of this order is being made. It appears here in a few minutes."
-msgstr "AWB-ul acestei comenzi se generează. Apare aici în câteva minute."
-
-#: assets/js/europarcel-app-order.js:1216
+#: assets/js/europarcel-app-order.js:1227
 msgid "Back to the AWB made"
 msgstr "Înapoi la AWB-ul generat"
 
-#: assets/js/europarcel-app-order.js:1216
+#: assets/js/europarcel-app-order.js:1227
 msgid ""
 "You are making a new AWB in place of the old one. It is paid separately."
 msgstr "Generezi un AWB nou în locul celui vechi. Se plătește separat."
 
-#: assets/js/europarcel-app-order.js:1216
+#: assets/js/europarcel-app-order.js:1227
 msgid ""
 "You are making one more AWB for this order. It is paid separately and starts "
 "without cash on delivery."
@@ -3376,16 +3382,16 @@ msgstr ""
 "Generezi încă un AWB pentru această comandă. Se plătește separat și pornește "
 "fără ramburs."
 
-#: assets/js/europarcel-app-order.js:1217 assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-order.js:1228 assets/js/europarcel-app-page.js:470
 msgid "Copy of the shop"
 msgstr "Copie a magazinului"
 
-#: assets/js/europarcel-app-order.js:1217 assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-order.js:1228 assets/js/europarcel-app-page.js:470
 #: assets/js/europarcel-app-page.js:471
 msgid "Open the settings"
 msgstr "Deschide setările"
 
-#: assets/js/europarcel-app-order.js:1217 assets/js/europarcel-app-page.js:470
+#: assets/js/europarcel-app-order.js:1228 assets/js/europarcel-app-page.js:470
 msgid ""
 "The shop has another address than the one where you turned AWBs on, so they "
 "are stopped here."
@@ -3394,7 +3400,7 @@ msgstr ""
 "sunt oprite."
 
 #. translators: %s: status of the order
-#: assets/js/europarcel-app-order.js:1219
+#: assets/js/europarcel-app-order.js:1230
 msgid ""
 "This order is not paid yet (%s). Check the payment before you send the "
 "parcel."
@@ -3402,24 +3408,24 @@ msgstr ""
 "Comanda nu e plătită încă (%s). Verifică plata înainte să trimiți coletul."
 
 #. translators: %s: month and year
-#: assets/js/europarcel-app-order.js:1221
+#: assets/js/europarcel-app-order.js:1232
 msgid "A parcel for this customer came back to you in %s."
 msgstr "Un colet pentru acest client s-a întors la tine în %s."
 
-#: assets/js/europarcel-app-order.js:1223
+#: assets/js/europarcel-app-order.js:1234
 msgid "The customer pays at delivery"
 msgstr "Clientul plătește la livrare"
 
-#: assets/js/europarcel-app-order.js:1230
+#: assets/js/europarcel-app-order.js:1241
 msgid "The AWB is linked. Check on its label that it is for this customer."
 msgstr ""
 "AWB-ul e legat de comandă. Verifică pe etichetă că e pentru acest client."
 
-#: assets/js/europarcel-app-order.js:1234
+#: assets/js/europarcel-app-order.js:1245
 msgid "The order waits for its AWB."
 msgstr "Comanda așteaptă AWB-ul."
 
-#: assets/js/europarcel-app-order.js:1234
+#: assets/js/europarcel-app-order.js:1245
 msgid ""
 "It is made by a colleague who can use the wallet. After that, you print it "
 "and follow it here."
@@ -3427,37 +3433,37 @@ msgstr ""
 "Îl generează un coleg care poate folosi portofelul. După aceea îl printezi "
 "și îl urmărești de aici."
 
-#: assets/js/europarcel-app-order.js:1236
+#: assets/js/europarcel-app-order.js:1247
 msgid "I already have an AWB"
 msgstr "Am deja un AWB"
 
-#: assets/js/europarcel-app-order.js:1236
+#: assets/js/europarcel-app-order.js:1247
 msgid "This order does not go with eAWB"
 msgstr "Comanda asta nu pleacă prin eAWB"
 
-#: assets/js/europarcel-app-order.js:1238
+#: assets/js/europarcel-app-order.js:1249
 msgid "Change something else"
 msgstr "Schimbă altceva"
 
 #. translators: 1: paid by the customer, 2: paid by the shop
-#: assets/js/europarcel-app-order.js:1250
+#: assets/js/europarcel-app-order.js:1261
 msgid "The customer pays %1$s for delivery. You pay the other %2$s."
 msgstr "Clientul plătește %1$s pentru livrare. Restul de %2$s îl plătești tu."
 
-#: assets/js/europarcel-app-order.js:1250
+#: assets/js/europarcel-app-order.js:1261
 msgid "The customer paid %1$s for delivery. You pay the other %2$s."
 msgstr "Clientul a plătit %1$s pentru livrare. Restul de %2$s îl plătești tu."
 
 #. translators: %s: paid by the customer
-#: assets/js/europarcel-app-order.js:1253
+#: assets/js/europarcel-app-order.js:1264
 msgid "The customer pays %s for delivery."
 msgstr "Clientul plătește %s pentru livrare."
 
-#: assets/js/europarcel-app-order.js:1253
+#: assets/js/europarcel-app-order.js:1264
 msgid "The customer paid %s for delivery."
 msgstr "Clientul a plătit %s pentru livrare."
 
-#: assets/js/europarcel-app-order.js:1270
+#: assets/js/europarcel-app-order.js:1281
 msgid ""
 "It can take up to a minute. You can leave the page, the AWB is still made."
 msgstr ""
@@ -3465,73 +3471,73 @@ msgstr ""
 "oricum."
 
 #. translators: %s: balance
-#: assets/js/europarcel-app-order.js:1271
+#: assets/js/europarcel-app-order.js:1282
 msgid "From the wallet. %s stay."
 msgstr "Din portofel. Rămân %s."
 
-#: assets/js/europarcel-app-order.js:1273 assets/js/europarcel-app-page.js:804
+#: assets/js/europarcel-app-order.js:1284 assets/js/europarcel-app-page.js:804
 msgid "Making the AWB..."
 msgstr "Se generează AWB-ul..."
 
-#: assets/js/europarcel-app-order.js:1276
+#: assets/js/europarcel-app-order.js:1287
 msgid ""
 "The price is higher than usual. Check the weight and the size of the parcel."
 msgstr ""
 "Prețul e mai mare decât de obicei. Verifică greutatea și dimensiunile "
 "coletului."
 
-#: assets/js/europarcel-app-order.js:1280
+#: assets/js/europarcel-app-order.js:1291
 msgid "Change the parcel"
 msgstr "Schimbă coletul"
 
-#: assets/js/europarcel-app-order.js:1281
+#: assets/js/europarcel-app-order.js:1292
 msgid "Fill in the customs data"
 msgstr "Completează datele pentru vamă"
 
-#: assets/js/europarcel-app-order.js:1281
+#: assets/js/europarcel-app-order.js:1292
 msgid "This country needs a customs code and the origin of each product."
 msgstr "Țara aceasta cere codul vamal și originea fiecărui produs."
 
-#: assets/js/europarcel-app-order.js:1290
+#: assets/js/europarcel-app-order.js:1301
 msgid "Change the address, the parcel or the courier"
 msgstr "Schimbă adresa, coletul sau curierul"
 
-#: assets/js/europarcel-app-order.js:1311
+#: assets/js/europarcel-app-order.js:1322
 msgid ""
 "This parcel cannot be left at your lockers, so the courier comes to you."
 msgstr ""
 "Coletul nu poate fi lăsat la lockerele tale, așa că vine curierul la tine."
 
-#: assets/js/europarcel-app-order.js:1311
+#: assets/js/europarcel-app-order.js:1322
 msgid "No courier comes to you for this parcel, so you take it to a locker."
 msgstr ""
 "Niciun curier nu vine la tine pentru acest colet, așa că îl duci la un "
 "locker."
 
 #. translators: %s: day
-#: assets/js/europarcel-app-order.js:1317
+#: assets/js/europarcel-app-order.js:1328
 msgid "estimated pickup %s"
 msgstr "ridicare estimată %s"
 
-#: assets/js/europarcel-app-order.js:1343
+#: assets/js/europarcel-app-order.js:1354
 msgid "opening the parcel"
 msgstr "deschiderea coletului"
 
-#: assets/js/europarcel-app-order.js:1344
+#: assets/js/europarcel-app-order.js:1355
 msgid "documents back"
 msgstr "retur documente"
 
-#: assets/js/europarcel-app-order.js:1345
+#: assets/js/europarcel-app-order.js:1356
 msgid "insurance"
 msgstr "asigurare"
 
 #. translators: %s: options, like "opening the parcel, insurance"
-#: assets/js/europarcel-app-order.js:1348
+#: assets/js/europarcel-app-order.js:1359
 msgid "the price includes: %s"
 msgstr "prețul include: %s"
 
 #. translators: %s: courier names
-#: assets/js/europarcel-app-order.js:1361
+#: assets/js/europarcel-app-order.js:1372
 msgid ""
 "Only from a locker: %s. Choose the lockers you use in the eAWB settings."
 msgstr ""
@@ -3539,7 +3545,7 @@ msgstr ""
 "lockerele pe care le folosești în setările eAWB."
 
 #. translators: %s: courier name
-#: assets/js/europarcel-app-order.js:1366
+#: assets/js/europarcel-app-order.js:1377
 msgid ""
 "%s does not take this parcel to the chosen locker. Check the weight and the "
 "size, or send it to the address."
@@ -3547,7 +3553,7 @@ msgstr ""
 "%s nu duce acest colet la lockerul ales. Verifică greutatea și dimensiunile "
 "sau trimite-l la adresă."
 
-#: assets/js/europarcel-app-order.js:1368
+#: assets/js/europarcel-app-order.js:1379
 msgid ""
 "No courier takes this parcel to this address. Check the weight and the size."
 msgstr ""
@@ -5278,9 +5284,9 @@ msgstr[2] "Ai generat %d de AWB-uri"
 #: assets/js/europarcel-app-shipments.js:216
 msgid "%d of them to a locker"
 msgid_plural "%d of them to lockers"
-msgstr[0] "unul în locker"
-msgstr[1] "%d în locker"
-msgstr[2] "%d în locker"
+msgstr[0] "unul trimis la locker"
+msgstr[1] "%d trimise la locker"
+msgstr[2] "%d trimise la locker"
 
 #. translators: %d: number of parcels
 #: assets/js/europarcel-app-shipments.js:216

@@ -481,6 +481,12 @@ class EuroParcelComWC_Tracking_Page {
         if ($order->has_status('completed')) {
             return array_merge($state, array('title' => __('This order was sent without tracking', 'europarcel-com'), 'line' => __('If it is not with you, write to us.', 'europarcel-com'), 'tone' => 'done'));
         }
+        $country = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
+        // An order that is not paid yet has no days
+        $days = $order->is_paid() && in_array($country, array('', 'RO'), true) ? EuroParcelComWC_Estimate::promised($order) : '';
+        if ($days !== '') {
+            $state['line'] = EuroParcelComWC_Estimate::sentence($days) . ' ' . $state['line'];
+        }
         return $state;
     }
 

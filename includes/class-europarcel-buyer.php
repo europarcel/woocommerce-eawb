@@ -52,6 +52,7 @@ class EuroParcelComWC_Buyer {
             add_filter('woocommerce_shipping_rate_delivery_time', array(__CLASS__, 'rate_time'), 10, 2);
             add_action('woocommerce_after_shipping_rate', array(__CLASS__, 'rate_line'), 5);
             add_action('woocommerce_order_details_before_order_table', array(__CLASS__, 'order_days'), 5);
+            add_action('woocommerce_email_after_order_table', array(__CLASS__, 'email_days'), 5, 4);
         }
     }
 
@@ -517,14 +518,15 @@ class EuroParcelComWC_Buyer {
     }
 
     /**
-     * After the order: the days the customer saw before it and the chosen locker, until the parcel has its own box
+     * When a new order arrives and where: the days the customer saw before it and the chosen locker, until the parcel has its own box
      *
      * @since    2.0.0
      * @param    WC_Order    $order    Order
+     * @return   array|null    title, detail, is_locker
      */
-    public static function order_days($order) {
-        if (!is_order_received_page() || !$order instanceof WC_Order || $order->has_status(array('pending', 'failed', 'cancelled', 'refunded'))) {
-            return;
+    private static function way($order) {
+        if (!$order instanceof WC_Order || $order->has_status(array('pending', 'failed', 'cancelled', 'refunded'))) {
+            return null;
         }
         // The days are counted from the payment, so an order that waits for it has none yet
         $is_waiting = $order->has_status('on-hold') && !$order->get_date_paid();
@@ -535,10 +537,10 @@ class EuroParcelComWC_Buyer {
         $line = reset($lines);
         $days = $is_waiting ? '' : EuroParcelComWC_Estimate::promised($order);
         if (!$line || !in_array($country, array('', 'RO'), true) || (!$is_waiting && $days === '')) {
-            return;
+            return null;
         }
         if (EuroParcelComWC_Settings::get('customer_tracking') && EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Customer_Tracking::shipments($order)) {
-            return;
+            return null;
         }
         $is_locker = (int) $line->get_meta('service_id') === 2;
         $place = $is_locker ? implode(', ', array_filter(array(
@@ -546,9 +548,48 @@ class EuroParcelComWC_Buyer {
             EuroParcelComWC_Lockers::readable($line->get_meta('_europarcel_locker_address')),
             EuroParcelComWC_Lockers::readable($line->get_meta('_europarcel_locker_locality')),
         ), 'strlen')) : __('To your address', 'europarcel-com');
-        self::style();
-        echo '<div class="eawb-b eawb-b--order"><div class="eawb-box eawb-way"><span class="eawb-way__i">' . EuroParcelComWC_Icons::svg($is_locker ? 'package-check' : 'house', 22) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG of the plugin
-            . '<span class="eawb-way__t"><b>' . esc_html($is_waiting ? __('Your parcel leaves after we receive the payment', 'europarcel-com') : EuroParcelComWC_Estimate::arrives($days)) . '</b><small>' . esc_html($is_waiting ? EuroParcelComWC_Parcel::usually() : $place) . '</small></span></div></div>';
+        return array(
+            'title' => $is_waiting ? __('Your parcel leaves after we receive the payment', 'europarcel-com') : EuroParcelComWC_Estimate::arrives($days),
+            'detail' => $is_waiting ? EuroParcelComWC_Parcel::usually() : $place,
+            'is_locker' => $is_locker,
+        );
+    }
+
+    /**
+     * The days on the page after the order
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     */
+    public static function order_days($order) {
+        $way = is_order_received_page() ? self::way($order) : null;
+        if ($way) {
+            self::style();
+            echo '<div class="eawb-b eawb-b--order"><div class="eawb-box eawb-way"><span class="eawb-way__i">' . EuroParcelComWC_Icons::svg($way['is_locker'] ? 'package-check' : 'house', 22) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG of the plugin
+                . '<span class="eawb-way__t"><b>' . esc_html($way['title']) . '</b><small>' . esc_html($way['detail']) . '</small></span></div></div>';
+        }
+    }
+
+    /**
+     * The same days in the e-mail with which the shop confirms the order
+     *
+     * @since    2.0.0
+     * @param    WC_Order         $order            Order
+     * @param    bool             $sent_to_admin    E-mail of the shop owner
+     * @param    bool             $plain_text       Text e-mail
+     * @param    WC_Email|null    $email            E-mail
+     */
+    public static function email_days($order, $sent_to_admin, $plain_text = false, $email = null) {
+        $is_confirmation = !$sent_to_admin && $email && in_array($email->id, array('customer_processing_order', 'customer_on_hold_order'), true);
+        $way = $is_confirmation ? self::way($order) : null;
+        if (!$way) {
+            return;
+        }
+        if ($plain_text) {
+            echo "\n" . esc_html($way['title']) . "\n" . esc_html($way['detail']) . "\n";
+            return;
+        }
+        echo '<p style="margin:0 0 24px;"><strong>' . esc_html($way['title']) . '</strong><br>' . esc_html($way['detail']) . '</p>';
     }
 
     /**

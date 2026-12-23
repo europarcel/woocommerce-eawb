@@ -628,21 +628,25 @@
 					done( answer );
 				},
 				( error ) => {
-					if ( name === 'cancel' && ( error.lost || error.code === 'no_answer' ) ) {
+					const isElsewhere = error.code === 'busy';
+					if ( name === 'cancel' && ( error.lost || error.code === 'no_answer' || isElsewhere ) ) {
 						// It may have been cancelled: the AWB itself tells, before the button comes back
-						request( 'POST', 'shipments/' + shipment.id + '/refresh' ).then(
-							( answer ) => {
-								setBusy( '' );
-								setAsking( '' );
-								setSaid( answer.shipment.step === 'cancelled' ? cancelledNow( shipment.price ) : { type: 'warning', text: __( 'The answer about the cancellation did not come. This is how the AWB looks now.', 'europarcel-com' ) } );
-								onChange( answer.shipment );
-							},
-							() => {
-								setBusy( '' );
-								setAsking( '' );
-								setSaid( { type: 'warning', text: __( 'We do not know yet if it was cancelled. Press Update in a minute.', 'europarcel-com' ) } );
-							}
-						);
+						const look = () =>
+							request( 'POST', 'shipments/' + shipment.id + '/refresh' ).then(
+								( answer ) => {
+									setBusy( '' );
+									setAsking( '' );
+									setSaid( answer.shipment.step === 'cancelled' ? cancelledNow( shipment.price ) : { type: 'warning', text: __( 'The answer about the cancellation did not come. This is how the AWB looks now.', 'europarcel-com' ) } );
+									onChange( answer.shipment );
+								},
+								() => {
+									setBusy( '' );
+									setAsking( '' );
+									setSaid( { type: 'warning', text: __( 'We do not know yet if it was cancelled. Press Update in a minute.', 'europarcel-com' ) } );
+								}
+							);
+						// Another tab asks for it at this moment
+						setTimeout( look, isElsewhere ? 4000 : 0 );
 						return;
 					}
 					setBusy( '' );
@@ -777,7 +781,7 @@
 					Confirm,
 					{
 						/* translators: %s: AWB number */
-						title: shipment.awb ? sprintf( __( 'Cancel the AWB %s?', 'europarcel-com' ), shipment.awb ) : __( 'Cancel the order without a number?', 'europarcel-com' ),
+						title: shipment.awb ? sprintf( __( 'Cancel the AWB %s?', 'europarcel-com' ), shipment.awb ) : __( 'Cancel the AWB without a number?', 'europarcel-com' ),
 						yes: __( 'Yes, cancel it', 'europarcel-com' ),
 						danger: true,
 						busy: busy === 'cancel',
@@ -1111,8 +1115,15 @@
 		if ( view.checking ) {
 			return frame( shown, h( Checking, { key: 'checking', orderId, onDone: settled } ) );
 		}
+		/** Where the order is in line, or why its AWB was not made. */
+		const line =
+			view.queue &&
+			( view.queue.state === 'failed'
+				? h( Message, { key: 'line', type: 'warning', title: active.length ? __( 'The other AWB was not made', 'europarcel-com' ) : __( 'The AWB was not made', 'europarcel-com' ) }, view.queue.message )
+				: h( Message, { key: 'line', type: 'info' }, __( 'The AWB of this order is being made. It appears here in a few minutes.', 'europarcel-com' ) ) );
 		if ( active.length && ! another ) {
 			return frame(
+				line,
 				shown,
 				app.canShip &&
 					! order.closed &&
@@ -1212,7 +1223,7 @@
 			{ key: 'notes' },
 			said,
 			past.map( ( shipment ) => h( 'p', { key: shipment.id, className: 'ea-sub' }, shipment.awb ? sprintf( /* translators: %s: AWB number */ __( 'AWB %s was cancelled.', 'europarcel-com' ), shipment.awb ) : sprintf( /* translators: %s: courier name */ __( 'The parcel paid to %s without an AWB number was cancelled.', 'europarcel-com' ), shipment.carrier_name ) ) ),
-			view.queue && ! another && h( Message, view.queue.state === 'failed' ? { type: 'warning', title: __( 'The AWB was not made', 'europarcel-com' ) } : { type: 'info' }, view.queue.state === 'failed' ? view.queue.message : __( 'The AWB of this order is being made. It appears here in a few minutes.', 'europarcel-com' ) ),
+			! another && line,
 			another && h( Message, { type: 'info', actions: h( Act, { onClick: () => setAnother( false ) }, __( 'Back to the AWB made', 'europarcel-com' ) ) }, replaces ? __( 'You are making a new AWB in place of the old one. It is paid separately.', 'europarcel-com' ) : __( 'You are making one more AWB for this order. It is paid separately and starts without cash on delivery.', 'europarcel-com' ) ),
 			! app.sameSite && look === 'box' && h( Message, { type: 'warning', title: __( 'Copy of the shop', 'europarcel-com' ), actions: app.canManage && h( Act, { href: app.settingsUrl }, __( 'Open the settings', 'europarcel-com' ) ) }, __( 'The shop has another address than the one where you turned AWBs on, so they are stopped here.', 'europarcel-com' ) ),
 			/* translators: %s: status of the order */

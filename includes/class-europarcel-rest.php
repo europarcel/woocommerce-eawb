@@ -132,6 +132,15 @@ class EuroParcelComWC_Rest {
         $is_making = EuroParcelComWC_Awb::is_making($order->get_id());
         $view = self::order_view($order, $changes, !$is_making && $request->get_param('quotes') !== false);
         $view['making'] = $is_making;
+        if (EuroParcelComWC_Access::can_ship()) {
+            if ($view['queue'] && $view['quotes'] && EuroParcelComWC_Queue::is_price_back($view['queue'], $view['quotes'])) {
+                $view['queue'] = null;
+                EuroParcelComWC_Queue::forget_failed($order);
+            } elseif ($view['shipments']) {
+                // An order that has an AWB waits for nothing: that another one was not made is said once
+                EuroParcelComWC_Queue::forget_failed($order);
+            }
+        }
         $view['account'] = self::account_view();
         return $view;
     }

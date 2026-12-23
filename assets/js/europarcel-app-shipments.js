@@ -72,7 +72,7 @@
 			'li',
 			{ className: 'ea-ship' + ( picked ? ' is-picked' : '' ) },
 			/* translators: %s: AWB number */
-			onPick && h( Tick, { label: sprintf( __( 'Choose the AWB %s', 'europarcel-com' ), shipment.awb ), checked: picked, disabled: ! shipment.can_print, onChange: onPick } ),
+			onPick && h( Tick, { alone: true, label: sprintf( __( 'Choose the AWB %s', 'europarcel-com' ), shipment.awb ), checked: picked, disabled: ! shipment.can_print, onChange: onPick } ),
 			h( Logo, { carrier: shipment.carrier_id } ),
 			h( 'div', { className: 'ea-ship__who' }, h( 'button', { type: 'button', className: 'ea-ship__open', onClick: () => open( shipment ) }, h( 'b', null, order ? order.customer : __( 'Deleted order', 'europarcel-com' ) ) ), h( 'small', null, [ order && '#' + order.number, order && order.town ].filter( Boolean ).join( ' · ' ) ) ),
 			h( 'div', { className: 'ea-ship__awb' }, h( 'b', null, shipment.awb || __( 'No number yet', 'europarcel-com' ) ), h( 'small', null, shipment.source === 'eawb' ? __( 'made on eawb.ro', 'europarcel-com' ) : shipment.carrier_name ) ),

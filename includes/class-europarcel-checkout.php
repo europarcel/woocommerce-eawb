@@ -136,7 +136,7 @@ class EuroParcelComWC_Checkout {
     /**
      * No courier takes a parcel without the phone of the customer, so an optional phone becomes a required one
      *
-     * Only in shops that make their AWBs here: the others keep the checkout they had. The settings of WooCommerce show what the owner saved.
+     * Only in shops that make their AWBs here and only while something in the cart has to be sent. The settings of WooCommerce show what the owner saved.
      *
      * @since    2.0.0
      * @param    mixed    $visibility    required, optional or hidden
@@ -144,7 +144,11 @@ class EuroParcelComWC_Checkout {
      */
     public static function phone_field($visibility) {
         $is_shop = !is_admin() || wp_doing_ajax();
-        return $visibility === 'optional' && $is_shop && EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Settings::get('phone_required') ? 'required' : $visibility;
+        if ($visibility !== 'optional' || !$is_shop || !EuroParcelComWC_Settings::is_full() || !EuroParcelComWC_Settings::get('phone_required')) {
+            return $visibility;
+        }
+        // Asked before the cart is read, the cart would be read too early
+        return did_action('woocommerce_cart_loaded_from_session') && WC()->cart && WC()->cart->needs_shipping() ? 'required' : $visibility;
     }
 
     /**

@@ -340,13 +340,13 @@
 		);
 	}
 
-	/** Tick of a list row, or of all of them. */
-	function Tick( { label, checked, some, disabled, onChange } ) {
+	/** Tick of a list row (alone, so that a finger can also press around it), or one that has its text next to it. */
+	function Tick( { label, checked, some, disabled, alone, onChange } ) {
 		const place = useRef( null );
 		useEffect( () => {
 			place.current.indeterminate = !! some;
 		}, [ some ] );
-		return h( 'span', { className: 'ea-tick' }, h( 'input', { ref: place, type: 'checkbox', 'aria-label': label, checked, disabled, onChange: ( event ) => onChange( event.target.checked ) } ) );
+		return h( alone ? 'label' : 'span', { className: 'ea-tick' }, h( 'input', { ref: place, type: 'checkbox', 'aria-label': label, checked, disabled, onChange: ( event ) => onChange( event.target.checked ) } ) );
 	}
 
 	/** Something that is on or off, with what it does. */
