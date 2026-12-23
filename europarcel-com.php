@@ -13,8 +13,9 @@
  *
  * @wordpress-plugin
  * Plugin Name:       eAWB for WooCommerce
- * Description:       Connect your WooCommerce store with eAWB shipping platform
- * Version:           1.5.0
+ * Plugin URI:        https://www.eawb.ro/docs/woocommerce
+ * Description:       Courier prices, lockers, AWBs, labels and tracking from your eAWB account, inside WooCommerce.
+ * Version:           2.0.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -24,8 +25,8 @@
  * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain:       europarcel-com
  * Domain Path:       /languages
- * WC requires at least: 5.0
- * WC tested up to:      11.3
+ * WC requires at least: 8.2
+ * WC tested up to:      11.4
  */
 
 // If this file is called directly, abort.
@@ -33,12 +34,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('EUROPARCELCOM_WC_VERSION', '1.5.0');
+define('EUROPARCELCOM_WC_VERSION', '2.0.0');
 
 /**
  * Plugin constants
  */
-define('EUROPARCELCOM_WC_API_URL', 'https://api.europarcel.com/api/');
+if (!defined('EUROPARCELCOM_WC_API_URL')) {
+    define('EUROPARCELCOM_WC_API_URL', 'https://api.europarcel.com/api/');
+}
 define('EUROPARCELCOM_WC_ROOT_PATH', dirname(__FILE__));
 
 /**
@@ -108,19 +111,6 @@ function europarcelcom_wc_shipping_add($methods) {
 }
 
 /**
- * Enqueue admin styles and scripts
- * 
- * @since    1.0.9
- */
-add_action('admin_enqueue_scripts', function () {
-    $current_screen = get_current_screen();
-    if (is_admin() && $current_screen && strpos($current_screen->id, 'woocommerce_page_wc-settings') !== false) {
-        wp_enqueue_style('europarcel-admin', plugins_url('assets/css/europarcel-admin.css', __FILE__), array(), EUROPARCELCOM_WC_VERSION);
-        wp_enqueue_script('europarcel-admin', plugins_url('assets/js/europarcel-admin.js', __FILE__), array('jquery', 'select2'), EUROPARCELCOM_WC_VERSION, true);
-    }
-});
-
-/**
  * Initialize the main plugin class
  * 
  * @since    1.0.9
@@ -139,7 +129,7 @@ europarcelcom_wc_plugin_run();
  * @since    1.0.9
  */
 add_action('woocommerce_after_checkout_validation', function($data, $errors) {
-    $message = EuroParcelComWC_Checkout::check_locker_selection();
+    $message = EuroParcelComWC_Checkout::check_locker_selection((array) $data);
     if ($message) {
         $errors->add('europarcel_locker_required', $message);
     }
@@ -155,7 +145,7 @@ add_action('woocommerce_store_api_checkout_update_order_from_request', function(
     if ($message) {
         throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
             'europarcel_locker_required',
-            $message,
+            esc_html($message),
             400
         );
     }

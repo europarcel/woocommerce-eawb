@@ -1,0 +1,787 @@
+/* Tracking page and the parcel on the order page. Letters come from the shop, colours from europarcel-buyer.css. */
+.eawb-t {
+	box-sizing: border-box;
+	font-size: 16px;
+	line-height: 1.5;
+	text-align: left;
+}
+
+.eawb-t.alignwide.alignwide {
+	max-width: 1240px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.eawb-t *,
+.eawb-t *::before,
+.eawb-t *::after {
+	box-sizing: border-box;
+}
+
+.eawb-t :where(p, ol, ul, li, h1, h2, h3, form) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.eawb-t :where(small) {
+	display: block;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.eawb-t :where(b) {
+	font-weight: 600;
+}
+
+.eawb-t :where(a) {
+	color: inherit;
+}
+
+.eawb-t a:focus-visible,
+.eawb-t button:focus-visible,
+.eawb-t summary:focus-visible {
+	outline: 3px solid var(--mark);
+	outline-offset: 3px;
+}
+
+/* Classic themes leave an empty heading where the name of the page was */
+.eawb-parcel-page :where(.entry-title, .page-title):empty {
+	display: none;
+}
+
+/* The state, first thing on the page */
+.eawb-t__top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 320px;
+	gap: 24px 40px;
+	align-items: start;
+	padding: 36px 40px;
+	border-radius: calc(var(--r) * 1.5);
+	background: var(--a);
+	color: #fff;
+}
+
+.eawb-t__top.is-alone {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.eawb-t .eawb-t__top .eawb-t__state {
+	max-width: 18em;
+	margin: 4px 0 10px;
+	padding: 0;
+	color: #fff;
+	font-size: clamp(27px, 4.4vw, 38px);
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	line-height: 1.14;
+	text-transform: none;
+	text-wrap: balance;
+}
+
+.eawb-t__top .eawb-t__state:has(.eawb-i) {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+.eawb-t__state .eawb-i {
+	width: 1em;
+	height: 1.14em;
+}
+
+.eawb-t .eawb-t__top .eawb-t__line {
+	max-width: 34em;
+	font-size: 17px;
+}
+
+.eawb-t .eawb-t__top .eawb-t__en {
+	max-width: 38em;
+	margin-top: 10px;
+	font-size: 15px;
+}
+
+.eawb-t .eawb-t__steps {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	margin: 28px 0 0;
+	padding: 0;
+}
+
+.eawb-t .eawb-t__steps li {
+	position: relative;
+	margin: 0;
+	padding: 0;
+	font-size: 14.5px;
+	line-height: 1.35;
+	list-style: none;
+}
+
+.eawb-t__steps + .eawb-t__row {
+	margin-top: 18px;
+}
+
+.eawb-t__steps li::before {
+	display: block;
+	height: 6px;
+	margin-bottom: 9px;
+	border-radius: 9px;
+	background: var(--mark);
+	content: "";
+}
+
+.eawb-t__steps li::marker {
+	content: "";
+}
+
+.eawb-t__steps .is-next::before {
+	background: var(--line);
+}
+
+.eawb-t__steps b {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+.eawb-t__steps .is-next b {
+	font-weight: 400;
+}
+
+.eawb-t__steps small {
+	min-height: 1.45em;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.eawb-t__top .eawb-t__steps li::before {
+	background: #fff;
+}
+
+.eawb-t__top .eawb-t__steps .is-next::before {
+	background: rgba(255, 255, 255, 0.34);
+}
+
+.eawb-t__top .eawb-t__steps small {
+	color: #fff;
+}
+
+/* What to do now */
+.eawb-t__side {
+	display: grid;
+	gap: 14px;
+	padding: 20px;
+	border-radius: var(--r);
+	background: #fff;
+	color: #1d2429;
+}
+
+/* Only a button: no box around it */
+.eawb-t__side.is-bare {
+	padding: 0;
+	background: none;
+}
+
+.eawb-t .is-bare .eawb-t__btn {
+	border-color: #fff;
+	background: #fff;
+	color: var(--a);
+}
+
+.eawb-t .eawb-t__place {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	color: inherit;
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+.eawb-t__place .eawb-i {
+	margin-top: 1px;
+	color: var(--a);
+}
+
+.eawb-t__place b {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+.eawb-t .eawb-t__pay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	align-items: baseline;
+	justify-content: space-between;
+	font-size: 15px;
+}
+
+.eawb-t__pay b {
+	font-size: 18px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.eawb-t__place + .eawb-t__pay {
+	padding-top: 14px;
+	border-top: 1px solid var(--line);
+}
+
+/* Buttons */
+.eawb-t .eawb-t__btn {
+	display: inline-flex;
+	gap: 9px;
+	align-items: center;
+	justify-content: center;
+	min-height: 48px;
+	margin: 0;
+	padding: 9px 20px;
+	border: 1px solid var(--a);
+	border-radius: var(--r);
+	background: var(--a);
+	box-shadow: none;
+	color: #fff;
+	cursor: pointer;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: 0;
+	line-height: 1.3;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.eawb-t .eawb-t__btn:hover {
+	filter: brightness(0.92);
+}
+
+.eawb-t .eawb-t__btn.is-quiet {
+	border-color: var(--soft);
+	background: transparent;
+	color: inherit;
+	font-size: 15px;
+}
+
+.eawb-t .eawb-t__btn.is-quiet:hover {
+	background: var(--tint);
+	filter: none;
+}
+
+/* On the colour of the shop, without a white box around it */
+.eawb-t .is-bare .eawb-t__btn.is-quiet {
+	border-color: #fff;
+	background: transparent;
+	color: #fff;
+}
+
+.eawb-t .is-bare .eawb-t__btn.is-quiet:hover {
+	background: rgba(255, 255, 255, 0.14);
+}
+
+.eawb-t .eawb-t__btn[hidden] {
+	display: none;
+}
+
+.eawb-t__side .eawb-t__btn,
+.eawb-t__card form .eawb-t__btn {
+	width: 100%;
+}
+
+/* Stronger than the themes that underline every link of a page. */
+.eawb-t.eawb-t a:not(.eawb-t__link) {
+	text-decoration: none;
+}
+
+.eawb-t .eawb-t__link {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 44px;
+	color: var(--link);
+	font-weight: 600;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+/* Opens in place */
+.eawb-t__more summary {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	min-height: 44px;
+	cursor: pointer;
+	font-size: 15px;
+	font-weight: 600;
+	list-style: none;
+}
+
+.eawb-t__more summary::-webkit-details-marker {
+	display: none;
+}
+
+.eawb-t__more summary .eawb-i {
+	transition: transform 0.15s ease;
+}
+
+.eawb-t__more[open] summary .eawb-i {
+	transform: rotate(180deg);
+}
+
+.eawb-t__side .eawb-t__more {
+	margin: -4px 0 -8px;
+}
+
+.eawb-t__side .eawb-t__more summary {
+	justify-content: center;
+	width: 100%;
+}
+
+.eawb-t__side .eawb-t__more p {
+	margin-bottom: 12px;
+	font-size: 15px;
+}
+
+.eawb-t__side .eawb-t__more .eawb-t__btn {
+	margin-bottom: 8px;
+}
+
+.eawb-t__btn small {
+	color: inherit;
+	font-size: 13px;
+	font-weight: 400;
+}
+
+/* The rest of the page */
+.eawb-t__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+	gap: 24px;
+	align-items: start;
+	margin-top: 24px;
+}
+
+.eawb-t__grid.is-alone {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.eawb-t__card {
+	padding: 26px 28px;
+	border: 1px solid var(--line);
+	border-radius: var(--r);
+}
+
+.eawb-t__card--related {
+	margin-top: 24px;
+}
+
+.eawb-t .eawb-t__card > h2,
+.eawb-t .eawb-t__card > h3 {
+	margin: 0 0 16px;
+	padding: 0;
+	color: inherit;
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.005em;
+	line-height: 1.3;
+	text-transform: none;
+}
+
+.eawb-t .eawb-t__way li {
+	position: relative;
+	margin: 0;
+	padding: 0 0 18px 27px;
+}
+
+.eawb-t__way li::before,
+.eawb-t__way li::after {
+	position: absolute;
+	content: "";
+}
+
+.eawb-t__way li::before {
+	top: 6px;
+	left: 0;
+	width: 13px;
+	height: 13px;
+	border: 2px solid var(--soft);
+	border-radius: 50%;
+}
+
+.eawb-t__way li::after {
+	top: 23px;
+	bottom: -2px;
+	left: 6px;
+	width: 1px;
+	background: var(--line);
+}
+
+.eawb-t__way li:last-child::after {
+	display: none;
+}
+
+.eawb-t__card > .eawb-t__way li::before {
+	border-color: var(--mark);
+	background: var(--mark);
+}
+
+.eawb-t__way b {
+	display: block;
+	line-height: 1.4;
+}
+
+.eawb-t__way small {
+	font-variant-numeric: tabular-nums;
+}
+
+.eawb-t__card > .eawb-t__way li {
+	padding-bottom: 6px;
+}
+
+.eawb-t__more--way {
+	margin-bottom: 6px;
+}
+
+.eawb-t__more--way summary {
+	padding-left: 27px;
+	color: var(--link);
+}
+
+.eawb-t__more--way .eawb-t__way {
+	padding-top: 8px;
+}
+
+.eawb-t .eawb-t__none {
+	margin-bottom: 14px;
+}
+
+.eawb-t__awb {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 14px;
+	align-items: center;
+}
+
+.eawb-t__card > .eawb-t__awb {
+	padding-top: 18px;
+	border-top: 1px solid var(--line);
+}
+
+.eawb-t__awb img {
+	width: 64px;
+	height: 36px;
+	margin: 0;
+	padding: 3px;
+	border-radius: 5px;
+	background: #fff;
+	object-fit: contain;
+}
+
+.eawb-t__awb > span {
+	flex: 1;
+	min-width: 128px;
+}
+
+.eawb-t__awb b {
+	display: block;
+	overflow-wrap: anywhere;
+	font-size: 15px;
+	line-height: 1.35;
+}
+
+.eawb-t .eawb-t__awb .eawb-t__btn {
+	min-height: 44px;
+	padding: 6px 14px;
+}
+
+.eawb-t__card > .eawb-t__way + .eawb-t__awb {
+	margin-top: 14px;
+}
+
+.eawb-t .eawb-t__share {
+	margin-top: 10px;
+}
+
+.eawb-t .eawb-t__items li {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin: 0 0 14px;
+}
+
+.eawb-t .eawb-t__items img {
+	flex: none;
+	width: 60px;
+	height: 60px;
+	margin: 0;
+	border-radius: min(var(--r), 10px);
+	object-fit: cover;
+}
+
+.eawb-t__items b {
+	display: block;
+	line-height: 1.35;
+}
+
+.eawb-t .eawb-t__card form {
+	margin: 20px 0 0;
+}
+
+.eawb-t__help {
+	margin-top: 20px;
+}
+
+.eawb-t__items + .eawb-t__help,
+form + .eawb-t__help {
+	padding-top: 18px;
+	border-top: 1px solid var(--line);
+}
+
+.eawb-t__help div {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 10px;
+	margin-top: 10px;
+}
+
+.eawb-t .eawb-t__related {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 18px;
+}
+
+.eawb-t__related a {
+	display: block;
+	text-decoration: none;
+}
+
+.eawb-t .eawb-t__related img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0 0 10px;
+	border-radius: var(--r);
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+
+.eawb-t__related b {
+	display: block;
+	font-size: 15px;
+	line-height: 1.35;
+}
+
+.eawb-t__related a:hover b {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* More parcels in an order */
+.eawb-t__parcels {
+	display: flex;
+	gap: 10px;
+	margin-bottom: 16px;
+	padding: 4px;
+	overflow-x: auto;
+}
+
+.eawb-t .eawb-t__parcels a {
+	flex: 1 0 200px;
+	padding: 10px 16px;
+	border: 1px solid var(--line);
+	border-radius: var(--r);
+	text-decoration: none;
+}
+
+.eawb-t .eawb-t__parcels a[aria-current] {
+	border-color: var(--mark);
+	background: var(--tint);
+	box-shadow: inset 0 0 0 1px var(--mark);
+}
+
+/* Search */
+.eawb-t--find {
+	max-width: 520px;
+	margin: 0 auto;
+}
+
+.eawb-t .eawb-t__card.eawb-t__card {
+	margin-bottom: 0;
+}
+
+.eawb-t .eawb-t__field {
+	margin: 18px 0;
+}
+
+.eawb-t .eawb-t__field label {
+	display: block;
+	margin: 0 0 6px;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.eawb-t .eawb-t__field input {
+	display: block;
+	width: 100%;
+	height: 50px;
+	margin: 0;
+	padding: 0 14px;
+	border: 1px solid #6b757e;
+	border-radius: var(--r);
+	background: #fff;
+	box-shadow: none;
+	color: #1d2429;
+	font: inherit;
+	font-size: 16px;
+}
+
+.eawb-t .eawb-t__field input:focus-visible {
+	outline: 3px solid var(--mark);
+	outline-offset: 2px;
+}
+
+.eawb-t__field small {
+	margin-top: 6px;
+}
+
+.eawb-t .eawb-t__else {
+	margin-top: 14px;
+	text-align: center;
+}
+
+.eawb-t .eawb-t__said {
+	margin: 16px 0;
+	padding: 12px 16px;
+	border: 1px solid var(--line);
+	border-left: 4px solid #b26a00;
+	border-radius: var(--r);
+	font-weight: 600;
+}
+
+/* On the order page */
+.eawb-t--order {
+	margin: 0 0 32px;
+}
+
+.eawb-t--order .eawb-t__card + .eawb-t__card {
+	margin-top: 16px;
+}
+
+.eawb-t.eawb-t--order .eawb-t__name {
+	margin: 0 0 14px;
+}
+
+.eawb-t.eawb-t--order .eawb-t__card > .eawb-t__state {
+	margin: 0 0 4px;
+	font-size: 21px;
+}
+
+.eawb-t--order .eawb-t__steps {
+	margin: 20px 0 6px;
+}
+
+.eawb-t .eawb-t__row {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-height: 32px;
+	margin-top: 8px;
+}
+
+.eawb-t__row .eawb-i {
+	color: var(--mark);
+}
+
+.eawb-t .eawb-t__row .eawb-t__link {
+	min-height: 32px;
+	color: inherit;
+	font-weight: 400;
+}
+
+.eawb-t__end {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 24px;
+	align-items: center;
+	margin-top: 20px;
+}
+
+@media (max-width: 782px) {
+	.eawb-t__top {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 26px 22px 22px;
+	}
+
+	.eawb-t .eawb-t__top .eawb-t__line {
+		font-size: 16px;
+	}
+
+	.eawb-t .eawb-t__steps {
+		gap: 6px;
+		margin-top: 22px;
+	}
+
+	.eawb-t .eawb-t__steps li {
+		font-size: 13px;
+	}
+
+	.eawb-t__steps small {
+		font-size: 12.5px;
+	}
+
+	.eawb-t__side {
+		padding: 18px;
+	}
+
+	.eawb-t__grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		margin-top: 16px;
+	}
+
+	.eawb-t__card {
+		padding: 22px 20px;
+	}
+
+	.eawb-t__awb {
+		gap: 10px;
+	}
+
+	.eawb-t__awb img {
+		width: 46px;
+		height: 30px;
+		padding: 2px;
+	}
+
+	.eawb-t .eawb-t__awb .eawb-t__btn {
+		gap: 6px;
+		padding: 6px 9px;
+	}
+
+	.eawb-t .eawb-t__parcels a {
+		flex-basis: 145px;
+		padding: 10px 12px;
+	}
+
+	.eawb-t__card--related {
+		margin-top: 16px;
+	}
+
+	.eawb-t .eawb-t__related {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.eawb-t--order .eawb-t__end .eawb-t__btn {
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.eawb-t .eawb-t__btn,
+	.eawb-t__more summary .eawb-i {
+		transition: none;
+	}
+}

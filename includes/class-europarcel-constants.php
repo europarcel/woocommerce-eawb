@@ -49,8 +49,8 @@ class EuroParcelComWC_Constants {
 			'dpd_standard' => __('DPD - Delivery to address', 'europarcel-com'),
 			'fan_courier' => __('Fan Courier - Delivery to address', 'europarcel-com'),
 			'gls_national' => __('GLS - Delivery to address', 'europarcel-com'),
-			'sameday' => __('SameDay - Delivery to address', 'europarcel-com'),
-            'dsc' => __('Dragon star - Delivery to address', 'europarcel-com'),
+			'sameday' => __('Sameday - Delivery to address', 'europarcel-com'),
+            'dsc' => __('Dragon Star - Delivery to address', 'europarcel-com'),
             'fedex' => __('FedEx - Delivery to address', 'europarcel-com'),
 			'bookurier' => __('Bookurier - Delivery to address', 'europarcel-com'),
 			'easybox' => __('Sameday EasyBox - Delivery to locker', 'europarcel-com'),
@@ -117,6 +117,32 @@ class EuroParcelComWC_Constants {
 	}
 
 	/**
+	 * Every courier an AWB can be made with: name, logo and locker network
+	 *
+	 * @since    2.0.0
+	 * @return   array    carrier_id => ['name', 'logo' => image URL, 'locker' => locker network name or '']
+	 */
+	public static function get_carriers() {
+		$carriers = [
+			1  => ['name' => 'Cargus', 'logo' => 'cargus', 'locker' => 'Cargus Ship & Go'],
+			2  => ['name' => 'DPD', 'logo' => 'dpd', 'locker' => 'DPD Box'],
+			3  => ['name' => 'FAN Courier', 'logo' => 'fan-courier', 'locker' => 'FANbox'],
+			4  => ['name' => 'GLS', 'logo' => 'gls', 'locker' => 'GLS Locker'],
+			6  => ['name' => 'Sameday', 'logo' => 'sameday', 'locker' => 'easybox'],
+			10 => ['name' => 'DHL Express', 'logo' => 'dhl', 'locker' => ''],
+			14 => ['name' => 'Dragon Star', 'logo' => 'dragon-star', 'locker' => ''],
+			16 => ['name' => 'Bookurier', 'logo' => 'bookurier', 'locker' => ''],
+			28 => ['name' => 'Geniki Taxydromiki', 'logo' => 'taxydromiki', 'locker' => ''],
+			58 => ['name' => 'UPS', 'logo' => 'ups', 'locker' => ''],
+			78 => ['name' => 'FedEx', 'logo' => 'fedex', 'locker' => ''],
+		];
+		foreach ($carriers as $carrier_id => $carrier) {
+			$carriers[$carrier_id]['logo'] = plugins_url('assets/images/' . $carrier['logo'] . '-200.webp', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php');
+		}
+		return $carriers;
+	}
+
+	/**
 	 * Locker network logos by carrier ID (DPD Box has no own logo, so DPD)
 	 *
 	 * @since    1.5.0
@@ -169,7 +195,7 @@ class EuroParcelComWC_Constants {
 			'sameday'         => ['carrier' => 'sameday',         'carrier_id' => 6,  'service_id' => 1, 'name' => 'Sameday'],
 			'dsc'             => ['carrier' => 'dsc',             'carrier_id' => 14, 'service_id' => 1, 'name' => 'Dragon Star'],
 			'fedex'           => ['carrier' => 'fedex',           'carrier_id' => 78, 'service_id' => 1, 'name' => 'FedEx'],
-			'bookurier'       => ['carrier' => 'bookurier',       'carrier_id' => 5,  'service_id' => 1, 'name' => 'Bookurier'],
+			'bookurier'       => ['carrier' => 'bookurier',       'carrier_id' => 16, 'service_id' => 1, 'name' => 'Bookurier'],
 			'easybox'         => ['carrier' => 'easybox',         'carrier_id' => 6,  'service_id' => 2, 'name' => 'Sameday'],
 			'fanbox'          => ['carrier' => 'fanbox',          'carrier_id' => 3,  'service_id' => 2, 'name' => 'FAN Courier'],
 			'dpdbox'          => ['carrier' => 'dpdbox',          'carrier_id' => 2,  'service_id' => 2, 'name' => 'DPD'],
