@@ -129,7 +129,7 @@ europarcelcom_wc_plugin_run();
  * @since    1.0.9
  */
 add_action('woocommerce_after_checkout_validation', function($data, $errors) {
-    $message = EuroParcelComWC_Checkout::check_locker_selection();
+    $message = EuroParcelComWC_Checkout::check_locker_selection((array) $data);
     if ($message) {
         $errors->add('europarcel_locker_required', $message);
     }

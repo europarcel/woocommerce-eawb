@@ -196,9 +196,8 @@ class EuroParcelComWC_Live_Price {
      * @return   array
      */
     private static function draft($order, $package, $meta) {
-        $draft = EuroParcelComWC_Draft::for_order($order);
         // Asked without the locker: a network has one price for all its lockers, and one answer is enough for all the networks
-        $draft['delivery'] = array('type' => (int) $meta['service_id'] === 2 ? 'locker' : 'door', 'locker' => null);
+        $draft = EuroParcelComWC_Draft::for_order($order, array('delivery' => array('type' => (int) $meta['service_id'] === 2 ? 'locker' : 'door')));
         if ($draft['address']['county_code'] === 'B' && $draft['address']['country_code'] === 'RO' && $draft['address']['locality_name'] === '') {
             // All the sectors cost the same
             $draft['address']['locality_name'] = 'Sector 1';

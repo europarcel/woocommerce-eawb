@@ -6,21 +6,24 @@
 	--a: var(--eawb-a, #26313d);
 	--r: var(--eawb-r, 8px);
 	--line: rgba(128, 128, 128, 0.35);
-	--tint: rgba(128, 128, 128, 0.1);
+	--tint: rgba(128, 128, 128, 0.08);
 	--soft: inherit;
 	--mark: currentcolor;
+	--link: currentcolor;
 }
 
 @supports (color: color-mix(in srgb, red, blue)) {
-	/* Mixed with the colour of the text, so they stay visible on dark themes too */
+	/* Mixed with the colour of the text, so they stay visible on dark themes too. Text is never lighter than the
+	   theme's own (Storefront is at 5.2:1 already) and the tint stays light under it. */
 	.eawb-b,
 	.eawb-t,
 	.eawb-near,
 	.eawb-pk {
 		--line: color-mix(in srgb, currentcolor 18%, transparent);
-		--tint: color-mix(in srgb, var(--a) 9%, transparent);
+		--tint: color-mix(in srgb, var(--a) 6%, transparent);
 		--soft: color-mix(in srgb, currentcolor 76%, transparent);
 		--mark: color-mix(in srgb, var(--a) 72%, currentcolor);
+		--link: color-mix(in srgb, var(--a) 50%, currentcolor);
 	}
 }
 
@@ -44,8 +47,16 @@ div.eawb-b.eawb-b--product {
 	padding: 0;
 }
 
+div.eawb-b.eawb-b--product:empty {
+	display: none;
+}
+
 .eawb-b--cart {
 	margin: 0 0 16px;
+}
+
+.eawb-b--order {
+	margin: 0 0 32px;
 }
 
 .eawb-b :where(p, ul, li, h3),
@@ -63,7 +74,6 @@ div.eawb-b.eawb-b--product {
 .eawb-b :where(small),
 .eawb-near :where(small) {
 	display: block;
-	color: var(--soft);
 	font-size: 14px;
 }
 
@@ -110,7 +120,7 @@ div.eawb-b.eawb-b--product {
 
 /* How much is left until free delivery */
 .eawb-free {
-	padding: 14px 18px 16px;
+	padding: 13px 18px;
 	background: var(--tint);
 }
 
@@ -132,22 +142,6 @@ div.eawb-b.eawb-b--product {
 
 .eawb-free .eawb-i {
 	color: var(--mark);
-}
-
-.eawb-free__bar {
-	overflow: hidden;
-	height: 6px;
-	margin-top: 10px;
-	border-radius: 9px;
-	background: var(--line);
-}
-
-.eawb-free__bar i {
-	display: block;
-	height: 100%;
-	border-radius: 9px;
-	background: var(--mark);
-	transition: width 0.4s ease;
 }
 
 .eawb-notes {
@@ -176,7 +170,6 @@ small.eawb-rate {
 	display: block;
 	margin: 2px 0 8px;
 	color: inherit;
-	color: color-mix(in srgb, currentcolor 78%, transparent);
 	font-size: 14px;
 	font-weight: 400;
 	line-height: 1.4;
@@ -227,7 +220,7 @@ small.eawb-rate {
 	border-radius: 8px;
 	background: none;
 	box-shadow: none;
-	color: var(--mark);
+	color: var(--link);
 	cursor: pointer;
 	font: inherit;
 	font-size: 15px;
@@ -346,7 +339,7 @@ small.eawb-rate {
 	padding: 1px 7px;
 	border-radius: 99px;
 	background: var(--tint);
-	color: var(--mark);
+	color: var(--link);
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.5;
@@ -515,7 +508,6 @@ small.eawb-rate {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.eawb-free__bar i,
 	.eawb-l input[type="radio"] {
 		transition: none;
 	}

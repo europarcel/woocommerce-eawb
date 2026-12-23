@@ -49,7 +49,8 @@ class EuroParcelComWC_Privacy {
             return;
         }
         $text = '<p>' . esc_html__('To deliver your order we send your name, phone, e-mail, delivery address, the contents of the parcel and the amount to be paid at delivery to eAWB (EuroParcel), which sends them to the courier that delivers the parcel.', 'europarcel-com') . '</p>'
-            . '<p>' . esc_html__('If you choose delivery to a locker, the map of the lockers is loaded from maps.europarcel.com and the locker you chose is kept in your account, to be proposed at your next order.', 'europarcel-com') . '</p>'
+            . '<p>' . esc_html__('If you choose delivery to a locker, the locker you chose is kept in your account, to be proposed at your next order.', 'europarcel-com') . '</p>'
+            . '<p>' . esc_html__('If you open the map of the lockers, its images are loaded from OpenStreetMap, which sees your IP address, your browser and the part of the map you look at. If you press "Near me", your place is used only in your browser. The link to the locker opens Google Maps, only when you press it.', 'europarcel-com') . '</p>'
             . '<p><a href="https://www.eawb.ro/politica-confidentialitate" target="_blank" rel="noopener noreferrer">' . esc_html__('Privacy policy of eAWB', 'europarcel-com') . '</a></p>';
         wp_add_privacy_policy_content('eAWB for WooCommerce', wp_kses_post($text));
     }

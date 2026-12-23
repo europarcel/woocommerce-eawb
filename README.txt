@@ -20,9 +20,10 @@ You can keep working as before: orders reach your eAWB account and you make the 
 
 **For your customers**
 
-* Home delivery or locker pickup: easybox, FANbox and DPD Box, chosen from a map or from a list
+* Home delivery or locker pickup: easybox, FANbox and DPD Box, the nearest ones in the checkout and all of them on a map or in a list
 * Fixed delivery prices, free delivery from an amount, or the eAWB price for each address
-* The tracking number and a link in an e-mail of your shop, in the customer's account and on the order page
+* If you turn them on: the delivery prices and the usual days on the product page, in the cart and at checkout, and what is missing until free delivery
+* A page of your shop where customers see where their parcel is, one e-mail when it leaves, the tracking in the customer's account and on the order page
 * Works with the checkout block and with the classic checkout
 
 **For you, in WooCommerce**
@@ -42,8 +43,9 @@ FAN Courier, SameDay, Cargus, DPD, GLS, Dragon Star, FedEx, Bookurier, and the l
 **For developers**
 
 * Actions: `europarcelcomwc_shipment_created`, `europarcelcomwc_shipment_updated`, `europarcelcomwc_shipment_cancelled`
-* Filters: `europarcelcomwc_payload`, `europarcelcomwc_parcel`, `europarcelcomwc_live_price`, `europarcelcomwc_exchange_rate`, `europarcelcomwc_customer_parcels`
-* Templates that a theme can override: `checkout/europarcel-locker.php` and the tracking templates
+* Filters: `europarcelcomwc_payload`, `europarcelcomwc_parcel`, `europarcelcomwc_live_price`, `europarcelcomwc_exchange_rate`, `europarcelcomwc_customer_parcels`, `europarcelcomwc_delivery_range`, `europarcelcomwc_holidays`, `europarcelcomwc_map_tiles`, `europarcelcomwc_courier_phones`, `europarcelcomwc_tracking_page`, `europarcelcomwc_tracking_related`
+* Templates that a theme can override, copied to `yourtheme/woocommerce/`: everything in the folder `templates` of the plugin
+* The page "Where is my parcel?" is the shortcode `[eawb_tracking]`
 
 == External services ==
 
@@ -53,12 +55,21 @@ The plugin needs an eAWB account and uses these services:
 
 * When you save the API key and when you open the eAWB screens: the API key, to read your account, addresses and balance.
 * When you see prices or make an AWB for an order: the name, phone, e-mail and address of the recipient, what the parcel contains, its weight and size, the amount paid at delivery.
-* At checkout, only if you chose the eAWB price in a shipping zone: the country, county, town and postal code typed by the customer and the weight and value of the cart, without the customer's name, phone or e-mail.
-* The list of lockers of a county, without data about the customer.
+* At checkout, only if you chose the eAWB price in a shipping zone: the country, county, town and postal code typed by the customer, the weight and value of the cart and if it is paid at delivery, without the customer's name, phone, e-mail or street.
+* The list of lockers of a county, asked by your shop for the locker choice, without data about the customer.
+* To follow the parcels: the eAWB numbers of the orders that are on their way.
 
-**eAWB map (maps.europarcel.com)**, by EuroParcel. It is loaded in the browser of the customer only when they open the locker choice at checkout, with the county and the town typed by them. The link "See on map" of an order opens it in a new tab.
+The links to the tracking page of eAWB and "See on map" of an order (maps.europarcel.com, with the country and the number of the locker) are opened only when somebody presses them.
 
 [Terms of eAWB](https://www.eawb.ro/termeni-conditii-eawb) | [Privacy policy of eAWB](https://www.eawb.ro/politica-confidentialitate)
+
+**OpenStreetMap (tile.openstreetmap.org)**, by the OpenStreetMap Foundation. It gives the images of the locker map. They are loaded in the browser of the customer only when they open the map of the lockers at checkout. OpenStreetMap then sees the IP address and the browser of the customer, the address of your shop and which part of the map is shown. The name, the address and the chosen locker are not sent. The button "Near me" asks the browser for the place of the customer, sorts the lockers in the browser and sends the place to nobody; if the map is open, it moves there.
+
+[Terms of OpenStreetMap](https://osmfoundation.org/wiki/Terms_of_Use) | [Rules for the map images](https://operations.osmfoundation.org/policies/tiles/) | [Privacy policy of OpenStreetMap](https://osmfoundation.org/wiki/Privacy_Policy)
+
+**Google Maps (www.google.com/maps)**, by Google. The e-mail and the tracking of a parcel sent to a locker have a link to the locker on Google Maps. Nothing is loaded from Google before somebody presses it; then Google gets the name and the address of the locker.
+
+[Terms of Google Maps](https://maps.google.com/help/terms_maps/) | [Privacy policy of Google](https://policies.google.com/privacy)
 
 **National Bank of Romania (curs.bnr.ro)**. Once a day the public exchange rates are read, only for shops with other currencies than leu. Nothing is sent. [Terms of the BNR site](https://www.bnr.ro/2281-termeni-si-conditii)
 
@@ -93,11 +104,21 @@ Yes, with the Cart and Checkout blocks, with the classic checkout and with High-
 
 = What stays after I delete the plugin? =
 
-The API key is always deleted. Prices, settings and the list of AWBs are deleted only if you ask for it in the eAWB settings. The AWBs stay in your eAWB account.
+The API key is always deleted. Prices, settings, the list of AWBs and the page "Where is my parcel?" made by the plugin are deleted only if you ask for it in the eAWB settings. If you wrote something else in that page, it stays. The AWBs stay in your eAWB account.
 
 = Need help? =
 
 [Contact our support team](https://eawb.ro/contact), we are happy to help.
+
+== Credits ==
+
+The plugin comes with these, nothing is loaded from other sites for them:
+
+* [Leaflet](https://leafletjs.com) 1.9.4, the locker map, BSD 2-Clause License (assets/vendor/leaflet)
+* [Lucide](https://lucide.dev), the icons, ISC License (assets/vendor/lucide)
+* [Outfit](https://github.com/Outfitio/Outfit-Fonts), the letters of the eAWB screens in wp-admin only, SIL Open Font License 1.1
+
+The map shows data of the [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 == Screenshots ==
 
@@ -114,8 +135,11 @@ The API key is always deleted. Prices, settings and the list of AWBs are deleted
 * New: tracking for customers in the shop's e-mails, in their account and on the order page
 * New: the eAWB price at checkout, as an alternative to fixed prices
 * New: orders from abroad, with customs details, and orders in other currencies
-* New: lockers can also be chosen from a list that can be searched, and the keyboard and screen readers can use it
+* New: the nearest lockers in the checkout, and all of them on a map or in a list that can be searched, also with the keyboard and with screen readers
+* New: delivery prices, usual days and what is missing until free delivery on the product page, in the cart and at checkout, if you turn them on
+* New: the page "Where is my parcel?" and one e-mail when the parcel leaves
 * New: when the address moves to another county, the customer is asked if the chosen locker stays
+* Changed: the locker map is no longer a page of maps.europarcel.com, it is part of the plugin, with images from OpenStreetMap
 * Changed: a coupon with free delivery keeps both home delivery and locker delivery, at 0
 * Changed: customers from other countries no longer see locker delivery, lockers are only in Romania
 * Changed: a delivery price of 0 is kept as 0

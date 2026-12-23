@@ -2,8 +2,8 @@
  * Lockers at checkout: the ones near the customer inside the page and the window with all of them.
  *
  * Used by the classic checkout and by the checkout block:
- * europarcelLockers.near( node, view, onChoose ) and europarcelLockers.open( view, onChoose ),
- * where onChoose gets the locker and returns a promise. Both show the same list in the same order,
+ * europarcelLockers.near( node, view, onChoose, onHome ) and europarcelLockers.open( view, onChoose ),
+ * where onChoose gets the locker and returns a promise, and onHome gets the home delivery of the view. Both show the same list in the same order,
  * and the map shows exactly the lockers of that list.
  *
  * @package Europarcel
@@ -92,7 +92,7 @@
 					if ( ! answer.success ) {
 						throw new Error();
 					}
-					return answer.data.map( ( [ id, carrier, name, address, town, lat, lng, hours, card ] ) => ( { id, carrier, name, address, town, lat, lng, hours, card, county, words: ' ' + plain( [ name, address, town, county === 'B' ? 'bucuresti' : '' ].join( ' ' ) ) + ' ' } ) );
+					return answer.data.map( ( [ id, carrier, name, address, town, lat, lng, hours, noCard ] ) => ( { id, carrier, name, address, town, lat, lng, hours, noCard, county, words: ' ' + plain( [ name, address, town, county === 'B' ? 'bucuresti' : '' ].join( ' ' ) ) + ' ' } ) );
 				} );
 			lists[ key ].catch( () => delete lists[ key ] );
 		}
@@ -147,16 +147,19 @@
 		return ! name || plain( own ).includes( plain( name ).split( ' ' )[ 0 ] ) ? own : name + ' ' + tidy( own );
 	}
 
+	/** A phone that gets the SMS with the code; the same rule as is_mobile() of class-europarcel-lockers.php. */
+	const isMobile = ( phone ) => /^(?:(?:\+|00)400?|40|0)7\d{8}$/.test( String( phone || '' ).replace( /[^\d+]/g, '' ) );
+
 	/** What the shop saves about a locker. */
 	function choice( view, locker ) {
 		const county = data.counties.find( ( item ) => item[ 0 ] === locker.county );
 		return { instance_id: view.instance, locker_id: locker.id, carrier_id: locker.carrier, carrier_name: network( view, locker.carrier ).name, locker_name: locker.name, locker_address: locker.address, locker_locality: locker.town, locker_county: county ? county[ 1 ] : '' };
 	}
 
-	/** A locker as an option. */
+	/** A locker as an option. Almost all are always open and take cards, so only the others say it. */
 	function option( view, locker, group, checked, onchange, full ) {
 		const { name, logo, price } = network( view, locker.carrier );
-		const about = [ [ tidy( locker.address ), full && locker.town ].filter( Boolean ).join( ', ' ), locker.hours, ( full || view.cod ) && locker.card ? __( 'card payment', 'europarcel-com' ) : '' ].filter( Boolean ).join( ' · ' );
+		const about = [ [ tidy( locker.address ), full && locker.town ].filter( Boolean ).join( ', ' ), locker.hours, view.cod && locker.noCard ? __( 'no card payment', 'europarcel-com' ) : '' ].filter( Boolean ).join( ' · ' );
 		return el(
 			'label',
 			{ class: 'eawb-l' },
@@ -188,7 +191,7 @@
 	const failed = ( error ) => ( error && error.message ) || __( 'The locker could not be saved. Please choose it again.', 'europarcel-com' );
 
 	/** The nearest lockers inside the checkout. Called again with every change of the cart. */
-	function near( node, view, onChoose ) {
+	function near( node, view, onChoose, onHome ) {
 		let box = node.eawbNear;
 		if ( ! box ) {
 			const title = 'eawb-near-' + ++count;
@@ -215,10 +218,11 @@
 				const state = stateOf( asked );
 				const active = box.list.contains( document.activeElement ) ? document.activeElement.value || 'all' : '';
 				const all = ( label ) => el( 'button', { type: 'button', class: 'eawb-near__all', onclick: box.open }, icon( 'map', 19 ), label );
-				const note = ( text, button ) => {
+				const note = ( text, ...buttons ) => {
 					node.classList.add( 'is-empty' );
-					fill( box.list, asked.locker && option( asked, chosenIn( asked ), box.group, true ), el( 'p', { class: 'eawb-near__note' }, text ), button );
+					fill( box.list, asked.locker && option( asked, chosenIn( asked ), box.group, true ), el( 'p', { class: 'eawb-near__note' }, text ), ...buttons );
 				};
+				const home = asked.town && asked.home && el( 'button', { type: 'button', class: 'eawb-near__all', onclick: () => box.onHome( asked.home ) }, icon( 'house', 19 ), __( 'Home delivery', 'europarcel-com' ) + ' · ' + asked.home.price );
 				if ( box.me ) {
 					box.me.hidden = ! asked.county;
 				}
@@ -236,8 +240,10 @@
 						}
 						const { list, isTown, hasTown } = rank( lockers, asked, { ...state, query: null, network: 0 } );
 						if ( ! hasTown && ! state.origin ) {
+							// The county is new and the town is still the one of the chosen locker: ask for the town
+							const isOld = asked.town && asked.locker && plain( asked.locker.address ).endsWith( plain( asked.town ) );
 							/* translators: %d: number of lockers */
-							note( asked.town ? sprintf( /* translators: %s: town */ __( 'There is no locker in %s.', 'europarcel-com' ), asked.town ) : __( 'Write your town above and its lockers show here.', 'europarcel-com' ), lockers.length > 0 && all( sprintf( _n( 'See the locker of the county', 'See the %d lockers of the county', lockers.length, 'europarcel-com' ), lockers.length ) ) );
+							note( asked.town && ! isOld ? sprintf( /* translators: %s: town */ __( 'There is no locker in %s.', 'europarcel-com' ), asked.town ) : __( 'Write your town above and its lockers show here.', 'europarcel-com' ), home, lockers.length > 0 && all( sprintf( _n( 'See the locker of the county', 'See the %d lockers of the county', lockers.length, 'europarcel-com' ), lockers.length ) ) );
 							return;
 						}
 						node.classList.remove( 'is-empty' );
@@ -270,7 +276,7 @@
 			// Another address: the old lockers do not stay on the screen until the new ones come
 			fill( box.list );
 		}
-		Object.assign( box, { view, onChoose, key: stateOf( view ).key } );
+		Object.assign( box, { view, onChoose, onHome, key: stateOf( view ).key } );
 		box.draw();
 	}
 
@@ -554,5 +560,5 @@
 		show( 'list' );
 	}
 
-	window.europarcelLockers = { open, near, icon };
+	window.europarcelLockers = { open, near, icon, isMobile };
 } )();

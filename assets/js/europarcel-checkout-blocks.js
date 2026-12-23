@@ -13,7 +13,7 @@
 	const { ExperimentalOrderMeta, ExperimentalOrderShippingPackages, extensionCartUpdate } = wc.blocksCheckout;
 	const SPACE = 'europarcel-com';
 	const ERROR = 'europarcel-locker';
-	const { codGateways } = wc.wcSettings.getSetting( SPACE + '_data', { codGateways: [] } );
+	const { codGateways, livePrice } = wc.wcSettings.getSetting( SPACE + '_data', { codGateways: [], livePrice: false } );
 
 	const NONE = __( 'Please select a delivery locker before placing your order.', 'europarcel-com' );
 
@@ -100,13 +100,15 @@
 		const list = useRef( null );
 		const [ busy, setBusy ] = useState( false );
 		const [ refused, setRefused ] = useState( '' );
-		const { setShippingAddress, setBillingAddress } = useDispatch( 'wc/store/cart' );
+		const { setShippingAddress, setBillingAddress, selectShippingRate } = useDispatch( 'wc/store/cart' );
+		const method = useSelect( ( select ) => select( 'wc/store/payment' ).getActivePaymentMethod(), [] );
+		const shown = { ...view, cod: codGateways.includes( method ) };
 		const phones = useSelect( ( select ) => {
 			const { shippingAddress, billingAddress } = select( 'wc/store/cart' ).getCustomerData();
 			return [ ( shippingAddress && shippingAddress.phone ) || '', ( billingAddress && billingAddress.phone ) || '' ];
 		}, [] );
 		const phone = phones[ 0 ] || phones[ 1 ];
-		const hasPhone = phone.replace( /\D/g, '' ).length > 8;
+		const hasPhone = window.europarcelLockers.isMobile( phone );
 		// Asked for here once, the field stays, or it would go away while the customer types in it
 		const [ asked, setAsked ] = useState( ! hasPhone );
 		useEffect( () => {
@@ -118,11 +120,17 @@
 		const stopped = useStop( missing, box, view.locker && ! view.question ? 'input[type="tel"]' : 'input' );
 
 		useEffect( () => {
-			window.europarcelLockers.near( list.current, view, ( locker ) => {
+			window.europarcelLockers.near( list.current, shown, ( locker ) => {
 				setRefused( '' );
 				return update( { action: 'choose', ...locker } );
-			} );
-		}, [ JSON.stringify( view ) ] );
+			}, ( home ) => selectShippingRate( home.id, home.package ).then( () => {
+				// The lockers are gone together with the button that was pressed
+				const rate = document.querySelector( '.wc-block-checkout input[type="radio"][value="' + home.id + '"]' );
+				if ( rate ) {
+					rate.focus( { preventScroll: true } );
+				}
+			} ) );
+		}, [ JSON.stringify( shown ) ] );
 
 		const keep = () => {
 			setBusy( true );
@@ -168,7 +176,7 @@
 
 	/** How much is left until free delivery. */
 	function Free( { free } ) {
-		return h( 'div', { className: 'eawb-b' }, h( 'div', { className: 'eawb-free' + ( free.done ? ' is-done' : '' ) }, h( 'p', null, free.text ), h( 'div', { className: 'eawb-free__bar', 'aria-hidden': true }, h( 'i', { style: { width: free.percent + '%' } } ) ) ) );
+		return h( 'div', { className: 'eawb-b' }, h( 'div', { className: 'eawb-free' + ( free.done ? ' is-done' : '' ) }, h( 'p', null, free.done && h( Icon, { name: 'check', size: 18 } ), free.text ) ) );
 	}
 
 	/** With the eAWB price at checkout, payment at delivery has another price. */
@@ -191,7 +199,7 @@
 			return null;
 		}
 		const view = extensions && extensions[ SPACE ];
-		return h( Fragment, null, view && codGateways.length > 0 && h( Payment, { priced: view.cod } ), view && view.instance > 0 && h( view.near ? Near : Locker, { view } ), view && view.free && h( Free, { free: view.free } ) );
+		return h( Fragment, null, view && livePrice && codGateways.length > 0 && h( Payment, { priced: view.cod } ), view && view.instance > 0 && h( view.near ? Near : Locker, { view } ), view && view.free && h( Free, { free: view.free } ) );
 	}
 
 	/** Under the total of the cart: free delivery and the locker chosen before, only to be seen. */

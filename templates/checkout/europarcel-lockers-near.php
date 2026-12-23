@@ -8,7 +8,7 @@
  * @package Europarcel\Templates
  * @version 2.0.0
  *
- * @var array $view instance, networks (id, name, logo), county, town, street, locker (id, name, address, logo, network) or null, question, near, phone
+ * @var array $view instance, networks (id, name, logo, price), county, town, street, home (id, package, price) or null, locker (id, name, address, logo, network) or null, question, near, phone, free, cod
  */
 
 defined('ABSPATH') || exit;

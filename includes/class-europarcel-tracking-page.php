@@ -47,6 +47,13 @@ class EuroParcelComWC_Tracking_Page {
     private static $message = '';
 
     /**
+     * Whether the theme left out the name of the page, so the state is the only title
+     *
+     * @var bool
+     */
+    private static $is_title_hidden = false;
+
+    /**
      * Register the hooks
      *
      * @since    2.0.0
@@ -59,7 +66,9 @@ class EuroParcelComWC_Tracking_Page {
         add_action('template_redirect', array(__CLASS__, 'handle'), 5);
         add_filter('wp_robots', array(__CLASS__, 'robots'), 20);
         add_filter('document_title_parts', array(__CLASS__, 'title'), 20);
-        add_filter('render_block_core/post-title', array(__CLASS__, 'hide_page_title'), 10, 3);
+        add_filter('render_block_core/post-title', array(__CLASS__, 'hide_title_block'), 10, 3);
+        add_filter('the_title', array(__CLASS__, 'hide_title'), 20, 2);
+        add_filter('body_class', array(__CLASS__, 'body_class'));
         add_filter('display_post_states', array(__CLASS__, 'post_state'), 10, 2);
     }
 
@@ -204,6 +213,9 @@ class EuroParcelComWC_Tracking_Page {
     public static function handle() {
         if (!is_page() || !self::has_shortcode(get_post())) {
             return;
+        }
+        if (self::is_ready()) {
+            add_action('wp_enqueue_scripts', array('EuroParcelComWC_Customer_Tracking', 'style'));
         }
         // phpcs:disable WordPress.Security.NonceVerification -- the link has its own secret; the search changes nothing and must work on cached pages; "Order again" checks its nonce.
         $link = isset($_GET['parcel']) ? sanitize_text_field(wp_unslash($_GET['parcel'])) : '';
@@ -389,7 +401,7 @@ class EuroParcelComWC_Tracking_Page {
     }
 
     /**
-     * On the page of a parcel its state is the title, not the name of the page
+     * On the page of a parcel its state is the title, not the name of the page: themes with blocks
      *
      * @since    2.0.0
      * @param    string           $content     Title
@@ -397,9 +409,36 @@ class EuroParcelComWC_Tracking_Page {
      * @param    WP_Block|null    $instance    Block with its context
      * @return   string
      */
-    public static function hide_page_title($content, $block = array(), $instance = null) {
+    public static function hide_title_block($content, $block = array(), $instance = null) {
         $post_id = $instance && isset($instance->context['postId']) ? (int) $instance->context['postId'] : 0;
         return self::$view && $post_id === get_queried_object_id() ? '' : $content;
+    }
+
+    /**
+     * The same on classic themes; the menus and the lists of pages, outside the loop, keep the name
+     *
+     * @since    2.0.0
+     * @param    string     $title      Title
+     * @param    int        $post_id    Page
+     * @return   string
+     */
+    public static function hide_title($title, $post_id = 0) {
+        if (!self::$view || is_admin() || wp_is_block_theme() || !is_main_query() || !in_the_loop() || (int) $post_id !== get_queried_object_id()) {
+            return $title;
+        }
+        self::$is_title_hidden = true;
+        return '';
+    }
+
+    /**
+     * Name the page of a parcel for the style, which takes out the empty heading of the theme
+     *
+     * @since    2.0.0
+     * @param    string[]    $classes    Classes of the body
+     * @return   string[]
+     */
+    public static function body_class($classes) {
+        return self::$view ? array_merge($classes, array('eawb-parcel-page')) : $classes;
     }
 
     /**
@@ -506,7 +545,7 @@ class EuroParcelComWC_Tracking_Page {
             $history[] = array('at' => EuroParcelComWC_Parcel::when($event['at']), 'text' => $event['text'], 'place' => $event['place']);
         }
         $view = array(
-            'heading' => wp_is_block_theme() ? 'h1' : 'h2',
+            'heading' => wp_is_block_theme() || self::$is_title_hidden ? 'h1' : 'h2',
             'message' => self::$message,
             'shared' => $shared,
             'number' => $shared ? '' : $order->get_order_number(),
@@ -524,7 +563,7 @@ class EuroParcelComWC_Tracking_Page {
             'courier' => $shipment ? $shipment['carrier_name'] : '',
             'courier_phone' => $shipment ? EuroParcelComWC_Parcel::courier_phone($shipment['carrier_id']) : '',
             'logo' => $shipment && isset($carriers[$shipment['carrier_id']]) ? $carriers[$shipment['carrier_id']]['logo'] : '',
-            'to_pay' => !$shared && $shipment && !$is_delivered && $shipment['cod_amount'] > 0 && EuroParcelComWC_Status::is_final($shipment['step']) === false ? EuroParcelComWC_Awb::ron($shipment['cod_amount']) : '',
+            'to_pay' => !$shared && $shipment && EuroParcelComWC_Parcel::to_pay($shipment) > 0 ? EuroParcelComWC_Awb::ron(EuroParcelComWC_Parcel::to_pay($shipment)) : '',
             'share_url' => $shipment ? self::share_url($order, $awb) : '',
             'write_url' => $shared ? '' : EuroParcelComWC_Parcel::write_url($order, $shipment, $state['text']),
             'question_url' => $shared ? '' : EuroParcelComWC_Parcel::write_url($order, $shipment, /* translators: %s: order number */ sprintf(__('Hello! I have a question about order %s.', 'europarcel-com'), $order->get_order_number())),

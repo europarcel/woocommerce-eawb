@@ -208,6 +208,28 @@ class EuroParcelComWC_Parcel {
     }
 
     /**
+     * Whether a parcel is on its way back to the shop, also while its step still says something else
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment
+     * @return   bool
+     */
+    private static function is_going_back($shipment) {
+        return in_array($shipment['status_id'], array(40, 46, 48), true);
+    }
+
+    /**
+     * What the customer still pays when the parcel arrives
+     *
+     * @since    2.0.0
+     * @param    array    $shipment    Shipment
+     * @return   float    0 after the delivery and for a parcel that does not arrive any more
+     */
+    public static function to_pay($shipment) {
+        return EuroParcelComWC_Status::is_final($shipment['step']) || self::is_going_back($shipment) ? 0.0 : (float) $shipment['cod_amount'];
+    }
+
+    /**
      * State of a parcel in the words of the shop
      *
      * @since    2.0.0
@@ -385,7 +407,7 @@ class EuroParcelComWC_Parcel {
             EuroParcelComWC_Status::LOCKER => 3,
             EuroParcelComWC_Status::DELIVERED => 4,
         );
-        if (!isset($places[$shipment['step']]) || in_array($shipment['status_id'], array(40, 46, 48), true)) {
+        if (!isset($places[$shipment['step']]) || self::is_going_back($shipment)) {
             return array();
         }
         $place = $places[$shipment['step']];

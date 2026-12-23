@@ -27,8 +27,8 @@
 			fetch( url + ( url.includes( '?' ) ? '&' : '?' ) + query, { credentials: 'same-origin' } )
 				.then( ( answer ) => answer.json() )
 				.then( ( answer ) => {
-					// Only the last question counts, and the box never disappears under the customer
-					if ( answer.success && answer.data.html && query === last ) {
+					// Only the last question counts
+					if ( answer.success && query === last ) {
 						box.innerHTML = answer.data.html;
 					}
 				} )

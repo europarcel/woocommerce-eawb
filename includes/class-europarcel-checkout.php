@@ -100,7 +100,7 @@ class EuroParcelComWC_Checkout {
                 'scripts' => array(plugins_url('assets/vendor/leaflet/leaflet.js?ver=1.9.4', $plugin), plugins_url('assets/js/europarcel-map.js?ver=' . EUROPARCELCOM_WC_VERSION, $plugin)),
                 'style' => plugins_url('assets/vendor/leaflet/leaflet.css?ver=1.9.4', $plugin),
             ),
-            'icons' => EuroParcelComWC_Icons::paths(array('search', 'locate-fixed', 'x', 'map', 'list', 'smartphone')),
+            'icons' => EuroParcelComWC_Icons::paths(array('search', 'locate-fixed', 'x', 'map', 'list', 'smartphone', 'house', 'check')),
             // Changes with what the list of lockers says, so the browser does not keep an old one
             'version' => EUROPARCELCOM_WC_VERSION . '-' . get_locale(),
         ));
@@ -117,6 +117,7 @@ class EuroParcelComWC_Checkout {
         }
         self::register_dialog();
         $plugin = EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php';
+        EuroParcelComWC_Buyer::style();
         wp_enqueue_style('europarcel-lockers');
         if (has_block('woocommerce/checkout')) {
             return;
@@ -124,7 +125,8 @@ class EuroParcelComWC_Checkout {
         wp_enqueue_script('europarcel-checkout', plugins_url('assets/js/europarcel-checkout.js', $plugin), array('jquery', 'europarcel-lockers'), EUROPARCELCOM_WC_VERSION, true);
         // The courier charges for payment at delivery, so the price changes with the payment method
         wp_localize_script('europarcel-checkout', 'europarcelCheckoutData', array(
-            'codGateways' => EuroParcelComWC_Lockers::has_live_price() ? array_values((array) EuroParcelComWC_Settings::get('cod_gateways')) : array(),
+            'codGateways' => array_values((array) EuroParcelComWC_Settings::get('cod_gateways')),
+            'livePrice' => EuroParcelComWC_Lockers::has_live_price(),
         ));
     }
 
@@ -177,6 +179,7 @@ class EuroParcelComWC_Checkout {
             'county' => $field('County of the address.', 'string'),
             'town' => $field('Town of the address.', 'string'),
             'street' => $field('Street of the address.', 'string'),
+            'home' => $field('Home delivery of the same package, for a town without lockers.', array('object', 'null')),
             'locker' => $field('Chosen locker.', array('object', 'null')),
             'question' => $field('Question about a locker that is far from the address.', 'string'),
             'near' => $field('Whether some lockers are shown in the checkout.', 'boolean'),
@@ -274,7 +277,7 @@ class EuroParcelComWC_Checkout {
      * AJAX: lockers of a county, the same for everybody
      *
      * Each one is a list without names, because a big town has over a thousand: id, courier, name,
-     * address, town, latitude, longitude, opening hours, card payment.
+     * address, town, latitude, longitude, opening hours unless it is always open, 1 when it takes no cards.
      *
      * @since    2.0.0
      */
@@ -310,7 +313,7 @@ class EuroParcelComWC_Checkout {
         wp_send_json_success(array_map(function ($locker) use (&$texts) {
             $key = wp_json_encode($locker['hours']);
             $texts[$key] = isset($texts[$key]) ? $texts[$key] : EuroParcelComWC_Lockers::hours_text($locker['hours']);
-            return array($locker['id'], $locker['carrier_id'], $locker['name'], $locker['address'], $locker['locality'], $locker['lat'], $locker['lng'], $texts[$key], $locker['card'] ? 1 : 0);
+            return array($locker['id'], $locker['carrier_id'], $locker['name'], $locker['address'], $locker['locality'], $locker['lat'], $locker['lng'], $texts[$key], $locker['card'] === false ? 1 : 0);
         }, $list));
     }
 
@@ -318,10 +321,16 @@ class EuroParcelComWC_Checkout {
      * Stop an order with locker delivery and no locker, or with one that is far from the address
      *
      * @since    1.0.9
+     * @param    array|null    $posted    Fields of the classic checkout, null for the checkout block
      * @return   string|null    Message for the customer, null when the order can be placed
      */
-    public static function check_locker_selection() {
-        return EuroParcelComWC_Lockers::problem();
+    public static function check_locker_selection($posted = null) {
+        if ($posted === null) {
+            return EuroParcelComWC_Lockers::problem(EuroParcelComWC_Lockers::phone());
+        }
+        // The phone typed now: the account may keep another one, from an order placed in the checkout block
+        $phone = isset($posted['billing_phone']) ? (string) $posted['billing_phone'] : null;
+        return EuroParcelComWC_Lockers::problem(!empty($posted['shipping_phone']) ? (string) $posted['shipping_phone'] : $phone);
     }
 
     /**

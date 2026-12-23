@@ -26,7 +26,6 @@
 
 .eawb-t :where(small) {
 	display: block;
-	color: var(--soft);
 	font-size: 14px;
 	line-height: 1.45;
 }
@@ -44,6 +43,11 @@
 .eawb-t summary:focus-visible {
 	outline: 3px solid var(--mark);
 	outline-offset: 3px;
+}
+
+/* Classic themes leave an empty heading where the name of the page was */
+.eawb-parcel-page :where(.entry-title, .page-title):empty {
+	display: none;
 }
 
 /* The state, first thing on the page */
@@ -266,6 +270,17 @@
 	filter: none;
 }
 
+/* On the colour of the shop, without a white box around it */
+.eawb-t .is-bare .eawb-t__btn.is-quiet {
+	border-color: #fff;
+	background: transparent;
+	color: #fff;
+}
+
+.eawb-t .is-bare .eawb-t__btn.is-quiet:hover {
+	background: rgba(255, 255, 255, 0.14);
+}
+
 .eawb-t .eawb-t__btn[hidden] {
 	display: none;
 }
@@ -285,7 +300,7 @@
 	gap: 8px;
 	align-items: center;
 	min-height: 44px;
-	color: var(--mark);
+	color: var(--link);
 	font-weight: 600;
 	text-decoration: underline;
 	text-decoration-thickness: 1px;
@@ -432,7 +447,7 @@
 
 .eawb-t__more--way summary {
 	padding-left: 27px;
-	color: var(--mark);
+	color: var(--link);
 }
 
 .eawb-t__more--way .eawb-t__way {

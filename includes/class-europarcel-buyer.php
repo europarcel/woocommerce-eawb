@@ -22,6 +22,9 @@ class EuroParcelComWC_Buyer {
     const STYLE = 'europarcel-buyer';
     const AJAX = 'europarcelcomwc_product_box';
 
+    /** Couriers that open the parcel in front of the customer: Cargus, DPD, FAN Courier, Sameday, Dragon Star */
+    const OPENING = array(1, 2, 3, 6, 14);
+
     /**
      * Settings that are not saved yet, while preview() draws them
      *
@@ -35,6 +38,7 @@ class EuroParcelComWC_Buyer {
      * @since    2.0.0
      */
     public static function register() {
+        add_action('wp_enqueue_scripts', array(__CLASS__, 'early_style'));
         if (self::on_product()) {
             add_action('woocommerce_after_add_to_cart_form', array(__CLASS__, 'product_box'), 15);
             add_action('wc_ajax_' . self::AJAX, array(__CLASS__, 'ajax_product_box'));
@@ -47,6 +51,7 @@ class EuroParcelComWC_Buyer {
             // Read when the rate is shown, so the days are right also for rates kept in the session since yesterday
             add_filter('woocommerce_shipping_rate_delivery_time', array(__CLASS__, 'rate_time'), 10, 2);
             add_action('woocommerce_after_shipping_rate', array(__CLASS__, 'rate_line'), 5);
+            add_action('woocommerce_order_details_before_order_table', array(__CLASS__, 'order_days'), 5);
         }
     }
 
@@ -72,13 +77,33 @@ class EuroParcelComWC_Buyer {
     }
 
     /**
+     * Load the style in the head of the product page, of the cart and of the page after the order
+     *
+     * Asked for only when the text is drawn, classic themes would print it at the end of the page, and the cart
+     * draws its texts again without its styles.
+     *
+     * @since    2.0.0
+     */
+    public static function early_style() {
+        if ((self::on_product() && is_product()) || ((self::get('buyer_free') || self::get('buyer_estimate')) && is_cart()) || (self::get('buyer_estimate') && is_order_received_page())) {
+            self::style();
+        }
+    }
+
+    /**
      * Load the style, with the colour of the shop
      *
      * @since    2.0.0
      */
     public static function style() {
+        static $has_colour = false;
         self::register_style();
         wp_enqueue_style(self::STYLE);
+        if (!$has_colour) {
+            // The colour of the theme takes some milliseconds to find, so it is looked for only on the pages that show it
+            $has_colour = true;
+            wp_add_inline_style(self::STYLE, ':root{' . self::variables() . '}');
+        }
     }
 
     /**
@@ -87,11 +112,9 @@ class EuroParcelComWC_Buyer {
      * @since    2.0.0
      */
     public static function register_style() {
-        if (wp_style_is(self::STYLE, 'registered')) {
-            return;
+        if (!wp_style_is(self::STYLE, 'registered')) {
+            wp_register_style(self::STYLE, plugins_url('assets/css/europarcel-buyer.css', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(), EUROPARCELCOM_WC_VERSION);
         }
-        wp_register_style(self::STYLE, plugins_url('assets/css/europarcel-buyer.css', EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php'), array(), EUROPARCELCOM_WC_VERSION);
-        wp_add_inline_style(self::STYLE, ':root{' . self::variables() . '}');
     }
 
     /**
@@ -216,7 +239,7 @@ class EuroParcelComWC_Buyer {
      *
      * @since    2.0.0
      * @param    WC_Product|null    $product    Product, when it is about one
-     * @return   array    List of way (home or locker), carriers, price (float or null), limit (free from), method
+     * @return   array    List of way (home or locker), ids and names of its couriers, price (float or null), limit (free from), in_romania
      */
     private static function ways($product = null) {
         $customer = WC()->customer;
@@ -240,10 +263,10 @@ class EuroParcelComWC_Buyer {
                 $is_free = $class !== '' && in_array($class, (array) $method->get_option('free_shipping_classes_to_' . $way), true);
                 $ways[] = array(
                     'way' => $way,
-                    'carriers' => array_map(function ($carrier_id) use ($names, $way) {
+                    'ids' => $carriers,
+                    'names' => array_map(function ($carrier_id) use ($names, $way) {
                         return $names[$carrier_id][$way === 'home' ? 'name' : 'locker'];
                     }, $carriers),
-                    'networks' => $way === 'locker' ? $carriers : array(),
                     // The eAWB price is known only with the address
                     'price' => $is_free ? 0.0 : ($is_live ? null : self::with_tax((float) $method->get_option($way === 'home' ? 'fixed_price_h2h' : 'fixed_price_h2l'), $method)),
                     'limit' => (float) $method->get_option('free_shipping_amount_to_' . $way),
@@ -299,11 +322,13 @@ class EuroParcelComWC_Buyer {
     /**
      * How far an amount is from free delivery
      *
+     * Said only from half of the way up: "Add 235 lei more" to a cart of 65 sends the customer away.
+     *
      * @since    2.0.0
      * @param    float     $amount    Amount in the currency of the shop
      * @param    array     $ways      Ways of delivery, from ways()
      * @param    string    $only      home or locker once the customer chose, empty before
-     * @return   array|null    text, percent, done; null when nothing is ever free
+     * @return   array|null    text, done; null when nothing is free or it is still far
      */
     private static function progress($amount, $ways, $only = '') {
         $limits = array();
@@ -326,9 +351,9 @@ class EuroParcelComWC_Buyer {
                 'home' => __('Delivery to an address is free', 'europarcel-com'),
                 'locker' => __('Delivery to a locker is free', 'europarcel-com'),
             );
-            return array('text' => $texts[$about], 'percent' => 100, 'done' => true);
+            return array('text' => $texts[$about], 'done' => true);
         }
-        $money = self::money($left);
+        $money = $amount * 2 < $limit ? '' : self::money($left);
         if ($money === '') {
             return null;
         }
@@ -340,14 +365,14 @@ class EuroParcelComWC_Buyer {
             /* translators: %s: amount */
             'locker' => __('Add %s more and delivery to a locker is free', 'europarcel-com'),
         );
-        return array('text' => sprintf($texts[$about], $money), 'percent' => (int) max(4, min(97, floor($amount * 100 / $limit))), 'done' => false);
+        return array('text' => sprintf($texts[$about], $money), 'done' => false);
     }
 
     /**
      * How far the cart is from free delivery, for the cart and the checkout
      *
      * @since    2.0.0
-     * @return   array|null    text, percent, done
+     * @return   array|null    text, done
      */
     public static function cart_state() {
         if (!self::get('buyer_free') || !WC()->cart || WC()->cart->is_empty() || !WC()->cart->needs_shipping()) {
@@ -358,7 +383,7 @@ class EuroParcelComWC_Buyer {
             if (preg_match('/^' . EuroParcelComWC_Lockers::METHOD . ':\d+_(free|fixed)_(h2h|locker)$/', (string) $rate_id, $chosen)) {
                 // Free also with a coupon or with a shipping class
                 if ($chosen[1] === 'free') {
-                    return array('text' => __('Delivery is free', 'europarcel-com'), 'percent' => 100, 'done' => true);
+                    return array('text' => __('Delivery is free', 'europarcel-com'), 'done' => true);
                 }
                 $only = $chosen[2] === 'locker' ? 'locker' : 'home';
             }
@@ -369,15 +394,14 @@ class EuroParcelComWC_Buyer {
     }
 
     /**
-     * The line and the bar of free delivery
+     * The line about free delivery
      *
      * @since    2.0.0
-     * @param    array    $state    text, percent, done
+     * @param    array    $state    text, done
      * @return   string   Safe HTML
      */
     private static function progress_html($state) {
-        return '<div class="eawb-free' . ($state['done'] ? ' is-done' : '') . '"><p>' . ($state['done'] ? EuroParcelComWC_Icons::svg('check', 18) : '') . esc_html($state['text']) . '</p>'
-            . '<div class="eawb-free__bar" aria-hidden="true"><i style="width:' . (int) $state['percent'] . '%"></i></div></div>';
+        return '<div class="eawb-free' . ($state['done'] ? ' is-done' : '') . '"><p>' . ($state['done'] ? EuroParcelComWC_Icons::svg('check', 18) : '') . esc_html($state['text']) . '</p></div>';
     }
 
     /**
@@ -443,13 +467,11 @@ class EuroParcelComWC_Buyer {
         if (!preg_match('/^' . EuroParcelComWC_Lockers::METHOD . ':(\d+)_\w+_(h2h|locker)$/', (string) $rate->get_id(), $way) || !in_array($country, array('', 'RO'), true)) {
             return '';
         }
+        $days = EuroParcelComWC_Estimate::range();
         if ($way[2] === 'h2h') {
-            $days = EuroParcelComWC_Estimate::range();
             return self::arrives($days['text']);
         }
         $networks = EuroParcelComWC_Lockers::networks((int) $way[1]);
-        $chosen = EuroParcelComWC_Lockers::current((int) $way[1]);
-        $days = EuroParcelComWC_Estimate::for_lockers($chosen ? array($chosen['carrier_id']) : $networks);
         $lockers = wp_list_pluck(\EuroparcelComWCShipping\EuroParcelComWC_Constants::get_carriers(), 'locker');
         $names = array_map(function ($carrier_id) use ($lockers) {
             return $lockers[$carrier_id];
@@ -474,14 +496,48 @@ class EuroParcelComWC_Buyer {
     }
 
     /**
+     * After the order: the days the customer saw before it and the chosen locker, until the parcel has its own box
+     *
+     * @since    2.0.0
+     * @param    WC_Order    $order    Order
+     */
+    public static function order_days($order) {
+        // An order that waits for its payment does not leave yet, so nobody knows its days
+        if (!is_order_received_page() || !$order instanceof WC_Order || !$order->get_date_created() || $order->has_status(array('pending', 'on-hold', 'failed', 'cancelled', 'refunded'))) {
+            return;
+        }
+        $country = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
+        $lines = array_filter($order->get_items('shipping'), function ($item) {
+            return $item->get_method_id() === EuroParcelComWC_Lockers::METHOD;
+        });
+        $line = reset($lines);
+        $days = EuroParcelComWC_Estimate::range($order->get_date_created()->getTimestamp());
+        if (!$line || !in_array($country, array('', 'RO'), true) || $days['to'] < wp_date('Y-m-d')) {
+            return;
+        }
+        if (EuroParcelComWC_Settings::get('customer_tracking') && EuroParcelComWC_Settings::is_full() && EuroParcelComWC_Customer_Tracking::shipments($order)) {
+            return;
+        }
+        $is_locker = (int) $line->get_meta('service_id') === 2;
+        $place = $is_locker ? implode(', ', array_filter(array_map(function ($key) use ($line) {
+            return (string) $line->get_meta($key);
+        }, array('_europarcel_locker_name', '_europarcel_locker_address', '_europarcel_locker_locality')), 'strlen')) : __('To your address', 'europarcel-com');
+        self::style();
+        echo '<div class="eawb-b eawb-b--order"><div class="eawb-box eawb-way"><span class="eawb-way__i">' . EuroParcelComWC_Icons::svg($is_locker ? 'package-check' : 'house', 22) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG of the plugin
+            . '<span class="eawb-way__t"><b>' . esc_html(self::arrives($days['text'])) . '</b><small>' . esc_html($place) . '</small></span></div></div>';
+    }
+
+    /**
      * Delivery on the product page, under the button
      *
      * @since    2.0.0
      */
     public static function product_box() {
         global $product;
-        $inside = $product instanceof WC_Product ? self::product_html($product, self::product_amount($product)) : '';
-        if ($inside === '') {
+        $ways = $product instanceof WC_Product ? self::product_ways($product) : array();
+        $inside = $ways ? self::box_html($ways, self::product_amount($product)) : '';
+        // Left empty while free delivery is far: with another quantity or variation it may have something to say
+        if ($inside === '' && !(self::get('buyer_free') && array_filter(wp_list_pluck($ways, 'limit')))) {
             return;
         }
         self::style();
@@ -510,7 +566,8 @@ class EuroParcelComWC_Buyer {
             wp_send_json_error(null, 404);
         }
         nocache_headers();
-        wp_send_json_success(array('html' => self::product_html($product, self::cart_amount() + self::product_amount($product, $quantity)), 'until' => EuroParcelComWC_Estimate::until()));
+        $ways = self::product_ways($product);
+        wp_send_json_success(array('html' => $ways ? self::box_html($ways, self::cart_amount() + self::product_amount($product, $quantity)) : ''));
     }
 
     /**
@@ -528,16 +585,30 @@ class EuroParcelComWC_Buyer {
     }
 
     /**
-     * Inside of the box on the product page
+     * Ways of delivery of a product
      *
      * @since    2.0.0
      * @param    WC_Product    $product    Product
-     * @param    float         $amount     Cart together with this product, in the currency of the shop
-     * @return   string        Safe HTML, empty when there is nothing to say
+     * @return   array         From ways(), empty for a product that is not sent
      */
-    private static function product_html($product, $amount) {
-        $ways = $product->needs_shipping() ? self::ways($product) : array();
-        return $ways ? self::box_html($ways, $amount) : '';
+    private static function product_ways($product) {
+        return $product->needs_shipping() ? self::ways($product) : array();
+    }
+
+    /**
+     * Whether a courier of the zone opens the parcel in front of the customer
+     *
+     * @since    2.0.0
+     * @param    array    $ways    Ways of delivery
+     * @return   bool
+     */
+    private static function can_open($ways) {
+        foreach ($ways as $way) {
+            if ($way['way'] === 'home' && $way['in_romania'] && array_intersect($way['ids'], self::OPENING)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -554,14 +625,14 @@ class EuroParcelComWC_Buyer {
             $is_home = $way['way'] === 'home';
             $title = $is_home ? __('At home', 'europarcel-com') : __('In a locker', 'europarcel-com');
             if (self::get('buyer_estimate') && $way['in_romania']) {
-                $days = $is_home ? EuroParcelComWC_Estimate::range(null, self::$draft) : EuroParcelComWC_Estimate::for_lockers($way['networks'], self::$draft);
+                $days = EuroParcelComWC_Estimate::range(null, self::$draft);
                 /* translators: 1: "At home" or "In a locker", 2: days, like "Monday 28 - Tuesday 29 Dec" */
                 $title = sprintf(_x('%1$s, %2$s', 'way of delivery and its days', 'europarcel-com'), $title, $days['text']);
             }
             $is_free = $way['price'] !== null && ($way['price'] <= 0 || ($way['limit'] > 0 && $amount >= $way['limit']));
             $price = $is_free ? __('Free', 'europarcel-com') : ($way['price'] === null ? '' : self::money($way['price']));
             $rows .= '<li class="eawb-way"><span class="eawb-way__i">' . EuroParcelComWC_Icons::svg($is_home ? 'house' : 'package-check', 22) . '</span>'
-                . '<span class="eawb-way__t"><b>' . esc_html($title) . '</b><small>' . esc_html(implode(', ', $way['carriers'])) . '</small></span>'
+                . '<span class="eawb-way__t"><b>' . esc_html($title) . '</b><small>' . esc_html(implode(', ', $way['names'])) . '</small></span>'
                 . '<span class="eawb-way__p">' . esc_html($price) . '</span></li>';
         }
         $state = self::get('buyer_free') ? self::progress($amount, $ways) : null;
@@ -569,7 +640,7 @@ class EuroParcelComWC_Buyer {
         if (self::get('buyer_product') && self::has_cod()) {
             $notes .= '<li>' . EuroParcelComWC_Icons::svg('banknote', 18) . esc_html__('You can pay when you receive it', 'europarcel-com') . '</li>';
         }
-        if (self::get('buyer_open')) {
+        if (self::get('buyer_open') && self::can_open($ways)) {
             $notes .= '<li>' . EuroParcelComWC_Icons::svg('package-open', 18) . esc_html__('At home you can open the parcel in front of the courier', 'europarcel-com') . '</li>';
         }
         $box = ($rows !== '' ? '<ul class="eawb-ways">' . $rows . '</ul>' : '') . ($state ? self::progress_html($state) : '');
@@ -608,6 +679,11 @@ class EuroParcelComWC_Buyer {
             }));
             $amount = $products ? self::product_amount($products[0]) : 65.0;
             $ways = self::ways($products ? $products[0] : null);
+            $limits = array_filter(wp_list_pluck($ways, 'limit'));
+            if ($limits && $amount * 2 < min($limits)) {
+                // The line about free delivery is shown only from half of the way up, so the owner sees it with a fuller cart
+                $amount = round(min($limits) * 0.7);
+            }
             $state = self::get('buyer_free') ? self::progress($amount, $ways) : null;
             $wrap = function ($html, $class) {
                 return $html === '' ? '' : '<div class="eawb-b ' . $class . '" style="' . esc_attr(self::variables()) . '">' . $html . '</div>';
@@ -638,8 +714,8 @@ class EuroParcelComWC_Buyer {
             $is_home = $way['way'] === 'home';
             $about = '';
             if (self::get('buyer_estimate')) {
-                $days = $is_home ? EuroParcelComWC_Estimate::range(null, self::$draft) : EuroParcelComWC_Estimate::for_lockers($way['networks'], self::$draft);
-                $about = self::arrives($days['text']) . ($is_home ? '' : ' · ' . implode(', ', $way['carriers']));
+                $days = EuroParcelComWC_Estimate::range(null, self::$draft);
+                $about = self::arrives($days['text']) . ($is_home ? '' : ' · ' . implode(', ', $way['names']));
             }
             // With the lockers in the checkout, their method is the one shown as chosen
             $is_on = self::get('buyer_near') && count($ways) > 1 ? !$is_home : $index === 0;
@@ -655,15 +731,15 @@ class EuroParcelComWC_Buyer {
      * Lockers in the checkout, for the settings page
      *
      * @since    2.0.0
-     * @param    array    $way    Way of delivery with its networks
+     * @param    array    $way    Way of delivery
      * @return   string   Safe HTML
      */
     private static function preview_near($way) {
         $rows = '';
         foreach (array('Str. Memorandumului 28', 'Str. Horea 54', 'Bd. Eroilor 11') as $index => $street) {
-            $network = $way['networks'][$index % count($way['networks'])];
+            $network = $way['ids'][$index % count($way['ids'])];
             $logo = \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_locker_logo($network);
-            $rows .= '<li class="eawb-l' . ($index ? '' : ' is-on') . '"><i class="eawb-dot"></i>' . ($logo ? '<img src="' . esc_url($logo['url']) . '" alt="" width="56" height="28" />' : '<span></span>') . '<span class="eawb-l__t"><b>' . esc_html($way['carriers'][$index % count($way['carriers'])]) . '</b><small>' . esc_html($street) . '</small></span></li>';
+            $rows .= '<li class="eawb-l' . ($index ? '' : ' is-on') . '"><i class="eawb-dot"></i>' . ($logo ? '<img src="' . esc_url($logo['url']) . '" alt="" width="56" height="28" />' : '<span></span>') . '<span class="eawb-l__t"><b>' . esc_html($way['names'][$index % count($way['names'])]) . '</b><small>' . esc_html($street) . '</small></span></li>';
         }
         return '<div class="eawb-near"><div class="eawb-near__head"><h3>' . esc_html__('Where do you pick it up?', 'europarcel-com') . '</h3></div><ul class="eawb-box eawb-near__list">' . $rows . '</ul></div>';
     }

@@ -43,6 +43,7 @@ class EuroParcelComWC_Blocks implements \Automattic\WooCommerce\Blocks\Integrati
      * @return   string[]
      */
     public function get_script_handles() {
+        EuroParcelComWC_Buyer::style();
         wp_enqueue_style('europarcel-lockers');
         return array('europarcel-checkout-blocks');
     }
@@ -65,7 +66,8 @@ class EuroParcelComWC_Blocks implements \Automattic\WooCommerce\Blocks\Integrati
      */
     public function get_script_data() {
         return array(
-            'codGateways' => EuroParcelComWC_Lockers::has_live_price() ? array_values((array) EuroParcelComWC_Settings::get('cod_gateways')) : array(),
+            'codGateways' => array_values((array) EuroParcelComWC_Settings::get('cod_gateways')),
+            'livePrice' => EuroParcelComWC_Lockers::has_live_price(),
         );
     }
 }

@@ -48,9 +48,11 @@ class EuroParcelComWC_Draft {
             'articles' => self::articles($order),
         );
         $draft = self::apply(self::apply($draft, self::saved_changes($order)), $changes);
-        if ($draft['address']['country_code'] !== 'RO') {
-            // Not sold by any courier outside Romania
+        // Not sold by any courier outside Romania, nor for a locker, where nobody opens the parcel in front of the customer
+        if ($draft['address']['country_code'] !== 'RO' || $draft['delivery']['type'] === 'locker') {
             $draft['open_package'] = false;
+        }
+        if ($draft['address']['country_code'] !== 'RO') {
             $draft['articles'] = $draft['articles'] ? $draft['articles'] : self::articles($order);
         }
         $draft['issues'] = self::issues($draft, $order);

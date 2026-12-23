@@ -43,6 +43,7 @@ class EuroParcelComWC_Customer_Tracking {
         if (!EuroParcelComWC_Settings::get('customer_tracking')) {
             return;
         }
+        add_action('wp_enqueue_scripts', array(__CLASS__, 'early_style'));
         add_action('woocommerce_order_details_before_order_table', array(__CLASS__, 'render'));
         add_action('woocommerce_email_after_order_table', array(__CLASS__, 'render_in_email'), 10, 4);
         add_filter('woocommerce_my_account_my_orders_actions', array(__CLASS__, 'add_order_action'), 10, 2);
@@ -109,7 +110,7 @@ class EuroParcelComWC_Customer_Tracking {
             'steps' => EuroParcelComWC_Parcel::steps($shipment),
             'to_locker' => $shipment['to_locker'],
             'locker' => $shipment['to_locker'] ? $shipment['locker'] : '',
-            'cod_amount' => $shipment['step'] === EuroParcelComWC_Status::DELIVERED ? null : $shipment['cod_amount'],
+            'cod_amount' => EuroParcelComWC_Parcel::to_pay($shipment),
             'url' => $own_page !== '' ? $own_page : $courier_page,
             'in_shop' => $own_page !== '',
         );
@@ -139,6 +140,17 @@ class EuroParcelComWC_Customer_Tracking {
         }
         self::style();
         wc_get_template('order/europarcel-tracking.php', array('order' => $order, 'parcels' => $parcels), '', EUROPARCELCOM_WC_ROOT_PATH . '/templates/');
+    }
+
+    /**
+     * Load the style in the head of the pages of an order: asked for only by the box, classic themes would print it at the end of the page
+     *
+     * @since    2.0.0
+     */
+    public static function early_style() {
+        if (is_wc_endpoint_url('view-order') || is_order_received_page()) {
+            self::style();
+        }
     }
 
     /**
@@ -281,6 +293,9 @@ class EuroParcelComWC_Customer_Tracking {
     /**
      * Send the e-mail of a step, once for each AWB, when the owner turned it on
      *
+     * The news from the courier come in jumps: a parcel seen for the first time at the door or in the locker still
+     * gets the e-mail that says it left, unless the one of its step is on.
+     *
      * @since    2.0.0
      * @param    array       $shipment    Shipment now
      * @param    array       $before      Shipment before
@@ -288,12 +303,15 @@ class EuroParcelComWC_Customer_Tracking {
      */
     public static function notify($shipment, $before, $order) {
         $type = $shipment['step'] === $before['step'] ? '' : self::email_type($shipment);
+        $has_just_left = EuroParcelComWC_Tracking::has_left($shipment['step']) && !EuroParcelComWC_Tracking::has_left($before['step']);
+        if ($has_just_left && !EuroParcelComWC_Status::is_final($shipment['step']) && !self::is_on($type)) {
+            $type = 'shipped';
+        }
         $sent = array_filter(explode(',', $shipment['notified']));
         if ($type === '' || in_array($type, $sent, true) || ($type === 'shipped' && EuroParcelComWC_Tracking::has_left($before['step']))) {
             return;
         }
-        $email = self::email($type);
-        if (!$email || !$email->is_enabled()) {
+        if (!self::is_on($type)) {
             return;
         }
         if ($type === 'shipped' && in_array(self::EAWB_WRITES, $sent, true)) {
@@ -305,7 +323,7 @@ class EuroParcelComWC_Customer_Tracking {
         $sent[] = $type;
         // Marked before it is sent: a customer rather misses an e-mail than gets it at every check
         EuroParcelComWC_Shipments::update($shipment['id'], array('notified' => implode(',', $sent)));
-        $email->trigger($order, $shipment);
+        self::email($type)->trigger($order, $shipment);
     }
 
     /**
@@ -337,7 +355,18 @@ class EuroParcelComWC_Customer_Tracking {
      * @return   bool
      */
     public static function shop_writes() {
-        $email = self::email('shipped');
+        return self::is_on('shipped');
+    }
+
+    /**
+     * Whether the owner turned on an e-mail
+     *
+     * @since    2.0.0
+     * @param    string    $type    shipped, delivery, locker or empty
+     * @return   bool
+     */
+    private static function is_on($type) {
+        $email = $type === '' ? null : self::email($type);
         return $email && $email->is_enabled();
     }
 

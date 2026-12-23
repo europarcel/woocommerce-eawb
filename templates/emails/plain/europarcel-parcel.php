@@ -27,7 +27,10 @@ echo esc_html($view['hello']) . "\n\n";
 echo esc_html($view['line']) . "\n\n";
 /* translators: %s: order number */
 echo esc_html(sprintf(__('Order %s', 'europarcel-com'), $order->get_order_number())) . "\n";
-echo esc_html($view['locker'] ? implode(', ', array_filter($view['locker'], 'strlen')) : __('To your address', 'europarcel-com')) . "\n";
+// A parcel that goes back has no steps, and neither the locker nor the address is where it goes
+if ($view['steps']) {
+    echo esc_html($view['locker'] ? implode(', ', array_filter($view['locker'], 'strlen')) : __('To your address', 'europarcel-com')) . "\n";
+}
 /* translators: 1: courier name, 2: AWB number */
 echo esc_html(sprintf(__('%1$s, AWB %2$s', 'europarcel-com'), $view['courier'], $view['awb'])) . "\n";
 if ($view['to_pay'] !== '') {

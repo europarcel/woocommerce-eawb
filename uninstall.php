@@ -41,11 +41,17 @@ function europarcelcom_wc_uninstall_site() {
     }
     delete_option('europarcelcomwc_api_key');
     delete_option('EUROPARCELCOM_WC_VERSION');
+    // Also the counters of tries of the tracking page (europarcelcomwc_try_...)
     foreach (array('_transient_europarcelcomwc_', '_transient_timeout_europarcelcomwc_') as $prefix) {
         $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like($prefix) . '%'));
     }
 
     if ($everything) {
+        // The page "Where is my parcel?" made by the plugin, only while nobody wrote anything else in it
+        $page = !empty($settings['tracking_page_id']) ? get_post((int) $settings['tracking_page_id']) : null;
+        if ($page && $page->post_type === 'page' && trim(preg_replace('/<!--.*?-->/s', '', $page->post_content)) === '[eawb_tracking]') {
+            wp_delete_post($page->ID, true);
+        }
         $options = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('europarcelcomwc_') . '%'));
         foreach (array_merge($options, array('woocommerce_europarcel_shipped_settings', 'woocommerce_europarcel_delivery_settings', 'woocommerce_europarcel_locker_settings')) as $name) {
             delete_option($name);

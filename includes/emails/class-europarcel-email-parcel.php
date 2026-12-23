@@ -80,13 +80,27 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
     }
 
     /**
-     * Whether the owner sends the tracking by hand before the courier has the parcel
+     * What the e-mail says: its own words, or those of the step where the parcel is now
+     *
+     * The one about a parcel that left can go later, when the first news from the courier is already about the
+     * door or the locker, and the owner can send it by hand at any step.
      *
      * @since    2.0.0
-     * @return   bool
+     * @return   string    shipped, delivery, locker, early (the courier does not have it yet) or news (any other step)
      */
-    private function is_early() {
-        return $this->shipment && $this->shipment['step'] === EuroParcelComWC_Status::CREATED;
+    private function about() {
+        if ($this->type !== 'shipped' || !$this->shipment) {
+            return $this->type;
+        }
+        $to_locker = $this->shipment['to_locker'] && $this->shipment['locker'] !== '';
+        $steps = array(
+            EuroParcelComWC_Status::CREATED => 'early',
+            EuroParcelComWC_Status::PICKED => 'shipped',
+            EuroParcelComWC_Status::TRANSIT => 'shipped',
+            EuroParcelComWC_Status::DELIVERY => $to_locker ? 'shipped' : 'delivery',
+            EuroParcelComWC_Status::LOCKER => $to_locker ? 'locker' : 'news',
+        );
+        return isset($steps[$this->shipment['step']]) ? $steps[$this->shipment['step']] : 'news';
     }
 
     /**
@@ -96,15 +110,14 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
      * @return   string
      */
     public function get_default_subject() {
-        if ($this->is_early()) {
-            return __('The AWB of your order {order_number} from {site_title}', 'europarcel-com');
-        }
         $subjects = array(
+            'early' => __('The AWB of your order {order_number} from {site_title}', 'europarcel-com'),
+            'news' => __('News about your order {order_number} from {site_title}', 'europarcel-com'),
             'shipped' => __('Your order {order_number} from {site_title} is on its way', 'europarcel-com'),
             'delivery' => __('The courier is on the way with your order {order_number} from {site_title}', 'europarcel-com'),
             'locker' => __('Your order {order_number} from {site_title} waits in the locker', 'europarcel-com'),
         );
-        return $subjects[$this->type];
+        return $subjects[$this->about()];
     }
 
     /**
@@ -114,15 +127,17 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
      * @return   string
      */
     public function get_default_heading() {
-        if ($this->is_early()) {
-            return __('We are preparing your parcel', 'europarcel-com');
+        $about = $this->about();
+        if ($about === 'news') {
+            return EuroParcelComWC_Parcel::state($this->shipment, $this->object)['title'];
         }
         $headings = array(
+            'early' => __('We are preparing your parcel', 'europarcel-com'),
             'shipped' => __('Your parcel is on its way', 'europarcel-com'),
             'delivery' => __('The courier is on the way to you', 'europarcel-com'),
             'locker' => __('Your parcel is waiting in the locker', 'europarcel-com'),
         );
-        return $headings[$this->type];
+        return $headings[$about];
     }
 
     /**
@@ -146,6 +161,8 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
      */
     public function trigger($order, $shipment, $by_hand = false) {
         $this->setup_locale();
+        // WooCommerce keeps the first default subject and heading it was asked for, and ours change with the parcel
+        $this->init_settings();
         $this->object = $order;
         $this->shipment = $shipment;
         $this->recipient = $order->get_billing_email();
@@ -188,7 +205,7 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
         if ($own !== '') {
             return $own;
         }
-        if ($this->type !== 'shipped') {
+        if ($this->about() !== 'shipped') {
             return $view['line'];
         }
         return $view['locker'] === null
@@ -266,13 +283,13 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
             'hello' => $order->get_billing_first_name() !== '' ? sprintf(__('Hi %s,', 'europarcel-com'), $order->get_billing_first_name()) : __('Hi,', 'europarcel-com'),
             'line' => $this->line($shipment),
             /* translators: %s: courier name */
-            'code' => $locker !== '' && $this->type === 'shipped' ? sprintf(__('The code that opens the locker comes from %s, not from us.', 'europarcel-com'), $shipment['carrier_name']) : '',
+            'code' => $locker !== '' && in_array($this->about(), array('shipped', 'early'), true) ? sprintf(__('The code that opens the locker comes from %s, not from us.', 'europarcel-com'), $shipment['carrier_name']) : '',
             'steps' => $parcel['steps'],
             'locker' => $locker === '' ? null : EuroParcelComWC_Parcel::locker_parts($locker),
             'map_url' => $locker === '' ? '' : EuroParcelComWC_Parcel::map_url($locker),
             'courier' => $shipment['carrier_name'],
             'awb' => $shipment['awb'],
-            'to_pay' => $shipment['cod_amount'] > 0 ? EuroParcelComWC_Awb::ron($shipment['cod_amount']) : '',
+            'to_pay' => $parcel['cod_amount'] > 0 ? EuroParcelComWC_Awb::ron($parcel['cod_amount']) : '',
             'track_url' => $parcel['url'],
             'products' => $products,
             'shop' => EuroParcelComWC_Parcel::shop(),
@@ -291,13 +308,13 @@ abstract class EuroParcelComWC_Email_Parcel extends WC_Email {
      * @return   string
      */
     private function line($shipment) {
-        if ($this->is_early()) {
+        $about = $this->about();
+        if ($about === 'early') {
             /* translators: %s: courier name */
             return sprintf(__('Your parcel is ready and waits for %s to take it.', 'europarcel-com'), $shipment['carrier_name']);
         }
-        if ($this->type !== 'shipped') {
-            $state = EuroParcelComWC_Parcel::state($shipment, $this->object);
-            return $state['line'];
+        if ($about !== 'shipped') {
+            return EuroParcelComWC_Parcel::state($shipment, $this->object)['line'];
         }
         $country = $this->object->get_shipping_country() ? $this->object->get_shipping_country() : $this->object->get_billing_country();
         /* translators: %s: courier name */

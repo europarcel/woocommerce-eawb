@@ -11,8 +11,8 @@
 
 	const { __, sprintf } = wp.i18n;
 	const data = window.europarcelLockersData;
-	const cod = window.europarcelCheckoutData.codGateways;
-	let focus = false;
+	const { codGateways, livePrice } = window.europarcelCheckoutData;
+	let focus = '';
 	let wasCod = null;
 
 	/** Send a change to the shop; the promise fails with the message for the customer. */
@@ -20,7 +20,7 @@
 		return new Promise( ( resolve, reject ) => {
 			$.post( data.ajaxUrl, { action, security: data.nonce, ...values } ).then(
 				() => {
-					focus = true;
+					focus = '.europarcel-locker-row [data-europarcel-near] input:checked, .europarcel-locker-row .europarcel-choose';
 					$( document.body ).trigger( 'update_checkout' );
 					resolve();
 				},
@@ -49,6 +49,17 @@
 		} );
 	} );
 
+	const isCod = () => codGateways.includes( $( 'input[name="payment_method"]:checked' ).val() );
+
+	/** The way out for a town without lockers: the other delivery method of the same package. */
+	function goHome( home ) {
+		const method = document.querySelector( 'input[name="shipping_method[' + home.package + ']"][value="' + home.id + '"]' );
+		if ( method ) {
+			focus = '#' + CSS.escape( method.id );
+			$( method ).prop( 'checked', true ).trigger( 'change' );
+		}
+	}
+
 	/** Lockers near the customer, drawn again in the row that WooCommerce just replaced. */
 	function near() {
 		const row = document.querySelector( '.europarcel-locker-row' );
@@ -56,7 +67,7 @@
 		if ( ! place ) {
 			return;
 		}
-		window.europarcelLockers.near( place, JSON.parse( row.dataset.europarcelLocker ), ( locker ) => send( 'europarcelcomwc_update_locker_shipping', locker ) );
+		window.europarcelLockers.near( place, { ...JSON.parse( row.dataset.europarcelLocker ), cod: isCod() }, ( locker ) => send( 'europarcelcomwc_update_locker_shipping', locker ), goHome );
 		phone();
 	}
 
@@ -69,7 +80,7 @@
 		}
 		const number = field.value.trim();
 		const text = line.querySelector( 'span' );
-		if ( number.replace( /\D/g, '' ).length > 8 ) {
+		if ( window.europarcelLockers.isMobile( number ) ) {
 			/* translators: %s: phone number */
 			text.textContent = sprintf( __( 'The code that opens the locker comes to %s.', 'europarcel-com' ), number );
 			return;
@@ -83,29 +94,26 @@
 	}
 	$( document.body ).on( 'input change', '#billing_phone', phone );
 
-	// The row was drawn again, so the keyboard goes back to its button
+	// The rows were drawn again, so the keyboard goes back to where it was
 	$( document.body ).on( 'updated_checkout', () => {
 		near();
-		const picked = document.querySelector( '.europarcel-locker-row [data-europarcel-near] input:checked' );
-		if ( focus && picked ) {
-			picked.focus( { preventScroll: true } );
+		const node = focus && document.querySelector( focus );
+		if ( node ) {
+			node.focus( { preventScroll: true } );
 		}
-		const button = document.querySelector( '.europarcel-locker-row .europarcel-choose' );
-		if ( focus && button ) {
-			button.focus( { preventScroll: true } );
-		}
-		focus = false;
+		focus = '';
 	} );
 
-	// With the eAWB price at checkout, payment at delivery has another price
+	// Payment at delivery has another price with the eAWB price at checkout, and not every locker takes it
 	$( document.body ).on( 'payment_method_selected', () => {
-		if ( ! cod.length ) {
-			return;
+		const now = isCod();
+		if ( wasCod !== null && wasCod !== now ) {
+			if ( livePrice ) {
+				$( document.body ).trigger( 'update_checkout' );
+			} else {
+				near();
+			}
 		}
-		const isCod = cod.includes( $( 'input[name="payment_method"]:checked' ).val() );
-		if ( wasCod !== null && wasCod !== isCod ) {
-			$( document.body ).trigger( 'update_checkout' );
-		}
-		wasCod = isCod;
+		wasCod = now;
 	} );
 } )( jQuery );

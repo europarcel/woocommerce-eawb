@@ -43,7 +43,9 @@ do_action('woocommerce_email_header', $email_heading, $email);
                 echo esc_html(sprintf(__('Order %s', 'europarcel-com'), $order->get_order_number()));
                 ?>
             </p>
-            <?php if ($view['locker']) : ?>
+            <?php if (!$view['steps']) : // Going back: neither the locker nor the address is where it goes ?>
+                <p style="margin:0;color:#ffffff;font-size:20px;font-weight:bold;line-height:27px;"><?php echo esc_html($view['shop']['name']); ?></p>
+            <?php elseif ($view['locker']) : ?>
                 <p style="margin:0;color:#ffffff;font-size:20px;font-weight:bold;line-height:27px;"><a href="<?php echo esc_url($view['map_url']); ?>" target="_blank" style="color:#ffffff;font-weight:bold;text-decoration:underline;"><?php echo esc_html($view['locker'][0]); ?></a></p>
                 <p style="margin:2px 0 0;color:#ffffff;font-size:15px;line-height:22px;"><?php echo esc_html($view['locker'][1]); ?></p>
             <?php else : ?>

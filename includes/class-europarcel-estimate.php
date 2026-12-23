@@ -18,9 +18,6 @@ if (!defined('ABSPATH')) {
  */
 class EuroParcelComWC_Estimate {
 
-    /** Courier whose lockers get the parcel in two days only seven times out of ten, so they are given a day more */
-    const SLOW_LOCKERS = 2;
-
     /**
      * Days between which an order placed now arrives
      *
@@ -30,10 +27,9 @@ class EuroParcelComWC_Estimate {
      * @since    2.0.0
      * @param    int|null    $now         Moment of the order, null for now
      * @param    array       $settings    Settings that are not saved yet
-     * @param    int         $more        Days added to the last one
      * @return   array       from and to (Y-m-d), text
      */
-    public static function range($now = null, $settings = array(), $more = 0) {
+    public static function range($now = null, $settings = array()) {
         $settings = array_merge(EuroParcelComWC_Settings::all(), (array) $settings);
         $saturday = !empty($settings['works_saturday']);
         $day = (new DateTimeImmutable('@' . ($now === null ? time() : (int) $now)))->setTimezone(wp_timezone());
@@ -48,7 +44,7 @@ class EuroParcelComWC_Estimate {
             $day = self::after($day, 1);
         }
         $from = self::after($day, max(1, (int) $settings['transit_min']));
-        $to = self::after($day, max(1, (int) $settings['transit_min'], (int) $settings['transit_max']) + (int) $more);
+        $to = self::after($day, max(1, (int) $settings['transit_min'], (int) $settings['transit_max']));
         /**
          * Filters the days between which an order placed now arrives.
          *
@@ -58,18 +54,6 @@ class EuroParcelComWC_Estimate {
          */
         list($from, $to) = apply_filters('europarcelcomwc_delivery_range', array($from, $to), $settings);
         return array('from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'text' => self::text($from, $to));
-    }
-
-    /**
-     * Same days for a parcel that goes to a locker
-     *
-     * @since    2.0.0
-     * @param    int[]    $networks    Couriers whose lockers can be chosen, only the chosen one after the choice
-     * @param    array    $settings    Settings that are not saved yet
-     * @return   array
-     */
-    public static function for_lockers($networks, $settings = array()) {
-        return self::range(null, $settings, in_array(self::SLOW_LOCKERS, array_map('intval', $networks), true) ? 1 : 0);
     }
 
     /**

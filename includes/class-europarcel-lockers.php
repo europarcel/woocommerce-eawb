@@ -284,6 +284,10 @@ class EuroParcelComWC_Lockers {
         }
         $states = WC()->countries->get_states('RO');
         $county = isset($states[$address['state']]) ? html_entity_decode($states[$address['state']], ENT_QUOTES, 'UTF-8') : $address['state'];
+        // The county was changed and the town not yet: "in Cluj-Napoca, but the locker is in Cluj-Napoca" asks nothing
+        if ($address['city'] !== '' && self::plain($address['city']) === self::plain($locker['locker_locality'])) {
+            return '';
+        }
         // The map writes the county as a name, sometimes without diacritics
         if ($locker['locker_county'] === '' || self::plain($locker['locker_county']) === self::plain($county) || $locker['locker_county'] === $address['state']) {
             return '';
@@ -311,12 +315,12 @@ class EuroParcelComWC_Lockers {
      * Everything the checkout shows for the chosen locker rate
      *
      * @since    2.0.0
-     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, street, locker, question, near, phone, free, cod
+     * @return   array    instance (0 when locker delivery is not chosen), networks, county, town, street, home, locker, question, near, phone, free, cod
      */
     public static function view() {
         $instance_id = self::chosen_instance();
         // cod tells the script which payment method the prices were made for
-        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'street' => '', 'locker' => null, 'question' => '', 'near' => (bool) EuroParcelComWC_Settings::get('buyer_near'), 'phone' => '', 'free' => EuroParcelComWC_Buyer::cart_state(), 'cod' => EuroParcelComWC_Live_Price::is_cod());
+        $view = array('instance' => $instance_id, 'networks' => array(), 'county' => '', 'town' => '', 'street' => '', 'home' => null, 'locker' => null, 'question' => '', 'near' => (bool) EuroParcelComWC_Settings::get('buyer_near'), 'phone' => '', 'free' => EuroParcelComWC_Buyer::cart_state(), 'cod' => EuroParcelComWC_Live_Price::is_cod());
         if (!$instance_id) {
             return $view;
         }
@@ -331,6 +335,7 @@ class EuroParcelComWC_Lockers {
         $view['town'] = $address['city'];
         // The lockers on the customer's own street come first
         $view['street'] = $address['country'] === 'RO' && WC()->customer ? (string) WC()->customer->get_shipping_address_1() : '';
+        $view['home'] = self::home_rate();
         $view['phone'] = self::phone();
         $locker = self::current($instance_id);
         if ($locker) {
@@ -352,12 +357,36 @@ class EuroParcelComWC_Lockers {
     }
 
     /**
+     * Home delivery offered next to the locker, the way out for a town without lockers
+     *
+     * @since    2.0.0
+     * @return   array|null    id, package (its key), price (text); null when the shop does not deliver home
+     */
+    private static function home_rate() {
+        $chosen = WC()->session ? (array) WC()->session->get('chosen_shipping_methods', array()) : array();
+        foreach (WC()->shipping()->get_packages() as $key => $package) {
+            if (!isset($chosen[$key]) || !self::instance_of($chosen[$key])) {
+                continue;
+            }
+            foreach (isset($package['rates']) ? (array) $package['rates'] : array() as $rate_id => $rate) {
+                if (!preg_match('/^' . self::METHOD . ':\d+_(?:fixed|free)_h2h$/', (string) $rate_id)) {
+                    continue;
+                }
+                $cost = (float) $rate->get_cost() + (WC()->cart->display_prices_including_tax() ? (float) $rate->get_shipping_tax() : 0.0);
+                return array('id' => (string) $rate_id, 'package' => $key, 'price' => $cost > 0 ? html_entity_decode(wp_strip_all_tags(wc_price($cost)), ENT_QUOTES, 'UTF-8') : __('Free', 'europarcel-com'));
+            }
+        }
+        return null;
+    }
+
+    /**
      * What stops an order with locker delivery
      *
      * @since    2.0.0
+     * @param    string|null    $phone    Phone of the order, null when the checkout has no field for it
      * @return   string|null    Message for the customer, null when nothing does
      */
-    public static function problem() {
+    public static function problem($phone) {
         $instance_id = self::chosen_instance();
         if (!$instance_id) {
             return null;
@@ -371,10 +400,23 @@ class EuroParcelComWC_Lockers {
             return $question;
         }
         // Asked for together with the lockers in the checkout, so a shop that only updates the plugin loses no order
-        if (EuroParcelComWC_Settings::get('buyer_near') && strlen(preg_replace('/\D/', '', self::phone())) < 9) {
+        if ($phone !== null && EuroParcelComWC_Settings::get('buyer_near') && !self::is_mobile($phone)) {
             return __('Write your mobile phone number: the code that opens the locker comes there.', 'europarcel-com');
         }
         return null;
+    }
+
+    /**
+     * Whether a phone gets the SMS with the code: a Romanian mobile number, the only one the couriers take for a locker
+     *
+     * The checkout scripts have the same rule in isMobile() of europarcel-lockers.js.
+     *
+     * @since    2.0.0
+     * @param    string    $phone    Phone as it was typed
+     * @return   bool
+     */
+    private static function is_mobile($phone) {
+        return (bool) preg_match('/^(?:(?:\+|00)400?|40|0)7\d{8}$/', preg_replace('/[^\d+]/', '', (string) $phone));
     }
 
     /**
@@ -383,7 +425,7 @@ class EuroParcelComWC_Lockers {
      * @since    2.0.0
      * @return   string
      */
-    private static function phone() {
+    public static function phone() {
         $customer = WC()->customer;
         $phone = $customer ? trim((string) $customer->get_shipping_phone()) : '';
         return $phone === '' && $customer ? trim((string) $customer->get_billing_phone()) : $phone;
@@ -395,7 +437,7 @@ class EuroParcelComWC_Lockers {
      * @since    2.0.0
      * @param    int       $carrier_id    Courier
      * @param    string    $county        County code of WooCommerce, like CJ
-     * @return   array|WP_Error    List of id, carrier_id, name, address, locality, dropoff, lat, lng (0 when not known), hours, card
+     * @return   array|WP_Error    List of id, carrier_id, name, address, locality, dropoff, lat, lng (0 when not known), hours, card (null when not known)
      */
     public static function in_county($carrier_id, $county) {
         $states = WC()->countries->get_states('RO');
@@ -403,7 +445,7 @@ class EuroParcelComWC_Lockers {
             return array();
         }
         // The number changes together with what is kept for each locker
-        $cache = 'europarcelcomwc_lck2_' . $carrier_id . '_' . $county;
+        $cache = 'europarcelcomwc_lck3_' . $carrier_id . '_' . $county;
         $list = get_transient($cache);
         if (is_array($list)) {
             return $list;
@@ -431,7 +473,7 @@ class EuroParcelComWC_Lockers {
                     'lat' => isset($locker['coordinates']['lat']) ? round((float) $locker['coordinates']['lat'], 5) : 0.0,
                     'lng' => isset($locker['coordinates']['long']) ? round((float) $locker['coordinates']['long'], 5) : 0.0,
                     'hours' => self::hours(isset($locker['schedule']) ? $locker['schedule'] : null),
-                    'card' => isset($locker['payment_type']) && is_string($locker['payment_type']) && stripos($locker['payment_type'], 'card') !== false,
+                    'card' => empty($locker['payment_type']) || !is_string($locker['payment_type']) ? null : stripos($locker['payment_type'], 'card') !== false,
                 );
             }
         }
@@ -476,20 +518,17 @@ class EuroParcelComWC_Lockers {
      *
      * @since    2.0.0
      * @param    array    $groups    Hours kept for a locker
-     * @return   string   Empty when they are not known
+     * @return   string   Empty when they are not known and for a locker that is always open, as almost all are
      */
     public static function hours_text($groups) {
         global $wp_locale;
         $texts = array();
         foreach ((array) $groups as $group) {
             list($first, $last, $from, $to) = $group;
-            if ($from === '00:00' && in_array($to, array('00:00', '23:59', '24:00'), true)) {
-                $hours = __('open day and night', 'europarcel-com');
-            } else {
-                $hours = $from . ' – ' . $to;
-            }
+            $is_open = $from === '00:00' && in_array($to, array('00:00', '23:59', '24:00'), true);
+            $hours = $is_open ? __('open day and night', 'europarcel-com') : $from . ' – ' . $to;
             if ($first === 1 && $last === 7) {
-                return $hours;
+                return $is_open ? '' : $hours;
             }
             $names = array_map(function ($day) use ($wp_locale) {
                 return $wp_locale->get_weekday_abbrev($wp_locale->get_weekday($day % 7));
