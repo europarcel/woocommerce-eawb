@@ -7,9 +7,8 @@ if (!defined('ABSPATH')) {
 /**
  * EuroParcel Checkout Handler
  *
- * Handles checkout functionality for both WooCommerce Classic and Blocks
- * checkout types. Manages locker selection, AJAX handlers, and script
- * enqueuing for the checkout process.
+ * The locker choice at checkout: the button and the chosen locker under the
+ * delivery methods, on the classic checkout and on the checkout block.
  *
  * @link       https://eawb.ro
  * @since      1.0.9
@@ -17,16 +16,10 @@ if (!defined('ABSPATH')) {
  * @package    Europarcel
  * @subpackage Europarcel/includes
  */
-require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-constants.php';
-require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-customer.php';
 require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-order-locker.php';
 
 /**
  * EuroParcel Checkout Class
- *
- * Manages checkout integration for both Classic and Blocks checkout.
- * Handles smart initialization, script enqueuing, and AJAX functionality
- * for locker selection and shipping updates.
  *
  * @since      1.0.9
  * @package    Europarcel
@@ -35,350 +28,248 @@ require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-order-lock
  */
 class EuroParcelComWC_Checkout {
 
-    /**
-     * Whether the current checkout is blocks-based
-     *
-     * @since    1.0.9
-     * @access   private
-     * @var      bool    $is_blocks_checkout    True if blocks checkout detected
-     */
-    private $is_blocks_checkout = false;
+    const SPACE = 'europarcel-com';
+    const NONCE = 'europarcel_locker_nonce';
+    const MAP_URL = 'https://maps.europarcel.com/';
 
     /**
-     * Initialize the checkout handler
+     * Register the hooks
      *
-     * Constructor kept minimal - actual initialization happens
-     * via smart_init method to detect checkout type first.
-     *
-     * @since    1.0.9
+     * @since    2.0.0
      */
-    public function __construct() {
-        // Constructor kept minimal - initialization happens via smart_init
+    public function register() {
+        add_action('wp_enqueue_scripts', array($this, 'enqueue_classic'));
+        add_action('woocommerce_review_order_after_shipping', array($this, 'classic_row'));
+        add_action('woocommerce_after_shipping_rate', array($this, 'cart_rate_locker'), 10, 2);
+        add_filter('woocommerce_cart_shipping_packages', array('EuroParcelComWC_Live_Price', 'mark_packages'));
+
+        foreach (array('europarcelcomwc_update_locker_shipping' => 'ajax_choose', 'europarcelcomwc_keep_locker' => 'ajax_keep', 'europarcelcomwc_lockers' => 'ajax_lockers') as $action => $method) {
+            add_action('wp_ajax_' . $action, array($this, $method));
+            add_action('wp_ajax_nopriv_' . $action, array($this, $method));
+        }
+
+        add_action('woocommerce_blocks_loaded', array($this, 'extend_store_api'));
+        foreach (array('checkout', 'cart') as $block) {
+            add_action('woocommerce_blocks_' . $block . '_block_registration', array($this, 'register_block_script'));
+        }
     }
 
     /**
-     * Smart initialization - detects checkout type
+     * Scripts and styles of the locker dialog, used by both checkouts
      *
-     * Automatically detects whether the current checkout is Classic
-     * or Blocks-based and initializes the appropriate functionality.
-     *
-     * @since    1.0.9
+     * @since    2.0.0
      */
-    public function smart_init() {
-        // Block cart gets the same script, read-only; the classic cart is served by cart_rate_locker
-        $is_block_cart = is_cart() && has_block('woocommerce/cart');
-        if (!is_checkout() && !$is_block_cart) {
+    public static function register_dialog() {
+        if (wp_script_is('europarcel-lockers', 'registered')) {
             return;
         }
-
-        $this->is_blocks_checkout = has_block('woocommerce/checkout');
-
-        if ($this->is_blocks_checkout || $is_block_cart) {
-            $this->init_blocks_checkout();
-        } else {
-            $this->init_classic_checkout();
+        $plugin = EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php';
+        wp_register_style('europarcel-lockers', plugins_url('assets/css/europarcel-lockers.css', $plugin), array(), EUROPARCELCOM_WC_VERSION);
+        wp_register_script('europarcel-lockers', plugins_url('assets/js/europarcel-lockers.js', $plugin), array('wp-i18n'), EUROPARCELCOM_WC_VERSION, true);
+        wp_set_script_translations('europarcel-lockers', 'europarcel-com', EUROPARCELCOM_WC_ROOT_PATH . '/languages');
+        $counties = array();
+        foreach ((array) WC()->countries->get_states('RO') as $code => $name) {
+            $counties[] = array($code, html_entity_decode($name, ENT_QUOTES, 'UTF-8'));
         }
+        wp_localize_script('europarcel-lockers', 'europarcelLockersData', array(
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce(self::NONCE),
+            'mapUrl' => self::MAP_URL,
+            'counties' => $counties,
+        ));
     }
 
     /**
-     * Initialize blocks checkout
+     * Classic checkout: the button is drawn by classic_row(), the script opens the dialog
      *
-     * Enqueues scripts and localizes data for WooCommerce Blocks checkout.
-     *
-     * @since    1.0.9
+     * @since    2.0.0
      */
-    private function init_blocks_checkout() {
-        wp_enqueue_script('europarcelcom-wc-modal', plugins_url('assets/js/europarcel-modal.js', dirname(__DIR__) . '/europarcel-com.php'), array('jquery'), EUROPARCELCOM_WC_VERSION, true);
-        wp_enqueue_script('europarcelcom-wc-locker-selector', plugins_url('assets/js/europarcel-locker-selector.js', dirname(__DIR__) . '/europarcel-com.php'), array('jquery', 'europarcelcom-wc-modal'), EUROPARCELCOM_WC_VERSION, true);
-        $this->localize_script_data();
-    }
-
-    /**
-     * Initialize classic checkout
-     *
-     * Enqueues scripts and localizes data for WooCommerce Classic checkout.
-     *
-     * @since    1.0.9
-     */
-    private function init_classic_checkout() {
-        wp_enqueue_script('europarcelcom-wc-modal', plugins_url('assets/js/europarcel-modal.js', dirname(__DIR__) . '/europarcel-com.php'), array('jquery'), EUROPARCELCOM_WC_VERSION, true);
-        wp_enqueue_script('europarcelcom-wc-locker-selector', plugins_url('assets/js/europarcel-locker-selector.js', dirname(__DIR__) . '/europarcel-com.php'), array('jquery', 'europarcelcom-wc-modal'), EUROPARCELCOM_WC_VERSION, true);
-        $this->localize_script_data();
-    }
-
-    /**
-     * Prepare and localize script data
-     *
-     * Prepares AJAX data including user lockers, available carriers,
-     * and checkout type information for JavaScript usage.
-     *
-     * @since    1.0.9
-     */
-    private function localize_script_data() {
-        $user_id = get_current_user_id();
-        $user_lockers = null;
-        $instances_lockers = [];
-        $order_lockers = [];
-
-        if ($user_id) {
-            $user_lockers = get_user_meta($user_id, 'europarcelcom_wc_carrier_lockers', true);
-            if (is_array($user_lockers)) {
-                foreach ($user_lockers as $key => $locker) {
-                    $order_lockers[] = $locker['carrier_id'];
-                }
-            }
-        }
-        // Get all shipping method instances from shipping zones
-        $shipping_zones = WC_Shipping_Zones::get_zones();
-        $shipping_zones[] = new WC_Shipping_Zone(0); // Add default/worldwide zone
-
-        foreach ($shipping_zones as $zone_data) {
-            if (is_array($zone_data)) {
-                $zone = new WC_Shipping_Zone($zone_data['id']);
-            } else {
-                $zone = $zone_data;
-            }
-
-            $shipping_methods = $zone->get_shipping_methods();
-            foreach ($shipping_methods as $method) {
-                if (strpos($method->id, 'europarcelcom_wc_shipping') === 0 && $method->enabled === 'yes') {
-                    $settings = get_option('woocommerce_europarcelcom_wc_shipping_' . $method->instance_id . '_settings', []);
-                    if (isset($settings['available_services'])) {
-                        // Ensure available_services is an array, convert string to array if needed
-                        $available_services = $settings['available_services'];
-                        if (!is_array($available_services)) {
-                            $available_services = !empty($available_services) ? [$available_services] : [];
-                        }
-
-                        if (!empty($available_services)) {
-                            $method_services = \EuroparcelComWCShipping\EuroParcelComWC_Constants::getSettingsServices($available_services);
-                            $locker_services = array_filter($method_services, function ($service) {
-                                return $service['service_id'] == 2;
-                            });
-                            if (!empty($locker_services)) {
-                                $instances_lockers[$method->instance_id] = array_column($locker_services, 'carrier_id');
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Session pick (guest, or chosen before logging in) where the instance has no usable saved locker, as calculate_shipping() does
-        $session_locker = WC()->session ? WC()->session->get('locker_info') : null;
-        if (!empty($session_locker['instance_id'])) {
-            $instance_id = $session_locker['instance_id'];
-            $saved_carrier = is_array($user_lockers) ? (int) ($user_lockers[$instance_id]['carrier_id'] ?? 0) : 0;
-            if (!in_array($saved_carrier, array_map('intval', $instances_lockers[$instance_id] ?? []), true)) {
-                $user_lockers = [$instance_id => $session_locker] + (is_array($user_lockers) ? $user_lockers : []);
-            }
-        }
-
-        // Localize script with AJAX parameters
-        $script_data = [
-            'ajax_url' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('europarcel_locker_nonce'),
-            'user_lockers' => $user_lockers,
-            'order_lockers' => $order_lockers,
-            'instances_lockers' => $instances_lockers,
-            'plugin_url' => plugins_url('', dirname(__DIR__) . '/europarcel-com.php'),
-            'checkout_type' => !is_checkout() ? 'cart' : ($this->is_blocks_checkout ? 'blocks' : 'classic'),
-            'locker_logos' => \EuroparcelComWCShipping\EuroParcelComWC_Constants::get_locker_logos(),
-            'i18n' => [
-                'select_locker' => __('Select Locker', 'europarcel-com'),
-                'modify_locker' => __('Modify Locker', 'europarcel-com'),
-                'loading' => __('Loading...', 'europarcel-com'),
-                'no_carriers_configured' => __('No couriers configured for locker delivery.', 'europarcel-com'),
-                'locker_not_saved' => __('The locker could not be saved. Please choose it again.', 'europarcel-com'),
-                'locker_selection_title' => __('Delivery locker selection', 'europarcel-com')
-            ]
-        ];
-
-        wp_localize_script('europarcelcom-wc-locker-selector', 'europarcelcom_wc_ajax', $script_data);
-    }
-
-    /**
-     * AJAX handler for getting locker carriers
-     *
-     * Retrieves available locker carriers for a shipping instance.
-     * Validates nonce and returns carrier data via JSON response.
-     *
-     * @since    1.0.9
-     */
-    public function wp_ajax_europarcelcomwc_get_locker_carriers() {
-        try {
-            // Verify nonce for security
-            if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'europarcel_locker_nonce')) {
-                wp_send_json_error(['message' => __('Security check failed. Please refresh the page and try again.', 'europarcel-com')]);
-                return;
-            }
-            // Get instance ID from the request
-            $instance_id = isset($_POST['instance_id']) ? intval($_POST['instance_id']) : 1;
-            // Create customer instance and get locker carriers
-            $customer = new \EuroparcelComWCShipping\EuroParcelComWC_Customer($instance_id);
-            $locker_carriers = $customer->get_locker_carriers();
-
-            wp_send_json_success([
-                'carriers' => $locker_carriers
-            ]);
-        } catch (\Exception $e) {
-            // Silently handle error - return empty carriers array
-            wp_send_json_success(['carriers' => []]);
-        }
-    }
-
-    /**
-     * AJAX handler for updating locker shipping
-     *
-     * Updates the selected locker information in session and user meta.
-     * Validates nonce and sanitizes all input data.
-     *
-     * @since    1.0.9
-     */
-    public function wp_ajax_europarcelcomwc_update_locker_shipping() {
-        // Verify nonce for security
-        if (!isset($_POST['security']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['security'])), 'europarcel_locker_nonce')) {
-            wp_send_json_error(['message' => __('Security check failed. Please refresh the page and try again.', 'europarcel-com')]);
+    public function enqueue_classic() {
+        if (!is_checkout() || is_order_received_page() || is_checkout_pay_page()) {
             return;
         }
-
-        $instance_id = isset($_POST['instance_id']) && is_numeric($_POST['instance_id']) ? absint($_POST['instance_id']) : 0;
-        $carrier_id = isset($_POST['carrier_id']) && is_numeric($_POST['carrier_id']) ? absint($_POST['carrier_id']) : 0;
-        $customer = new \EuroparcelComWCShipping\EuroParcelComWC_Customer($instance_id);
-        // Only a locker network this instance offers
-        if (isset($_POST['locker_id']) && is_scalar($_POST['locker_id']) && $instance_id && in_array($carrier_id, array_map('intval', $customer->get_locker_carriers()), true)) {
-            $locker_info = array(
-                'locker_id' => sanitize_text_field(wp_unslash($_POST['locker_id'])),
-                'carrier_id' => $carrier_id,
-                'instance_id' => $instance_id,
-                'carrier_name' => isset($_POST['carrier_name']) ? sanitize_text_field(wp_unslash($_POST['carrier_name'])) : '',
-                'locker_name' => isset($_POST['locker_name']) ? sanitize_text_field(wp_unslash($_POST['locker_name'])) : '',
-                'locker_address' => isset($_POST['locker_address']) ? sanitize_text_field(wp_unslash($_POST['locker_address'])) : '',
-                'locker_locality' => isset($_POST['locker_locality']) ? sanitize_text_field(wp_unslash($_POST['locker_locality'])) : '',
-                'locker_county' => isset($_POST['locker_county']) ? sanitize_text_field(wp_unslash($_POST['locker_county'])) : ''
-            );
-            WC()->session->set('locker_info', $locker_info);
-            
-            $packages = WC()->cart->get_shipping_packages();
-            foreach ($packages as $package_key => $package) {
-                WC()->session->set('shipping_for_package_' . $package_key, false);
-            }
-            $user_lockers = [$locker_info['instance_id'] => $locker_info];
-            $user_id = get_current_user_id();
-            if ($user_id) {
-                $user_lockers = get_user_meta($user_id, 'europarcelcom_wc_carrier_lockers', true);
-                if (is_array($user_lockers) && $locker_info['instance_id']) {
-                    $user_lockers = [$locker_info['instance_id'] => $locker_info] + $user_lockers;
-                    update_user_meta($user_id, 'europarcelcom_wc_carrier_lockers', $user_lockers);
-                } else {
-                    update_user_meta($user_id, 'europarcelcom_wc_carrier_lockers', [$locker_info['instance_id'] => $locker_info]);
-                    $user_lockers = get_user_meta($user_id, 'europarcelcom_wc_carrier_lockers', true);
-                }
-            }
-            $order_lockers = [];
-            if (is_array($user_lockers)) {
-                foreach ($user_lockers as $key => $locker) {
-                    $order_lockers[] = $locker['carrier_id'];
-                }
-            }
-            wp_send_json_success(['user_locker' => $user_lockers, 'order_lockers' => $order_lockers]);
-        } else {
-            wp_send_json_error(['message' => __('This locker is not available for the selected shipping method. Please choose another locker.', 'europarcel-com')]);
+        self::register_dialog();
+        $plugin = EUROPARCELCOM_WC_ROOT_PATH . '/europarcel-com.php';
+        wp_enqueue_style('europarcel-lockers');
+        if (has_block('woocommerce/checkout')) {
+            return;
         }
-        wp_die();
+        wp_enqueue_script('europarcel-checkout', plugins_url('assets/js/europarcel-checkout.js', $plugin), array('jquery', 'europarcel-lockers'), EUROPARCELCOM_WC_VERSION, true);
+        // The courier charges for payment at delivery, so the price changes with the payment method
+        wp_localize_script('europarcel-checkout', 'europarcelCheckoutData', array(
+            'codGateways' => EuroParcelComWC_Lockers::has_live_price() ? array_values((array) EuroParcelComWC_Settings::get('cod_gateways')) : array(),
+        ));
     }
 
     /**
-     * Check if the chosen shipping method requires a locker and if one is selected
+     * Checkout and cart blocks: load the script that draws the locker under the delivery methods
      *
-     * Shared validation logic used by both Classic and Blocks checkout.
-     * Returns null if validation passes, or an error message string if it fails.
+     * @since    2.0.0
+     * @param    \Automattic\WooCommerce\Blocks\Integrations\IntegrationRegistry    $registry    Scripts of the block
+     */
+    public function register_block_script($registry) {
+        require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-blocks.php';
+        $registry->register(new EuroParcelComWC_Blocks());
+    }
+
+    /**
+     * Locker data in the answers of the Store API, and the update the block asks for
+     *
+     * @since    2.0.0
+     */
+    public function extend_store_api() {
+        if (!function_exists('woocommerce_store_api_register_endpoint_data')) {
+            return;
+        }
+        woocommerce_store_api_register_endpoint_data(array(
+            'endpoint' => \Automattic\WooCommerce\StoreApi\Schemas\V1\CartSchema::IDENTIFIER,
+            'namespace' => self::SPACE,
+            'data_callback' => array('EuroParcelComWC_Lockers', 'view'),
+            'schema_callback' => array($this, 'store_api_schema'),
+            'schema_type' => ARRAY_A,
+        ));
+        woocommerce_store_api_register_update_callback(array(
+            'namespace' => self::SPACE,
+            'callback' => array($this, 'store_api_update'),
+        ));
+    }
+
+    /**
+     * What the locker data of the Store API looks like
+     *
+     * @since    2.0.0
+     * @return   array
+     */
+    public function store_api_schema() {
+        $field = function ($description, $type) {
+            return array('description' => $description, 'type' => $type, 'context' => array('view', 'edit'), 'readonly' => true);
+        };
+        return array(
+            'instance' => $field('Shipping zone method of the chosen locker rate, 0 without one.', 'integer'),
+            'networks' => $field('Locker networks the customer can choose from.', 'array'),
+            'county' => $field('County of the address.', 'string'),
+            'town' => $field('Town of the address.', 'string'),
+            'locker' => $field('Chosen locker.', array('object', 'null')),
+            'question' => $field('Question about a locker that is far from the address.', 'string'),
+        );
+    }
+
+    /**
+     * The checkout block changed the locker or the payment method
+     *
+     * @since    2.0.0
+     * @param    array    $data    action (choose, keep, payment) and its values
+     * @throws   \Automattic\WooCommerce\StoreApi\Exceptions\RouteException    Message for the customer
+     */
+    public function store_api_update($data) {
+        $action = isset($data['action']) ? sanitize_key($data['action']) : '';
+        if ($action === 'choose' && !$this->choose($data)) {
+            throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException('europarcel_locker_refused', esc_html(self::refused_message()), 400);
+        }
+        if ($action === 'keep') {
+            EuroParcelComWC_Lockers::keep(EuroParcelComWC_Lockers::chosen_instance());
+        }
+        if ($action === 'payment') {
+            WC()->session->set('chosen_payment_method', isset($data['method']) ? sanitize_text_field($data['method']) : '');
+        }
+    }
+
+    /**
+     * Save a locker sent by the browser
+     *
+     * @since    2.0.0
+     * @param    array    $data    Unslashed values: instance_id, locker_id, carrier_id and the texts of the locker
+     * @return   bool
+     */
+    private function choose($data) {
+        $locker = array();
+        foreach (array('locker_id', 'carrier_id', 'carrier_name', 'locker_name', 'locker_address', 'locker_locality', 'locker_county') as $key) {
+            $locker[$key] = isset($data[$key]) && is_scalar($data[$key]) ? mb_substr(sanitize_text_field($data[$key]), 0, 200) : '';
+        }
+        $locker['carrier_id'] = absint($locker['carrier_id']);
+        return EuroParcelComWC_Lockers::choose(isset($data['instance_id']) ? absint($data['instance_id']) : 0, $locker);
+    }
+
+    /**
+     * Message for a locker the shipping method does not offer
+     *
+     * @since    2.0.0
+     * @return   string
+     */
+    private static function refused_message() {
+        return __('This locker is not available for the selected shipping method. Please choose another locker.', 'europarcel-com');
+    }
+
+    /**
+     * Stop a request without a valid nonce
+     *
+     * @since    2.0.0
+     */
+    private function check_nonce() {
+        if (!check_ajax_referer(self::NONCE, 'security', false)) {
+            wp_send_json_error(array('message' => __('Security check failed. Please refresh the page and try again.', 'europarcel-com')), 403);
+        }
+    }
+
+    /**
+     * AJAX: the customer chose a locker on the classic checkout
+     *
+     * @since    2.0.0
+     */
+    public function ajax_choose() {
+        $this->check_nonce();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above, values are cleaned in choose()
+        if (!$this->choose(wp_unslash($_POST))) {
+            wp_send_json_error(array('message' => self::refused_message()), 400);
+        }
+        wp_send_json_success();
+    }
+
+    /**
+     * AJAX: the customer keeps the locker for another address
+     *
+     * @since    2.0.0
+     */
+    public function ajax_keep() {
+        $this->check_nonce();
+        EuroParcelComWC_Lockers::keep(EuroParcelComWC_Lockers::chosen_instance());
+        wp_send_json_success();
+    }
+
+    /**
+     * AJAX: lockers of a county for the list next to the map, the same for everybody
+     *
+     * @since    2.0.0
+     */
+    public function ajax_lockers() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- public list, nothing is changed
+        $instance_id = isset($_GET['instance_id']) ? absint($_GET['instance_id']) : 0;
+        $county = isset($_GET['county']) ? strtoupper(sanitize_key(wp_unslash($_GET['county']))) : '';
+        // phpcs:enable
+        $list = array();
+        $refused = null;
+        foreach (EuroParcelComWC_Lockers::networks($instance_id) as $carrier_id) {
+            $lockers = EuroParcelComWC_Lockers::in_county($carrier_id, $county);
+            if (is_wp_error($lockers)) {
+                $refused = $lockers;
+                continue;
+            }
+            $list = array_merge($list, $lockers);
+        }
+        if (!$list && $refused) {
+            wp_send_json_error(array('message' => __('The list of lockers did not load.', 'europarcel-com')), 503);
+        }
+        wp_send_json_success($list);
+    }
+
+    /**
+     * Stop an order with locker delivery and no locker, or with one that is far from the address
      *
      * @since    1.0.9
-     * @return   string|null    Error message if locker not selected, null if valid
+     * @return   string|null    Message for the customer, null when the order can be placed
      */
     public static function check_locker_selection() {
-        $chosen_methods = WC()->session->get('chosen_shipping_methods', []);
-
-        if (empty($chosen_methods)) {
-            return null;
-        }
-
-        $is_locker = false;
-        $instance_id = null;
-
-        foreach ($chosen_methods as $method) {
-            if (strpos($method, 'europarcelcom_wc_shipping') !== false && strpos($method, '_locker') !== false) {
-                $is_locker = true;
-                $parts = explode(':', $method);
-                if (isset($parts[1]) && preg_match('/^(\d+)/', $parts[1], $matches)) {
-                    $instance_id = $matches[1];
-                }
-                break;
-            }
-        }
-
-        if (!$is_locker) {
-            return null;
-        }
-
-        // Only lockers of a network the instance still offers (same check as calculate_shipping)
-        $locker_carriers = $instance_id !== null ? array_map('intval', (new \EuroparcelComWCShipping\EuroParcelComWC_Customer($instance_id))->get_locker_carriers()) : [];
-
-        // Check session locker_info
-        $locker_info = WC()->session->get('locker_info');
-        if (!empty($locker_info) && !empty($locker_info['locker_id'])) {
-            if ($instance_id === null || (isset($locker_info['instance_id']) && $locker_info['instance_id'] == $instance_id && in_array((int) ($locker_info['carrier_id'] ?? 0), $locker_carriers, true))) {
-                return null;
-            }
-        }
-
-        // Check saved user lockers
-        $user_id = get_current_user_id();
-        if ($user_id && $instance_id !== null) {
-            $user_lockers = get_user_meta($user_id, 'europarcelcom_wc_carrier_lockers', true);
-            if (is_array($user_lockers) && isset($user_lockers[$instance_id]) && !empty($user_lockers[$instance_id]['locker_id']) && in_array((int) ($user_lockers[$instance_id]['carrier_id'] ?? 0), $locker_carriers, true)) {
-                return null;
-            }
-        }
-
-        return __('Please select a delivery locker before placing your order.', 'europarcel-com');
-    }
-
-    /**
-     * Validate locker selection for classic checkout
-     *
-     * Hooked to woocommerce_after_checkout_validation.
-     *
-     * @since    1.0.9
-     * @param    array       $data      Checkout posted data
-     * @param    WP_Error    $errors    Validation errors object
-     */
-    public function validate_checkout_locker($data, $errors) {
-        $message = self::check_locker_selection();
-        if ($message) {
-            $errors->add('europarcel_locker_required', $message);
-        }
-    }
-
-    /**
-     * Validate locker selection for blocks checkout
-     *
-     * Hooked to woocommerce_store_api_checkout_update_order_from_request.
-     *
-     * @since    1.0.9
-     * @param    WC_Order                                          $order     The order being created
-     * @param    \Automattic\WooCommerce\StoreApi\Routes\V1\Checkout    $request   The checkout request
-     */
-    public function validate_blocks_checkout_locker($order, $request) {
-        $message = self::check_locker_selection();
-        if ($message) {
-            throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
-                'europarcel_locker_required',
-                $message,
-                400
-            );
-        }
+        return EuroParcelComWC_Lockers::problem();
     }
 
     /**
@@ -389,76 +280,30 @@ class EuroParcelComWC_Checkout {
      * @param    int                 $index     Package index
      */
     public function cart_rate_locker($method, $index) {
-        if (!is_cart() || is_checkout() || $method->get_method_id() !== 'europarcelcom_wc_shipping') {
+        if (!is_cart() || is_checkout() || $method->get_method_id() !== EuroParcelComWC_Lockers::METHOD) {
             return;
         }
-        $chosen_methods = WC()->session->get('chosen_shipping_methods', []);
+        $chosen_methods = WC()->session->get('chosen_shipping_methods', array());
         $meta = $method->get_meta_data();
-        if (($chosen_methods[$index] ?? '') !== $method->get_id() || empty($meta['_europarcel_locker_name'])) {
+        if (!isset($chosen_methods[$index]) || $chosen_methods[$index] !== $method->get_id() || empty($meta['_europarcel_locker_name'])) {
             return;
         }
-        $address = implode(', ', array_filter([$meta['_europarcel_locker_address'], $meta['_europarcel_locker_locality'], $meta['_europarcel_locker_county']], 'strlen'));
+        $address = implode(', ', array_filter(array($meta['_europarcel_locker_address'], $meta['_europarcel_locker_locality'], $meta['_europarcel_locker_county']), 'strlen'));
         echo wp_kses_post(EuroParcelComWC_Order_Locker::render($meta['carrier_id'], $meta['_europarcel_locker_name'], $address));
     }
 
     /**
-     * Display locker selection button for classic checkout
+     * Row under the delivery methods of the classic checkout: the chosen locker and the button
      *
-     * Called by woocommerce_review_order_after_shipping hook to display
-     * the locker selection button in classic checkout when applicable.
+     * WooCommerce draws the row again at every change of the address or of the method.
      *
-     * @since    1.0.9
+     * @since    2.0.0
      */
-    public function classic_checkout_button() {
-        if (!is_checkout()) {
+    public function classic_row() {
+        $view = is_checkout() ? EuroParcelComWC_Lockers::view() : array('instance' => 0);
+        if (!$view['instance']) {
             return;
         }
-
-        $shipping_methods = WC()->session->get('chosen_shipping_methods');
-
-        if (!is_array($shipping_methods) || empty($shipping_methods[0])) {
-            return;
-        }
-
-        $shipping_method = explode(':', $shipping_methods[0]);
-
-        // Check if it's a europarcel shipping method
-        // Handle both 'europarcelcom_wc_shipping' and 'europarcelcom_wc_shipping_X' formats
-        if (empty($shipping_method[0]) || strpos($shipping_method[0], 'europarcelcom_wc_shipping') !== 0) {
-            return;
-        }
-
-        // Check if the selected shipping method is a locker delivery option
-        // Locker rates have '_locker' suffix in their ID
-        $full_rate_id = $shipping_methods[0];
-        if (strpos($full_rate_id, '_locker') === false) {
-            return;
-        }
-
-        // Get the instance ID - could be from session format or embedded in method ID
-        $instance_id = '1'; // default
-        if (isset($shipping_method[1])) {
-            // From session format: europarcelcom_wc_shipping:1_free_locker or europarcelcom_wc_shipping:1_fixed_locker
-            // Extract only the numeric instance ID (remove suffixes like _free_locker, _fixed_locker, etc.)
-            $instance_part = $shipping_method[1];
-            if (preg_match('/^(\d+)/', $instance_part, $matches)) {
-                $instance_id = $matches[1];
-            }
-        } else {
-            // From embedded format: europarcelcom_wc_shipping_1
-            $parts = explode('_', $shipping_method[0]);
-            if (count($parts) >= 3 && is_numeric(end($parts))) {
-                $instance_id = end($parts);
-            }
-        }
-
-        // Output button
-        echo '<tr class="europarcel-locker-selection">';
-        echo '<th></th>';
-        echo '<td>';
-        echo '<button type="button" class="button alt wp-element-button" onclick="openLockerSelector()" style="width: 100%">' . esc_html__('Select Locker', 'europarcel-com') . '</button>';
-        echo '<div class="europarcel-location-details" id="europarcel-location-details" style="display: none;"></div>';
-        echo '</td>';
-        echo '</tr>';
+        wc_get_template('checkout/europarcel-locker.php', array('view' => $view), '', EUROPARCELCOM_WC_ROOT_PATH . '/templates/');
     }
 }

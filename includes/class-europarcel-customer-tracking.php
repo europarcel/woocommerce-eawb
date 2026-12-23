@@ -184,8 +184,8 @@ class EuroParcelComWC_Customer_Tracking {
      * @return   array
      */
     public static function add_order_action($actions, $order) {
-        // The list draws many orders, so only those known to have an AWB are looked up
-        if (!$order->get_meta(EuroParcelComWC_Awb::AWB_META)) {
+        // The list draws many orders, so only those known to have an AWB are looked up; the page of an order has its own box
+        if (is_wc_endpoint_url('view-order') || !$order->get_meta(EuroParcelComWC_Awb::AWB_META)) {
             return $actions;
         }
         $parcels = self::parcels($order);

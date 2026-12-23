@@ -1,0 +1,105 @@
+/* Parcel of an order, as the customer sees it. Colours and letters come from the theme. */
+.europarcel-tracking {
+	margin: 0 0 2em;
+}
+
+.europarcel-parcel {
+	padding: 1.25em;
+	border: 1px solid rgba(128, 128, 128, 0.35);
+	border-radius: 6px;
+}
+
+.europarcel-parcel + .europarcel-parcel {
+	margin-top: 1em;
+}
+
+.europarcel-parcel__head {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+}
+
+.europarcel-parcel__logo {
+	flex: none;
+	box-sizing: border-box;
+	width: 72px;
+	height: 40px;
+	padding: 4px;
+	border-radius: 4px;
+	background: #fff;
+	object-fit: contain;
+}
+
+.europarcel-tracking .europarcel-parcel p {
+	margin: 0;
+}
+
+.europarcel-tracking .europarcel-parcel__text {
+	font-size: 1.15em;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.europarcel-parcel__awb,
+.europarcel-parcel__at {
+	opacity: 0.75;
+}
+
+.europarcel-tracking .europarcel-parcel__steps {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 4px;
+	margin: 1.25em 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.europarcel-tracking .europarcel-parcel__steps li {
+	margin: 0;
+	padding: 0.5em 0.25em 0 0;
+	border-top: 4px solid rgba(128, 128, 128, 0.3);
+	font-size: 0.85em;
+	line-height: 1.3;
+	list-style: none;
+}
+
+.europarcel-tracking .europarcel-parcel__steps .is-done {
+	border-top-color: #00844a;
+}
+
+.europarcel-parcel__steps [aria-current] {
+	font-weight: 600;
+}
+
+.europarcel-tracking .europarcel-parcel__help {
+	margin-top: 1em;
+}
+
+.europarcel-tracking .europarcel-parcel__events {
+	margin: 1em 0 0;
+	padding: 0;
+	font-size: 0.9em;
+	list-style: none;
+}
+
+.europarcel-tracking .europarcel-parcel__events li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.75em;
+	margin: 0;
+	padding: 0.35em 0;
+	list-style: none;
+}
+
+.europarcel-parcel__at {
+	flex: none;
+	min-width: 7.5em;
+}
+
+.europarcel-tracking .europarcel-parcel__action {
+	margin-top: 1.25em;
+}
+
+.europarcel-parcel__action .button {
+	display: inline-block;
+}

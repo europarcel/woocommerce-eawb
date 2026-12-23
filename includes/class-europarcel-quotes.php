@@ -118,7 +118,7 @@ class EuroParcelComWC_Quotes {
      * @param    string    $handover    door or locker
      * @return   string    Offer key, empty without offers
      */
-    private static function recommended($offers, $handover) {
+    public static function recommended($offers, $handover) {
         $usual = array_values(array_filter($offers, function ($offer) use ($handover) {
             return $offer['handover'] === $handover;
         }));

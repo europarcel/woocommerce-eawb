@@ -561,37 +561,13 @@ class EuroParcelComWC_Rest {
      * @return   array|WP_Error    List of id, name, address, locality
      */
     public static function lockers($request) {
-        $states = WC()->countries->get_states('RO');
-        $county = strtoupper(sanitize_key((string) $request->get_param('county')));
-        $carrier_id = absint($request->get_param('carrier_id'));
-        if (!$carrier_id || !isset($states[$county])) {
-            return array();
+        $list = EuroParcelComWC_Lockers::in_county(absint($request->get_param('carrier_id')), strtoupper(sanitize_key((string) $request->get_param('county'))));
+        if (is_wp_error($list) || !rest_sanitize_boolean($request->get_param('dropoff'))) {
+            return $list;
         }
-        $cache = 'europarcelcomwc_lck_' . $carrier_id . '_' . $county;
-        $list = get_transient($cache);
-        if (!is_array($list)) {
-            $response = EuroParcelComWC_Api::get('locations/fixedlocations/RO', array('carrier_id' => $carrier_id, 'county_name' => remove_accents(html_entity_decode($states[$county], ENT_QUOTES, 'UTF-8'))), 30);
-            if (is_wp_error($response)) {
-                return $response;
-            }
-            $list = array();
-            foreach ($response as $locker) {
-                if (!empty($locker['is_active'])) {
-                    $list[] = array(
-                        'id' => absint($locker['id']),
-                        'carrier_id' => $carrier_id,
-                        'name' => sanitize_text_field((string) $locker['name']),
-                        'address' => sanitize_text_field((string) $locker['address']),
-                        'locality' => sanitize_text_field((string) $locker['locality_name']),
-                        'dropoff' => !empty($locker['allows_drop_off']),
-                    );
-                }
-            }
-            set_transient($cache, $list, 12 * HOUR_IN_SECONDS);
-        }
-        return rest_sanitize_boolean($request->get_param('dropoff')) ? array_values(array_filter($list, function ($locker) {
+        return array_values(array_filter($list, function ($locker) {
             return $locker['dropoff'];
-        })) : $list;
+        }));
     }
 
     /**

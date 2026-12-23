@@ -110,19 +110,6 @@ function europarcelcom_wc_shipping_add($methods) {
 }
 
 /**
- * Enqueue admin styles and scripts
- * 
- * @since    1.0.9
- */
-add_action('admin_enqueue_scripts', function () {
-    $current_screen = get_current_screen();
-    if (is_admin() && $current_screen && strpos($current_screen->id, 'woocommerce_page_wc-settings') !== false) {
-        wp_enqueue_style('europarcel-admin', plugins_url('assets/css/europarcel-admin.css', __FILE__), array(), EUROPARCELCOM_WC_VERSION);
-        wp_enqueue_script('europarcel-admin', plugins_url('assets/js/europarcel-admin.js', __FILE__), array('jquery', 'select2'), EUROPARCELCOM_WC_VERSION, true);
-    }
-});
-
-/**
  * Initialize the main plugin class
  * 
  * @since    1.0.9
@@ -157,7 +144,7 @@ add_action('woocommerce_store_api_checkout_update_order_from_request', function(
     if ($message) {
         throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
             'europarcel_locker_required',
-            $message,
+            esc_html($message),
             400
         );
     }

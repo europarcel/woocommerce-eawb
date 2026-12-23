@@ -85,7 +85,7 @@ class EuroParcelComWC_Main {
 	 * @since    1.0.9
 	 */
 	private function load_dependencies() {
-		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'rest', 'customer-tracking', 'privacy') as $class) {
+		foreach (array('constants', 'settings', 'access', 'api', 'api-errors', 'account', 'currency', 'status', 'shipments', 'address-parser', 'product-customs', 'draft', 'quotes', 'fulfillments', 'awb', 'tracking', 'queue', 'views', 'lockers', 'live-price', 'rest', 'customer-tracking', 'privacy') as $class) {
 			require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-' . $class . '.php';
 		}
 		require_once EUROPARCELCOM_WC_ROOT_PATH . '/includes/class-europarcel-checkout.php';
@@ -98,31 +98,19 @@ class EuroParcelComWC_Main {
 	/**
 	 * Define WooCommerce hooks
 	 *
-	 * Initializes the checkout handler and registers all necessary
-	 * WordPress hooks for AJAX functionality and checkout integration.
+	 * The checkout, the locker in the order views and e-mails, and the
+	 * locker details in the admin order.
 	 *
 	 * @since    1.0.9
 	 */
 	private function define_woocommerce_hooks() {
 		$this->checkout_handler = new EuroParcelComWC_Checkout();
-
-		// Register AJAX handlers for locker functionality
-		add_action('wp_ajax_europarcelcomwc_get_locker_carriers', array($this->checkout_handler, 'wp_ajax_europarcelcomwc_get_locker_carriers'));
-		add_action('wp_ajax_nopriv_europarcelcomwc_get_locker_carriers', array($this->checkout_handler, 'wp_ajax_europarcelcomwc_get_locker_carriers'));
-		add_action('wp_ajax_europarcelcomwc_update_locker_shipping', array($this->checkout_handler, 'wp_ajax_europarcelcomwc_update_locker_shipping'));
-		add_action('wp_ajax_nopriv_europarcelcomwc_update_locker_shipping', array($this->checkout_handler, 'wp_ajax_europarcelcomwc_update_locker_shipping'));
-
-		// Smart initialization for both checkout types
-		add_action('wp_footer', array($this->checkout_handler, 'smart_init'));
-
-		// Classic checkout integration
-		add_action('woocommerce_review_order_after_shipping', array($this->checkout_handler, 'classic_checkout_button'));
-		add_action('woocommerce_after_shipping_rate', array($this->checkout_handler, 'cart_rate_locker'), 10, 2);
+		$this->checkout_handler->register();
 
 		// Buyer order views and emails: locker row after shipping in the order totals
 		add_filter('woocommerce_get_order_item_totals', array(new EuroParcelComWC_Order_Locker(), 'add_order_item_totals_row'), 10, 3);
 
-		// Admin order view — render locker details inline under the shipping line item
+		// Admin order view: locker details under the shipping line item
 		if (is_admin()) {
 			$admin_order = new EuroParcelComWC_Admin_Order();
 			add_action('woocommerce_after_order_itemmeta', array($admin_order, 'render_shipping_item_details'), 10, 3);

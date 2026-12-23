@@ -68,6 +68,23 @@ class EuroParcelComWC_Currency {
     }
 
     /**
+     * Amount in another currency
+     *
+     * @since    2.0.0
+     * @param    float     $amount    Amount
+     * @param    string    $from      Currency of the amount
+     * @param    string    $to        Currency wanted
+     * @return   float|null    Null without a rate
+     */
+    public static function convert($amount, $from, $to) {
+        if ($from === $to) {
+            return (float) $amount;
+        }
+        $ron = self::to_ron($amount, $from);
+        return $ron === null ? null : self::from_ron($ron, $to);
+    }
+
+    /**
      * Amount from RON to another currency
      *
      * @since    2.0.0
@@ -94,7 +111,11 @@ class EuroParcelComWC_Currency {
         if (!empty($saved['checked']) && $saved['checked'] > time() - $wait) {
             return $saved;
         }
-        $response = wp_remote_get(self::RATES_URL, array('timeout' => 8, 'user-agent' => 'eAWB-WooCommerce/' . EUROPARCELCOM_WC_VERSION));
+        $timeout = EuroParcelComWC_Api::seconds(8);
+        if ($timeout < 0.2) {
+            return $saved;
+        }
+        $response = wp_remote_get(self::RATES_URL, array('timeout' => $timeout, 'user-agent' => 'eAWB-WooCommerce/' . EUROPARCELCOM_WC_VERSION));
         $body = is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200 ? '' : wp_remote_retrieve_body($response);
         $rates = array();
         if (preg_match_all('/<Rate currency="([A-Z]{3})"(?: multiplier="(\d+)")?>([\d.]+)<\/Rate>/', $body, $matches, PREG_SET_ORDER)) {

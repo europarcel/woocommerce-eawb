@@ -97,6 +97,42 @@ class EuroParcelComWC_Api {
     }
 
     /**
+     * Moment when the requests must be over, 0 without a limit
+     *
+     * @since    2.0.0
+     * @var      float
+     */
+    private static $deadline = 0.0;
+
+    /**
+     * Run something that asks eAWB while a customer waits: all its requests together get this many seconds
+     *
+     * @since    2.0.0
+     * @param    int         $seconds    Seconds for all the requests
+     * @param    callable    $work       What to run
+     * @return   mixed    What it returns
+     */
+    public static function within($seconds, $work) {
+        self::$deadline = microtime(true) + $seconds;
+        try {
+            return call_user_func($work);
+        } finally {
+            self::$deadline = 0.0;
+        }
+    }
+
+    /**
+     * Seconds a request may take now
+     *
+     * @since    2.0.0
+     * @param    int    $wanted    Seconds without a limit
+     * @return   float    0 when the time is over
+     */
+    public static function seconds($wanted) {
+        return self::$deadline ? max(0.0, min($wanted, round(self::$deadline - microtime(true), 2))) : (float) $wanted;
+    }
+
+    /**
      * Send the request and read the answer
      *
      * @since    2.0.0
@@ -112,6 +148,10 @@ class EuroParcelComWC_Api {
         $key = $key === null ? EuroParcelComWC_Settings::api_key() : $key;
         if ($key === '') {
             return new WP_Error('europarcelcomwc_not_connected', __('The shop is not connected to eAWB yet.', 'europarcel-com'), array('status' => 400));
+        }
+        $timeout = self::seconds($timeout);
+        if ($timeout < 0.2) {
+            return new WP_Error('europarcelcomwc_unreachable', __('eAWB did not answer in time.', 'europarcel-com'), array('status' => 504));
         }
         $args = array(
             'method' => $method,
